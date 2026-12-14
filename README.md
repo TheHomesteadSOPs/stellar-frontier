@@ -4,7 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: v4.9 (build b057), with one fix: each save slot now starts a fresh captain. Before, a new captain could inherit the last one's credits, levels and gear.
+Version being tested: v4.9 (build b057) with the new art in progress.
+
+## Latest changes
+
+- New look for every sector: textured ships, stations, asteroids, gas clouds, gates, sky and distant planets.
+- Syndicate Reach and Kahn Bastion fully redesigned, with new stations and landmarks sized to match each other.
+- New minimap (always north-up) and clearer sector map icons; gates show bright green.
+- Each save slot now starts a fresh captain. Before, a new captain could inherit the last one's credits, levels and gear.
+- A button at the top lets you switch between the new art and the old look.
 
 ## How to play
 
