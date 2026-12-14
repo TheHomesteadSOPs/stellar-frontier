@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.0.2 pre-alpha · build 060</title>
+<title>Stellar Frontier v5.1.0 pre-alpha · build 061</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -615,7 +615,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.0.2-pre-alpha · b060</span></div>
+    <span style="color:#3d525a">BUILD v5.1.0-pre-alpha · b061</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1534,6 +1534,11 @@
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
+    /* no stray rock or gas cloud inside a station's hull */
+    for(const sec of sectors){ const st=sec&&sec.station; if(!st) continue;
+      for(const o of [...(sec.asteroids||[]),...(sec.gasclouds||[])]){
+        const dx=o.x-st.x, dy=o.y-st.y, d=Math.hypot(dx,dy), need=2300+(o.r||0);
+        if(d<need){ const a=d>1?Math.atan2(dy,dx):0; o.x=st.x+Math.cos(a)*need; o.y=st.y+Math.sin(a)*need; } } }
   };
   function layoutOne(sec,L){
     const mv=(o,x,y)=>{ o.x=x; o.y=y; };
@@ -1555,7 +1560,7 @@
     for(const k in L.gates) pt["g"+k]={x:L.gates[k][0],y:L.gates[k][1]};
     for(const k in L.pois) pt[k]={x:L.pois[k][0],y:L.pois[k][1]};
     for(const k in L.buoys) pt[k]={x:L.buoys[k][1],y:L.buoys[k][2]};
-    const solid=[[pt.ST,1950]];
+    const solid=[[pt.ST,(typeof STATION_SHIELD_R!=="undefined"?STATION_SHIELD_R:2800)+150]];  /* fields stay outside the safe zone */
     for(const k in L.gates) solid.push([pt["g"+k],900]);
     for(const poi of sec.pois||[]) if(L.pois[poi.name]) solid.push([pt[poi.name],poi.size*1.2+350]);
     for(const k in L.buoys) solid.push([pt[k],450]);
@@ -1834,11 +1839,43 @@
     outer.userData.sfrScale=k;
     return outer;
   }
+  /* stations: 3,500 wide (about 50 ship lengths). Records how far the hull reaches
+     from the centre, so docking and undocking happen just outside it. */
+  const STATION_W=3500;
+  /* exact extents from the vertices (a bounding box overstates rotated rings) */
+  function extents(o){
+    o.updateMatrixWorld(true); let r=0, hw=0, top=0; const v=new THREE.Vector3();
+    o.traverse(m=>{
+      const p=m.isMesh&&m.geometry&&m.geometry.attributes&&m.geometry.attributes.position; if(!p) return;
+      const mats=[];
+      if(m.isInstancedMesh){ const im=new THREE.Matrix4(); for(let j=0;j<m.count;j++){ m.getMatrixAt(j,im); mats.push(new THREE.Matrix4().multiplyMatrices(m.matrixWorld,im)); } }
+      else mats.push(m.matrixWorld);
+      for(const mw of mats) for(let i=0;i<p.count;i++){
+        v.fromBufferAttribute(p,i).applyMatrix4(mw);
+        const d=Math.hypot(v.x,v.z); if(d>r) r=d;
+        const h=Math.max(Math.abs(v.x),Math.abs(v.z)); if(h>hw) hw=h;
+        if(v.y>top) top=v.y;
+      }
+    });
+    return {r, hw, top};
+  }
+  function fitStation(g){
+    const o=fitTo(g,STATION_W), e=extents(o);
+    if(e.hw>0){
+      const k2=(STATION_W/2)/e.hw;
+      o.children[0].scale.multiplyScalar(k2);
+      o.userData.sfrScale*=k2;
+      o.userData.sfrLabelY=e.top*k2+120;
+      o.userData.sfrHullR=Math.round(e.r*k2);
+    } else o.userData.sfrHullR=STATION_W/2;
+    return o;
+  }
+  SFR.fitStation=function(g){ try{ return g?fitStation(g):g; }catch(e){ console.warn("art: station size skipped",e); return g; } };
   SFR.sizeOf=(name)=>SIZE_H[name]?{h:SIZE_H[name]}:(SIZE_W[name]?{w:SIZE_W[name]}:null);
   SFR.station=function(name, sz, idx){
     try{
       const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : null;
-      return g ? fitTo(g, sz*1.7) : null;
+      return g ? fitStation(g) : null;
     }catch(e){ console.warn("art: station skipped",e); }
     return null;
   };
@@ -2756,9 +2793,9 @@ const ENEMY_RARITY=[
    world size at common rarity */
 const PLAYER_LEN=52;
 /* station security perimeter: ~3x the station structure radius */
-const STATION_SHIELD_R=1700;
+const STATION_SHIELD_R=2800;
 /* dock from anywhere within the station's own hull footprint */
-const dockRange=st=>((st&&st.size)?st.size:900)*1.05;
+const dockRange=st=>(st&&st.dockR)?st.dockR:((st&&st.size)?st.size:900)*1.05;
 const SPECIES_BASE_LEN={raider:38, skarn:37, vyx:44, swarm:19, ceph:32, vesper:39,
   corsair:36, marauder:42};
 /* ship-class size multipliers (raiders handled separately for legacy) */
@@ -7312,9 +7349,10 @@ function buildSectorGroup(sec){
     const st=sec.station;
     /* 30-50x the player ship, each port architecturally unique */
     const stSize=900+((STATION_NAMES.indexOf(st.name)*137)%400);
-    const sg=SFR.station(st.name,stSize,sec.idx)||(STATION_BUILDERS[st.name]||STATION_BUILDERS["Port Meridian"])(stSize);
+    const sg=SFR.station(st.name,stSize,sec.idx)||SFR.fitStation((STATION_BUILDERS[st.name]||STATION_BUILDERS["Port Meridian"])(stSize));
     st.size=stSize;
-    sg.add(new THREE.PointLight(0x79e0b8,1.1,stSize*3.4));
+    const hullR=sg.userData.sfrHullR||0; if(hullR) st.dockR=hullR+200;
+    sg.add(new THREE.PointLight(0x79e0b8,1.1,Math.max(stSize*3.4,hullR*3)));
     /* security shield bubble + equator ring */
     st.shieldMat=new THREE.MeshBasicMaterial({color:0x79e0b8,transparent:true,
       opacity:.045,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -7329,13 +7367,13 @@ function buildSectorGroup(sec){
     st.navMat=new THREE.MeshBasicMaterial({color:0xffd166});
     st.navLights=[];
     for(let i=0;i<8;i++){
-      const nl=new THREE.Mesh(new THREE.SphereGeometry(stSize*.018,6,6),st.navMat);
+      const nl=new THREE.Mesh(new THREE.SphereGeometry(hullR?34:stSize*.018,6,6),st.navMat);
       const a=i/8*TAU;
-      nl.position.set(Math.cos(a)*stSize*.8,stSize*.06,Math.sin(a)*stSize*.8);
+      const nr=hullR?hullR+120:stSize*.8; nl.position.set(Math.cos(a)*nr,stSize*.06,Math.sin(a)*nr);
       sg.add(nl); st.navLights.push(nl);
     }
     const lbl=textSprite(st.name.toUpperCase(),"#9df0cf",2.2);
-    lbl.position.y=stSize*1.05+120; sg.add(lbl);
+    lbl.position.y=(sg.userData.sfrLabelY!=null?sg.userData.sfrLabelY:stSize*1.05+120); sg.add(lbl);
     sg.position.copy(w2s(st.x,st.y,0));
     st.mesh=sg; grp.add(sg);
   }
@@ -9477,7 +9515,7 @@ function beginNewGame(raceId){
   sectors[0].visited=true;
   showSector(r.home);
   const st=sectors[r.home].station;
-  if(st){ ship.x=st.x+1450; ship.y=st.y; }
+  if(st){ ship.x=st.x+(st.dockR||2150)+250; ship.y=st.y; }
   camInit=false;
   spawnEnemies(sectors[r.home]);
   updateHud(true); renderQuestHud();
@@ -9500,7 +9538,7 @@ $("respawn").onclick=()=>{
   }
   ship.sector=best;
   const st=sectors[best].station;
-  ship.x=st.x+1450; ship.y=st.y;   /* between the structure and the shield wall */
+  ship.x=st.x+(st.dockR||2150)+250; ship.y=st.y;   /* between the structure and the shield wall */
   showSector(best);
   toast("ESCAPE POD RECOVERED AT "+st.name.toUpperCase(),"var(--hud-amber)");
 };
@@ -10129,8 +10167,8 @@ function update(dt){
            would press against the shield forever. Send it elsewhere. */
         if(e.state!=="hunt"){
           const a3=a2+rand(-1.2,1.2);
-          e.px=clamp(stn.x+Math.cos(a3)*rand(2600,5000),300,SEC_SIZE-300);
-          e.py=clamp(stn.y+Math.sin(a3)*rand(2600,5000),300,SEC_SIZE-300);
+          e.px=clamp(stn.x+Math.cos(a3)*rand(STATION_SHIELD_R+900,STATION_SHIELD_R+3300),300,SEC_SIZE-300);
+          e.py=clamp(stn.y+Math.sin(a3)*rand(STATION_SHIELD_R+900,STATION_SHIELD_R+3300),300,SEC_SIZE-300);
           /* nudge tangentially so it peels along the wall, not into it */
           e.vx+=-Math.sin(a2)*e.speed*.4; e.vy+=Math.cos(a2)*e.speed*.4;
         }
