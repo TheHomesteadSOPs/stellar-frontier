@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.8.0 pre-alpha, build 069**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.9.0 pre-alpha, build 070**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.9.0 pre-alpha, build 070:
+
+- Tollgate Passage redesigned: the Syndicate toll road runs west to east through a giant gold toll arch, the Tollgate Exchange Hub, with freighters queued under it. The Customs Spur leads north to a sweeping scanner tower and a coin-dish relay, the Caravan Road runs south past a spilled cargo convoy, and off the West Toll Road a merchant pavilion hides the path to a bandit hideout. A giant turning gold coin marks the ore fields.
 
 v5.8.0 pre-alpha, build 069:
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.8.0 pre-alpha · build 069</title>
+<title>Stellar Frontier v5.9.0 pre-alpha · build 070</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -673,7 +673,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.8.0-pre-alpha · b069</span></div>
+    <span style="color:#3d525a">BUILD v5.9.0-pre-alpha · b070</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2230,6 +2230,112 @@
     gas:[[18400,10200],[4400,11600],[4400,23200],[13000,21800],[22800,24000],[29800,14600],[30000,24600]],
     fieldMax:2600, accent:"jade"
   };
+  /* ================= Tollgate Passage (sector 27): the Syndicate's toll road, no station ================= */
+  /* a stubby Syndicate freighter: hull, cargo spine and a lit bridge */
+  function tollShip(len){
+    const K=kit(), g=new THREE.Group(), l=len;
+    add(g,new THREE.BoxGeometry(l*.28,l*.22,l*.9),K.hull,0,0,0);
+    add(g,new THREE.BoxGeometry(l*.2,l*.14,l*.22),K.dark,0,l*.16,-l*.32);
+    add(g,new THREE.BoxGeometry(l*.16,l*.03,l*.04),K.lamp,0,l*.2,-l*.44);
+    for(let i=0;i<3;i++) add(g,new THREE.BoxGeometry(l*.3,l*.16,l*.16),K.crate[i%4],0,l*.18,l*(-.08+i*.18));
+    add(g,new THREE.CylinderGeometry(l*.08,l*.1,l*.1,10),K.bronze,0,0,l*.5,Math.PI/2);
+    return g;
+  }
+  /* Tollgate Exchange Hub: a giant gold toll arch across the road, booths on both pylons and a queue of freighters */
+  function buildTollArch(sz){
+    const K=kit(), g=new THREE.Group(), s=sz;
+    for(const d of [1,-1]){ add(g,new THREE.BoxGeometry(s*.12,s*.62,s*.14),K.dark,d*s*.4,0,0);
+      add(g,new THREE.BoxGeometry(s*.16,s*.06,s*.18),K.gold,d*s*.4,s*.32,0);
+      for(let i=0;i<3;i++) add(g,new THREE.BoxGeometry(s*.06,s*.05,s*.05),K.lamp,d*s*.33,-s*.16+i*s*.14,s*.06);
+      add(g,new THREE.BoxGeometry(s*.1,s*.1,s*.1),K.bronze,d*s*.4,-s*.36,0); }
+    add(g,new THREE.BoxGeometry(s*.92,s*.08,s*.12),K.gold,0,s*.33,0);
+    add(g,new THREE.TorusGeometry(s*.38,s*.02,8,40,Math.PI),K.gold,0,s*.0,0);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.02,24),K.lamp,0,s*.4,0,Math.PI/2);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.7,s*.004,s*.004),i%2?K.lamp:K.red,0,s*(-.2+i*.1),0).material=new THREE.MeshBasicMaterial({color:i%2?0xffd27a:0xff5a4a,transparent:true,opacity:.35});
+    for(let i=0;i<3;i++){ const sh=tollShip(s*.18); sh.position.set(0,-s*.05+i*s*.02,s*(.25+i*.22)); g.add(sh); }
+    glow(g,0xffc864,s*.5,.18,s*.33);
+    return g;
+  }
+  /* Customs Observatory: a scanner tower with a long sweeping sensor bar on top */
+  function buildCustomsObs(sz){
+    const K=kit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.CylinderGeometry(s*.07,s*.12,s*.5,8),K.dark,0,-s*.1,0);
+    add(g,new THREE.CylinderGeometry(s*.14,s*.14,s*.08,8),K.gold,0,s*.17,0);
+    const t=spinner(g,s*.26);
+    add(t,new THREE.BoxGeometry(s*.8,s*.04,s*.06),K.hull,0,0,0);
+    for(const d of [1,-1]) add(t,new THREE.BoxGeometry(s*.08,s*.1,s*.08),K.dark,d*s*.4,0,0);
+    add(t,new THREE.BoxGeometry(s*.7,s*.012,s*.012),K.red,0,-s*.03,s*.035);
+    add(t,new THREE.SphereGeometry(s*.07,12,8),K.lamp,0,s*.04,0);
+    add(g,new THREE.ConeGeometry(s*.1,s*.14,8),K.bronze,0,-s*.42,0,Math.PI);
+    glow(g,0xff5a4a,s*.3,.2,s*.26);
+    return g;
+  }
+  /* Tariff Relay: a mast of stacked gold dishes, like a column of coins tilted to every road */
+  function buildTariffRelay(sz){
+    const K=kit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.012,s*.025,s*.8,8),K.dark,0,0,0);
+    for(let i=0;i<5;i++){ const d=add(g,new THREE.CylinderGeometry(s*(.11-i*.015),s*(.11-i*.015),s*.015,16),K.gold,0,-s*.25+i*s*.14,0,.35*(i%2?1:-1),i*1.2,0); }
+    add(g,new THREE.SphereGeometry(s*.03,10,8),K.lamp,0,s*.42,0); glow(g,0xffc864,s*.25,.35,s*.42);
+    add(g,new THREE.BoxGeometry(s*.12,s*.06,s*.12),K.bronze,0,-s*.42,0);
+    return g;
+  }
+  /* Caravan Convoy Wreck: a broken freighter with its cargo containers spilled in a long trail */
+  function buildCaravanWreck(sz){
+    const K=kit(), g=new THREE.Group(), s=sz, R=rng(79);
+    const sh=tollShip(s*.6); sh.rotation.set(.3,.8,.5); sh.position.set(-s*.25,0,0); g.add(sh);
+    for(let i=0;i<12;i++) add(g,new THREE.BoxGeometry(s*.1,s*.08,s*.18),K.crate[i%4],s*(-.05+i*.055),s*(R()-.5)*.2,s*(R()-.5)*.25,R()*3,R()*3,R()*3);
+    add(g,new THREE.BoxGeometry(s*.2,s*.02,s*.12),K.dark,s*.1,-s*.12,s*.1,.5,.2,.8);
+    return g;
+  }
+  /* Tollkeeper Hideout: a bandit fort cut into a rock, spiked with scrap and two gun turrets */
+  function buildTollHideout(sz){
+    const K=kit(), g=new THREE.Group(), s=sz;
+    const rk=new THREE.Mesh(rockGeo(83),rockMat(Mt(0x4a4038,{m:.2,r:.9}))); rk.scale.set(s*.4,s*.3,s*.35); g.add(rk);
+    add(g,new THREE.BoxGeometry(s*.3,s*.12,s*.02),K.dark,0,s*.02,s*.34);
+    add(g,new THREE.BoxGeometry(s*.24,s*.03,s*.02),K.red,0,s*.02,s*.355);
+    for(let i=0;i<9;i++){ const a=i/9*TAU2; add(g,new THREE.ConeGeometry(s*.03,s*.24,5),K.hull,Math.cos(a)*s*.34,s*.18,Math.sin(a)*s*.3,Math.sin(a)*.7,0,-Math.cos(a)*.7); }
+    for(const d of [1,-1]){ add(g,new THREE.CylinderGeometry(s*.06,s*.07,s*.06,8),K.dark,d*s*.2,s*.3,0);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.2,6),K.hull,d*s*.2,s*.34,s*.1,Math.PI/2.4,0,0); }
+    for(let i=0;i<4;i++) add(g,new THREE.BoxGeometry(s*.1,s*.05,s*.04),K.crate[i],s*(-.15+i*.1),-s*.26,s*.22,i,i*.5,0);
+    return g;
+  }
+  /* Coinmote Ore Beacon: a giant gold coin standing on its edge, slowly turning, with motes around it */
+  function buildCoinmote(sz){
+    const K=kit(), g=new THREE.Group(), s=sz*2;
+    const t=spinner(g,s*.15);
+    add(t,new THREE.CylinderGeometry(s*.22,s*.22,s*.04,32),K.gold,0,0,0,Math.PI/2);
+    add(t,new THREE.TorusGeometry(s*.19,s*.01,6,32),K.bronze,0,0,s*.022);
+    add(t,new THREE.BoxGeometry(s*.08,s*.08,s*.05),K.lamp,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.02,s*.05,s*.25,8),K.dark,0,-s*.2,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.OctahedronGeometry(s*.02,0),K.lamp,Math.cos(a)*s*.3,s*.15+Math.sin(a*2)*s*.05,Math.sin(a)*s*.3); }
+    glow(g,0xffc864,s*.45,.3,s*.15);
+    return g;
+  }
+  /* Merchant Rest Shrine: a small round pavilion with a gold dome, ringed by hanging coin-lanterns */
+  function buildMerchantShrine(sz){
+    const K=kit(), g=new THREE.Group(), s=sz*1.6;
+    add(g,new THREE.CylinderGeometry(s*.26,s*.3,s*.05,12),K.bronze,0,-s*.12,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.18,6),K.hull,Math.cos(a)*s*.2,-s*.01,Math.sin(a)*s*.2);
+      add(g,new THREE.CylinderGeometry(s*.03,s*.03,s*.006,10),K.lamp,Math.cos(a)*s*.27,s*.02,Math.sin(a)*s*.27,Math.PI/2,0,a); }
+    add(g,new THREE.SphereGeometry(s*.22,20,10,0,TAU2,0,Math.PI/2),K.gold,0,s*.08,0);
+    add(g,new THREE.ConeGeometry(s*.03,s*.12,8),K.gold,0,s*.36,0);
+    add(g,new THREE.SphereGeometry(s*.05,10,8),K.lamp,0,s*.0,0); glow(g,0xffd27a,s*.3,.3,s*.05);
+    return g;
+  }
+  const TOLL_POI={"Tollgate Exchange Hub":buildTollArch,"Customs Observatory":buildCustomsObs,"Tariff Relay":buildTariffRelay,"Caravan Convoy Wreck":buildCaravanWreck,
+    "Tollkeeper Hideout":buildTollHideout,"Coinmote Ore Beacon":buildCoinmote,"Merchant Rest Shrine":buildMerchantShrine};
+  const LAYOUT27={
+    gates:{28:[4150,15200], 22:[30150,17000], 23:[16400,30150]}, station:null,
+    pois:{"Tollgate Exchange Hub":[17000,17000],"Customs Observatory":[12400,7800],"Tariff Relay":[23800,8800],"Caravan Convoy Wreck":[22000,26800],
+      "Tollkeeper Hideout":[6200,27800],"Coinmote Ore Beacon":[27800,24800],"Merchant Rest Shrine":[9800,21400]},
+    buoys:{WR:["West Toll Road",9800,16200],ER:["East Toll Road",24000,17000],SR:["Caravan Road",16600,24000],NR:["Customs Spur",17000,10200]},
+    lanes:[["g28","WR"],["WR","Tollgate Exchange Hub"],["Tollgate Exchange Hub","ER"],["ER","g22"],["Tollgate Exchange Hub","SR"],["SR","g23"],
+      ["Tollgate Exchange Hub","NR"],["NR","Customs Observatory"],["NR","Tariff Relay"],["SR","Caravan Convoy Wreck"],["ER","Coinmote Ore Beacon"],
+      ["WR","Merchant Rest Shrine"],["Merchant Rest Shrine","Tollkeeper Hideout"]],
+    ore:[[4800,5000],[29800,5000],[30200,29800],[11400,30600],[4400,9800],[18800,4400],[29000,12200]],
+    gas:[[8800,11800],[23600,4200],[25600,13000],[13200,26800],[25600,21400],[31000,22000],[4800,21600],[21600,31200],[3800,31800]],
+    fieldMax:2600, accent:"gold"
+  };
   /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2261,7 +2367,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -2489,7 +2595,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2556,6 +2662,11 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Merchant Rest Shrine":900,
+    "Tollkeeper Hideout":1300,
+    "Caravan Convoy Wreck":1300,
+    "Customs Observatory":1200,
+    "Tollgate Exchange Hub":1800,
     "Glass Reef":1300,
     "Stillness Shrine":900,
     "Quiet Convoy Wreck":1200,
@@ -2581,6 +2692,8 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Coinmote Ore Beacon":800,
+    "Tariff Relay":950,
     "Refuge Beacon":800,
     "Echo Listening Relay":950,
     "Greenmote Ore Beacon":800,
@@ -2642,7 +2755,7 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const POI_SETS={27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
   const STATION_SET={26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
@@ -2966,7 +3079,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
