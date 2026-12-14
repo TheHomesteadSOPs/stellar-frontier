@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.7.0 pre-alpha, build 068**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.8.0 pre-alpha, build 069**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.8.0 pre-alpha, build 069:
+
+- Glasswater Expanse redesigned: Glasswater Refuge is now a wide round mirror lens with a central spire and rim gardens. Twin north gates meet at Mirror Fork and the Still Road leads past the Refuge Beacon to the station; the Westwater Path reaches a mirror telescope, reed antennas and a mirror-crystal spire, and the Quiet Way leads to a chained lantern-barge wreck and a moon-gate shrine. A glass coral reef sits on the north side.
 
 v5.7.0 pre-alpha, build 068:
 

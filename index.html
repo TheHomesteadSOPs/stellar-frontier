@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.7.0 pre-alpha · build 068</title>
+<title>Stellar Frontier v5.8.0 pre-alpha · build 069</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -673,7 +673,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.7.0-pre-alpha · b068</span></div>
+    <span style="color:#3d525a">BUILD v5.8.0-pre-alpha · b069</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2117,6 +2117,119 @@
     gas:[[16200,3600],[31000,16600],[11200,13200],[14200,24600],[30800,24400],[4200,31000],[8600,9000]],
     fieldMax:2600, accent:"jade"
   };
+  /* ================= Glasswater Expanse (sector 26): a mirror-still nebula and a quiet Concord refuge ================= */
+  /* Glasswater Refuge (station): a broad round mirror lens, an ivory spire through its centre, gardens on its rim */
+  function buildGlasswaterRefuge(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz;
+    const mirror=new THREE.MeshStandardMaterial({color:0xcfe8ee,metalness:.95,roughness:.06,emissive:0x0a2a2a,emissiveIntensity:.3});
+    add(g,new THREE.CylinderGeometry(s*.48,s*.44,s*.03,48),mirror,0,0,0);
+    add(g,new THREE.TorusGeometry(s*.48,s*.02,8,64),C.ivory,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.3,s*.012,8,48),C.jade,0,s*.02,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.3,s*.08,s*.2,24),C.pearl,0,-s*.11,0);
+    add(g,new THREE.ConeGeometry(s*.08,s*.3,16),C.ivory,0,-s*.36,0,Math.PI);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*.5,12),C.ivory,0,s*.25,0);
+    add(g,new THREE.SphereGeometry(s*.07,16,10),C.glass,0,s*.5,0);
+    add(g,new THREE.ConeGeometry(s*.03,s*.18,10),C.jade,0,s*.62,0);
+    glow(g,0x8affd0,s*.3,.3,s*.5);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2, x=Math.cos(a), z=Math.sin(a);
+      add(g,new THREE.BoxGeometry(s*.06,s*.08,s*.06),C.jade,x*s*.44,s*.05,z*s*.44);
+      add(g,new THREE.SphereGeometry(s*.02,8,6),C.lantern,x*s*.44,s*.11,z*s*.44);
+      add(g,new THREE.BoxGeometry(s*.1,s*.02,s*.04),C.pearl,x*s*.36,s*.02,z*s*.36,0,-a,0); }
+    for(let i=0;i<8;i++){ const a=(i+.5)/8*TAU2; cTree(g,Math.cos(a)*s*.38,s*.015,Math.sin(a)*s*.38,s*.07,C,i%2===0); }
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5, sh=concordShip(s*.12); sh.position.set(Math.cos(a)*s*.2,s*.06,Math.sin(a)*s*.2); sh.rotation.y=-a; g.add(sh); }
+    return g;
+  }
+  /* Glasswater Observatory: a tall mirror telescope on a gimbal, its dish facing the still nebula */
+  function buildGlassObservatory(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.CylinderGeometry(s*.12,s*.16,s*.1,16),C.ivory,0,-s*.3,0);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(s*.03,s*.4,s*.06),C.jade,d*s*.17,-s*.08,0);
+    const tube=new THREE.Group(); tube.position.y=s*.06; tube.rotation.z=.7; g.add(tube);
+    add(tube,new THREE.CylinderGeometry(s*.13,s*.1,s*.6,20,1,true),C.pearl,0,0,0).material.side=THREE.DoubleSide;
+    add(tube,new THREE.CylinderGeometry(s*.13,s*.13,s*.02,20),new THREE.MeshStandardMaterial({color:0xdff6ff,metalness:1,roughness:.02}),0,-s*.29,0);
+    for(let i=0;i<3;i++) add(tube,new THREE.TorusGeometry(s*.135,s*.008,6,24),C.jade,0,-s*.2+i*s*.2,0,Math.PI/2);
+    add(tube,new THREE.SphereGeometry(s*.03,10,8),C.glowJ,0,s*.32,0); glow(tube,0x8affd0,s*.2,.3,s*.32);
+    return g;
+  }
+  /* Echo Listening Relay: three tall reed antennas with sail-like membranes, joined at the base */
+  function buildEchoRelay(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.08,s*.1,s*.06,6),C.ivory,0,-s*.36,0);
+    const memb=new THREE.MeshStandardMaterial({color:0xbfeedd,transparent:true,opacity:.45,side:THREE.DoubleSide,emissive:0x2a8060,emissiveIntensity:.4,depthWrite:false});
+    [[0,0,.8],[.07,.05,.65],[-.06,.06,.55]].forEach(([x,z,h],i)=>{
+      add(g,new THREE.CylinderGeometry(s*.006,s*.012,s*h,6),C.bark,s*x,-s*.36+s*h/2,s*z);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(s*.12,s*h*.5),memb); m.position.set(s*x+s*.06,-s*.36+s*h*.65,s*z); m.rotation.y=i*.9; g.add(m);
+      add(g,new THREE.SphereGeometry(s*.015,8,6),C.glowJ,s*x,-s*.36+s*h,s*z); });
+    glow(g,0x8affd0,s*.2,.3,s*.44);
+    return g;
+  }
+  /* Mirror Crystal Spire: a cluster of tall mirror-faced crystals growing from a shard island */
+  function buildMirrorSpire(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.4, R=rng(67);
+    rockBase(g,s*.28,-s*.22,0x3a4448,69);
+    const mir=new THREE.MeshStandardMaterial({color:0xd8f4ff,metalness:.9,roughness:.05,emissive:0x2a6a7a,emissiveIntensity:.35});
+    const h=[.75,.5,.45,.35,.3,.25];
+    h.forEach((hh,i)=>{ const a=i*1.1, r=i?s*(.06+R()*.08):0;
+      const c=add(g,new THREE.CylinderGeometry(0,s*.05*(1+hh),s*hh,6),mir,Math.cos(a)*r,-s*.1+s*hh/2,Math.sin(a)*r,Math.sin(a)*.25*(i?1:0),0,-Math.cos(a)*.25*(i?1:0)); });
+    glow(g,0xaaf0ff,s*.4,.25,s*.3);
+    return g;
+  }
+  /* Refuge Beacon: a floating lantern cage with three hanging chimes, guiding ships to the refuge */
+  function buildRefugeBeacon(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*2;
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.CylinderGeometry(s*.006,s*.006,s*.3,4),C.ivory,Math.cos(a)*s*.08,s*.2,Math.sin(a)*s*.08); }
+    add(g,new THREE.ConeGeometry(s*.12,s*.1,6),C.jade,0,s*.4,0);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.1,s*.02,6),C.jade,0,s*.05,0);
+    add(g,new THREE.SphereGeometry(s*.06,14,10),C.lantern,0,s*.2,0); glow(g,0xffd27a,s*.45,.4,s*.2);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; add(g,new THREE.CylinderGeometry(s*.003,s*.003,s*.2,3),C.bark,Math.cos(a)*s*.06,-s*.05,Math.sin(a)*s*.06);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.14-i*s*.03,8),C.pearl,Math.cos(a)*s*.06,-s*.2+i*s*.015,Math.sin(a)*s*.06); }
+    return g;
+  }
+  /* Quiet Convoy Wreck: three lantern barges still chained together, one broken open */
+  function buildQuietConvoy(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz;
+    for(let i=0;i<3;i++){ const x=(i-1)*s*.34, b=add(g,new THREE.CylinderGeometry(s*.13,s*.13,s*.3,12),i===2?C.bark:C.ivory,x,Math.sin(i)*s*.04,0,0,0,Math.PI/2+i*.12);
+      for(const e of [1,-1]) add(g,new THREE.SphereGeometry(s*.13,12,8),i===2?C.bark:C.ivory,x+e*s*.15*Math.cos(i*.12),Math.sin(i)*s*.04+e*s*.15*Math.sin(i*.12),0);
+      add(g,new THREE.SphereGeometry(s*.025,8,6),i===2?C.moss:C.lantern,x,s*.1,0);
+      if(i<2) add(g,new THREE.CylinderGeometry(s*.006,s*.006,s*.14,4),C.bark,x+s*.17,s*.02,0,0,0,Math.PI/2); }
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.05),C.pearl,s*(.45+i*.07),s*(-.06+i*.04),s*(i%2?.07:-.05),i,i*.7,0);
+    return g;
+  }
+  /* Stillness Shrine: a round moon-gate standing on still water, with a single bare tree */
+  function buildStillnessShrine(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.6;
+    add(g,new THREE.CylinderGeometry(s*.3,s*.3,s*.01,32),new THREE.MeshStandardMaterial({color:0x9ed4d0,metalness:.9,roughness:.05,transparent:true,opacity:.85}),0,-s*.1,0);
+    add(g,new THREE.TorusGeometry(s*.2,s*.025,10,40),C.ivory,0,s*.1,0);
+    add(g,new THREE.TorusGeometry(s*.17,s*.008,8,40),C.jade,0,s*.1,0);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.06),C.jade,d*s*.19,-s*.08,0);
+    cTree(g,s*.16,-s*.1,s*.12,s*.14,C,false);
+    for(let i=0;i<4;i++) add(g,new THREE.SphereGeometry(s*.012,6,6),C.lantern,-s*.24+i*s*.03,-s*.09,s*.18-i*s*.04);
+    return g;
+  }
+  /* Glass Reef: wide fans of translucent glass coral in pale teal */
+  function buildGlassReef(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz, R=rng(71);
+    rockBase(g,s*.32,-s*.2,0x34444a,73);
+    const glass=new THREE.MeshStandardMaterial({color:0xa8f0e8,transparent:true,opacity:.55,roughness:.1,metalness:.3,emissive:0x1a7a70,emissiveIntensity:.5,side:THREE.DoubleSide,depthWrite:false});
+    for(let i=0;i<10;i++){ const a=R()*TAU2, r=R()*s*.26, h=s*(.18+R()*.24);
+      const f=new THREE.Mesh(new THREE.CircleGeometry(h,12,0,Math.PI),glass); f.position.set(Math.cos(a)*r,-s*.06,Math.sin(a)*r); f.rotation.y=R()*Math.PI; g.add(f); }
+    for(let i=0;i<5;i++) add(g,new THREE.SphereGeometry(s*.02,8,6),C.glowJ,(R()-.5)*s*.5,s*(.05+R()*.2),(R()-.5)*s*.5);
+    glow(g,0x8af0e0,s*.5,.15,s*.05);
+    return g;
+  }
+  const GLASS_POI={"Glasswater Observatory":buildGlassObservatory,"Echo Listening Relay":buildEchoRelay,"Mirror Crystal Spire":buildMirrorSpire,
+    "Refuge Beacon":buildRefugeBeacon,"Quiet Convoy Wreck":buildQuietConvoy,"Stillness Shrine":buildStillnessShrine,"Glass Reef":buildGlassReef};
+  const LAYOUT26={
+    gates:{25:[21600,4150], "25b":[27600,4150], 21:[30150,19600]}, station:[17000,17000],
+    pois:{"Refuge Beacon":[24600,11400],"Glasswater Observatory":[8400,8000],"Echo Listening Relay":[5600,17400],"Mirror Crystal Spire":[9200,26600],
+      "Quiet Convoy Wreck":[19400,29400],"Stillness Shrine":[27400,27200],"Glass Reef":[14400,6400]},
+    buoys:{NF:["Mirror Fork",24600,8000],SR:["Still Road",22800,14200],ER:["Eastwater Road",25400,19600],WR:["Westwater Path",10600,17400],SW:["Quiet Way",17000,24200]},
+    lanes:[["g25","NF"],["g25b","NF"],["NF","Refuge Beacon"],["Refuge Beacon","SR"],["SR","ST"],["ST","ER"],["ER","g21"],["ST","WR"],["WR","Echo Listening Relay"],
+      ["WR","Glasswater Observatory"],["WR","Mirror Crystal Spire"],["ST","SW"],["SW","Quiet Convoy Wreck"],["SW","Stillness Shrine"],["NF","Glass Reef"]],
+    ore:[[4800,4800],[4600,29600],[13400,30800],[30600,30200],[30400,10800],[13200,12000]],
+    gas:[[18400,10200],[4400,11600],[4400,23200],[13000,21800],[22800,24000],[29800,14600],[30000,24600]],
+    fieldMax:2600, accent:"jade"
+  };
   /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2148,7 +2261,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -2376,7 +2489,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2443,6 +2556,11 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Glass Reef":1300,
+    "Stillness Shrine":900,
+    "Quiet Convoy Wreck":1200,
+    "Mirror Crystal Spire":1000,
+    "Glasswater Observatory":1200,
     "Lost Pilgrim Wreck":1100,
     "Calm Reef":1300,
     "Drift Observatory":1200,
@@ -2463,6 +2581,8 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Refuge Beacon":800,
+    "Echo Listening Relay":950,
     "Greenmote Ore Beacon":800,
     "Wayfarer Relay":950,
     "Watchfire Beacon":950,
@@ -2522,8 +2642,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={24:buildEmberwatchPost, };
+  const POI_SETS={26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -2846,7 +2966,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
