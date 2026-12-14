@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.6.0 pre-alpha, build 067**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.7.0 pre-alpha, build 068**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.7.0 pre-alpha, build 068:
+
+- Stillmere Drift redesigned: a calm pilgrim waystation with no station. Twin west gates meet at Twin Fork, the Pilgrim Road runs to the lotus-shaped Pilgrim Rest Hub at the centre, and side paths reach a jade bell shrine, a turning armillary observatory, a lighthouse relay, a kelp-and-jellyfish reef, a drifting pilgrim boat and a green crystal ore beacon.
 
 v5.6.0 pre-alpha, build 067:
 

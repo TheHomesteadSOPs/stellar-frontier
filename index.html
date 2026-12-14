@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.6.0 pre-alpha · build 067</title>
+<title>Stellar Frontier v5.7.0 pre-alpha · build 068</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -673,7 +673,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.6.0-pre-alpha · b067</span></div>
+    <span style="color:#3d525a">BUILD v5.7.0-pre-alpha · b068</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2010,6 +2010,113 @@
     gas:[[31000,3800],[9800,13200],[31000,9800],[14000,21600],[26000,26800],[2800,22800]],
     fieldMax:2600, accent:"red"
   };
+  /* ================= Stillmere Drift (sector 25): a calm Concord waystation on the pilgrim road ================= */
+  /* Pilgrim Rest Hub: an inn shaped like a half-open lotus bud, three tiers of petals under a lantern crown */
+  function buildPilgrimRest(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.CylinderGeometry(s*.16,s*.1,s*.5,12),C.ivory,0,0,0);
+    [[.42,8,-.12,.7],[.32,7,.06,.95],[.22,6,.22,1.2]].forEach(([r,n,y,tilt],ti)=>{
+      for(let i=0;i<n;i++){ const a=i/n*TAU2+ti*.3, p=add(g,new THREE.SphereGeometry(s*.17,14,8),ti%2?C.pearl:C.ivory,Math.cos(a)*s*r*.6,s*y,Math.sin(a)*s*r*.6);
+        p.scale.set(.5,1,.18); p.rotation.set(0,-a+Math.PI/2,0); p.rotateX(-tilt*.6);
+        add(g,new THREE.SphereGeometry(s*.012,6,6),C.lantern,Math.cos(a)*s*r,s*(y+.02),Math.sin(a)*s*r); } });
+    add(g,new THREE.SphereGeometry(s*.07,12,8),C.lantern,0,s*.42,0); glow(g,0xffd27a,s*.4,.3,s*.42);
+    add(g,new THREE.TorusGeometry(s*.5,s*.01,6,40),C.jade,0,-s*.2,0,Math.PI/2);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4, sh=concordShip(s*.18); sh.position.set(Math.cos(a)*s*.52,-s*.26,Math.sin(a)*s*.52); sh.rotation.y=-a-Math.PI/2; g.add(sh); }
+    return g;
+  }
+  /* Stillmere Meditation Shrine: a great jade bell hung in an ivory gate, on a mossy floating rock with stepping stones */
+  function buildStillmereShrine(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.6;
+    rockBase(g,s*.3,-s*.18,0x4a4a44,53);
+    add(g,new THREE.CylinderGeometry(s*.27,s*.27,s*.015,20),C.moss,0,-s*.02,0);
+    for(const d of [1,-1]) add(g,new THREE.CylinderGeometry(s*.018,s*.022,s*.34,8),C.ivory,d*s*.15,s*.15,0);
+    add(g,new THREE.BoxGeometry(s*.44,s*.03,s*.05),C.jade,0,s*.33,0,0,0,0);
+    add(g,new THREE.BoxGeometry(s*.38,s*.02,s*.04),C.ivory,0,s*.28,0);
+    add(g,new THREE.CylinderGeometry(s*.004,s*.004,s*.05,4),C.bark,0,s*.25,0);
+    const bell=add(g,new THREE.CylinderGeometry(s*.05,s*.08,s*.12,16,1,true),C.jade,0,s*.17,0); bell.material.side=THREE.DoubleSide;
+    add(g,new THREE.SphereGeometry(s*.05,12,6,0,TAU2,0,Math.PI/2),C.jade,0,s*.22,0);
+    for(let i=0;i<5;i++){ const st=new THREE.Mesh(rockGeo(60+i),rockMat(Mt(0x5a5a50,{m:.2,r:.85}))); st.scale.set(s*.04,s*.015,s*.04); st.position.set(s*(.34+i*.08),-s*.02-i*s*.03,s*(i%2?.04:-.04)); g.add(st); }
+    cTree(g,-s*.2,-s*.02,s*.1,s*.16,C,true);
+    return g;
+  }
+  /* Drift Observatory: an open armillary of jade rings turning slowly round a glowing orb */
+  function buildDriftObservatory(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.CylinderGeometry(s*.05,s*.12,s*.3,10),C.ivory,0,-s*.3,0);
+    add(g,new THREE.SphereGeometry(s*.07,16,10),C.glowJ,0,s*.05,0); glow(g,0x8affd0,s*.4,.3,s*.05);
+    const t=spinner(g,s*.05);
+    add(t,new THREE.TorusGeometry(s*.3,s*.012,8,48),C.jade,0,0,0,Math.PI/2);
+    add(t,new THREE.TorusGeometry(s*.26,s*.01,8,48),C.pearl,0,0,0,0,0,0);
+    add(t,new THREE.TorusGeometry(s*.22,s*.01,8,48),C.jade,0,0,0,.6,.8,0);
+    add(t,new THREE.CylinderGeometry(s*.004,s*.004,s*.68,4),C.ivory,0,0,0,0,0,.4);
+    add(g,new THREE.TorusGeometry(s*.34,s*.008,6,48),C.ivory,0,s*.05,0,0,0,.4);
+    return g;
+  }
+  /* Wayfarer Relay: a slender lighthouse with a lantern room and a turning beam */
+  function buildWayfarerRelay(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.05,s*.11,s*.7,12),C.ivory,0,0,0);
+    for(let i=0;i<3;i++) add(g,new THREE.CylinderGeometry(s*(.1-i*.018),s*(.1-i*.018),s*.02,12),C.jade,0,-s*.25+i*s*.22,0);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.12,12),C.glass,0,s*.41,0);
+    add(g,new THREE.SphereGeometry(s*.04,10,8),C.lantern,0,s*.41,0);
+    add(g,new THREE.ConeGeometry(s*.08,s*.08,12),C.jade,0,s*.51,0);
+    const t=spinner(g,s*.41);
+    for(const d of [1,-1]) add(t,new THREE.ConeGeometry(s*.05,s*.34,10,1,true),C.lantern,d*s*.2,0,0,0,0,d*Math.PI/2).material=new THREE.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
+    glow(g,0xffd27a,s*.3,.35,s*.41);
+    return g;
+  }
+  /* Calm Reef: tall ribbons of glowing kelp and drifting jellyfish lights */
+  function buildCalmReef(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz, R=rng(59);
+    rockBase(g,s*.35,-s*.22,0x3a4a40,61);
+    const kelp=Mt(0x3fa070,{m:.05,r:.6,e:0x1a6040,ei:.5});
+    for(let i=0;i<9;i++){ const a=R()*TAU2, r=R()*s*.28, h=s*(.3+R()*.4), x=Math.cos(a)*r, z=Math.sin(a)*r;
+      for(let k=0;k<4;k++) add(g,new THREE.BoxGeometry(s*.04,h/4,s*.006),kelp,x+Math.sin(k*.9+i)*s*.03,-s*.05+h/8+k*h/4,z,0,a,Math.sin(k+i)*.2); }
+    const jelly=Mt(0xbfe8ff,{e:0x6ab0ff,ei:1.1}); jelly.transparent=true; jelly.opacity=.7;
+    for(let i=0;i<6;i++){ const a=i/6*TAU2, x=Math.cos(a)*s*.32, z=Math.sin(a)*s*.32, y=s*(.25+R()*.3);
+      add(g,new THREE.SphereGeometry(s*.05,12,8,0,TAU2,0,Math.PI/2),jelly,x,y,z);
+      for(let k=0;k<3;k++) add(g,new THREE.CylinderGeometry(s*.002,s*.002,s*.1,3),jelly,x+(k-1)*s*.02,y-s*.05,z); }
+    glow(g,0x6affc0,s*.5,.15,s*.1);
+    return g;
+  }
+  /* Lost Pilgrim Wreck: a small pilgrim sail-boat adrift, its solar sail torn and vines over the hull */
+  function buildLostPilgrim(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz;
+    const hull=add(g,new THREE.SphereGeometry(s*.3,16,10,0,TAU2,Math.PI/2,Math.PI/2),C.ivory,0,0,0); hull.scale.set(1.3,.5,.45);
+    add(g,new THREE.BoxGeometry(s*.7,s*.015,s*.24),C.pearl,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.01,s*.012,s*.5,6),C.bark,s*.02,s*.2,0,0,0,.35);
+    const sail=new THREE.Mesh(new THREE.PlaneGeometry(s*.36,s*.3,1,1),new THREE.MeshStandardMaterial({color:0xd8e8d0,roughness:.8,metalness:.1,side:THREE.DoubleSide,transparent:true,opacity:.75}));
+    sail.position.set(-s*.06,s*.24,0); sail.rotation.set(.2,.3,.35); g.add(sail);
+    add(g,new THREE.BoxGeometry(s*.18,s*.004,s*.12),C.glass,-s*.18,s*.38,s*.06,.4,.2,.9);
+    for(let i=0;i<6;i++) add(g,new THREE.TorusGeometry(s*.05,s*.006,5,10,Math.PI),C.moss,-s*.3+i*s*.11,-s*.04,s*.12,0,0,Math.PI);
+    cTree(g,s*.24,s*.01,0,s*.14,C,false);
+    add(g,new THREE.SphereGeometry(s*.02,8,6),C.lantern,-s*.36,s*.04,0);
+    return g;
+  }
+  /* Greenmote Ore Beacon: a tall staff crowned with green crystals, ringed by floating motes */
+  function buildGreenmote(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.015,s*.03,s*.8,8),C.ivory,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.06,s*.03,8),C.jade,0,-s*.38,0);
+    const cr=Mt(0x6affb0,{e:0x2aff90,ei:1.3});
+    for(let i=0;i<5;i++){ const a=i/5*TAU2; add(g,new THREE.OctahedronGeometry(s*.04,0),cr,Math.cos(a)*s*.03,s*.44+(i%2)*s*.03,Math.sin(a)*s*.03,Math.sin(a)*.4,0,-Math.cos(a)*.4).scale.y=2.2; }
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.SphereGeometry(s*.012,6,6),C.glowJ,Math.cos(a)*s*.14,s*.3+Math.sin(a*3)*s*.03,Math.sin(a)*s*.14); }
+    glow(g,0x6affb0,s*.4,.35,s*.45);
+    return g;
+  }
+  const STILL_POI={"Pilgrim Rest Hub":buildPilgrimRest,"Stillmere Meditation Shrine":buildStillmereShrine,"Drift Observatory":buildDriftObservatory,
+    "Wayfarer Relay":buildWayfarerRelay,"Calm Reef":buildCalmReef,"Lost Pilgrim Wreck":buildLostPilgrim,"Greenmote Ore Beacon":buildGreenmote};
+  const LAYOUT25={
+    gates:{26:[4150,18800], "26b":[4150,25000], 21:[30150,21200]}, station:null,
+    pois:{"Pilgrim Rest Hub":[17000,17000],"Stillmere Meditation Shrine":[9800,29000],"Drift Observatory":[21200,5600],"Wayfarer Relay":[28400,11000],
+      "Calm Reef":[28400,28800],"Lost Pilgrim Wreck":[18600,30200],"Greenmote Ore Beacon":[11400,5400]},
+    buoys:{TW:["Twin Fork",8800,21800],PR:["Pilgrim Road",12400,19400],ER:["Eastmere Road",23600,19400],NB:["Greenmote Path",16400,10600],SB:["Calm Way",21000,24600]},
+    lanes:[["g26","TW"],["g26b","TW"],["TW","PR"],["PR","Pilgrim Rest Hub"],["Pilgrim Rest Hub","ER"],["ER","g21"],["Pilgrim Rest Hub","NB"],["NB","Greenmote Ore Beacon"],
+      ["NB","Drift Observatory"],["ER","Wayfarer Relay"],["Pilgrim Rest Hub","SB"],["SB","Calm Reef"],["SB","Lost Pilgrim Wreck"],["TW","Stillmere Meditation Shrine"]],
+    ore:[[5200,5600],[26600,4200],[4800,12800],[23600,13000],[25400,31200]],
+    gas:[[16200,3600],[31000,16600],[11200,13200],[14200,24600],[30800,24400],[4200,31000],[8600,9000]],
+    fieldMax:2600, accent:"jade"
+  };
   /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2041,7 +2148,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -2269,7 +2376,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2336,6 +2443,11 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Lost Pilgrim Wreck":1100,
+    "Calm Reef":1300,
+    "Drift Observatory":1200,
+    "Stillmere Meditation Shrine":900,
+    "Pilgrim Rest Hub":1600,
     "Clanward Shrine":800,
     "Burnt Convoy Wreck":1150,
     "Smoulder Mining Rigs":1200,
@@ -2351,6 +2463,8 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Greenmote Ore Beacon":800,
+    "Wayfarer Relay":950,
     "Watchfire Beacon":950,
     "Clanhall Beacon":890, "Gilded Ore Beacon":890, "Marcher Watch Beacon":900 };
   function fitTo(g, w, h){
@@ -2408,7 +2522,7 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={24:EMBER_POI, 23:CINDER_POI};
+  const POI_SETS={25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
   const STATION_SET={24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
@@ -2732,7 +2846,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
