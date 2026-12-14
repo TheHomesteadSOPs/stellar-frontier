@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.11.0 pre-alpha, build 073**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.12.0 pre-alpha, build 074**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.12.0 pre-alpha, build 074:
+
+- Aurora's Veil redesigned: Port Meridian is now a white hub column with a flat dock ring, an upright gateway ring and aurora curtains. All six gates feed into three roads: Veil Crossing gathers the three west gates, the Rift Road joins the two east gates, and Meridian Way runs north past a glowing rift observatory and an aurora-sail relay. The Pilgrim Road leads south to a tilted ring habitat, a terraced monastery on a mirror pool, a hanging reliquary and a sunken chapel.
 
 v5.11.0 pre-alpha, build 073:
 

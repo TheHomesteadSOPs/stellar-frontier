@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.11.0 pre-alpha · build 073</title>
+<title>Stellar Frontier v5.12.0 pre-alpha · build 074</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -699,7 +699,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.11.0-pre-alpha · b073</span></div>
+    <span style="color:#3d525a">BUILD v5.12.0-pre-alpha · b074</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2472,6 +2472,131 @@
     gas:[[8200,4200],[23400,4400],[3800,15000],[13400,21200],[21600,21800],[30400,26400],[7200,23400],[26800,11800],[3600,31800]],
     fieldMax:2600, accent:"gold"
   };
+  /* ================= Aurora's Veil (sector 0): the hub, a Veilborn rift sanctum under shifting aurora ================= */
+  function veilKit(){
+    if(SFR.cache.veil) return SFR.cache.veil;
+    const ribbon=(c)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    return SFR.cache.veil={ white:Mt(0xe6eef0,{m:.3,r:.4}), stone:Mt(0x6a7a80,{m:.15,r:.8}), deep:Mt(0x1a3038,{m:.6,r:.45}),
+      teal:Mt(0x2ab8a8,{m:.5,r:.35,e:0x0a4a44,ei:.4}), glowT:Mt(0x8afff0,{e:0x3affe0,ei:1.4}), violet:Mt(0xb08aff,{e:0x7a4aff,ei:1.1}),
+      ribT:ribbon(0x4affd8), ribV:ribbon(0x9a6aff), lamp:Mt(0xffe0a8,{e:0xffd080,ei:1.2}) };
+  }
+  /* a wavy aurora curtain: a strip of panels whose height ripples */
+  function auroraCurtain(g,mat,x,y,z,len,h,ry,seed){
+    const R=rng(seed), n=10, geo=new THREE.PlaneGeometry(len,h,n,1), p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){ const u=p.getX(i)/len; p.setZ(i,Math.sin(u*9+seed)*len*.08); if(p.getY(i)>0) p.setY(i,h/2*(0.7+.3*Math.sin(u*7+R()*2))); }
+    geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.y=ry||0; g.add(m); return m;
+  }
+  /* Port Meridian (station): a white hub column, a flat dock ring and an upright gateway ring, aurora curtains between them */
+  function buildPortMeridian(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.CylinderGeometry(s*.1,s*.14,s*.7,16),V.white,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.15,20,12),V.deep,0,s*.04,0);
+    add(g,new THREE.ConeGeometry(s*.09,s*.24,12),V.white,0,s*.47,0);
+    add(g,new THREE.SphereGeometry(s*.035,10,8),V.glowT,0,s*.6,0); glow(g,0x6afff0,s*.35,.35,s*.6);
+    add(g,new THREE.ConeGeometry(s*.12,s*.22,12),V.stone,0,-s*.46,0,Math.PI);
+    add(g,new THREE.TorusGeometry(s*.46,s*.03,10,64),V.white,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.42,s*.01,6,64),V.teal,0,s*.02,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.4,s*.022,10,64),V.teal,0,s*.02,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.BoxGeometry(s*.3,s*.018,s*.02),V.white,Math.cos(a)*s*.3,0,Math.sin(a)*s*.3,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.05,s*.04,s*.06),i%2?V.lamp:V.glowT,Math.cos(a)*s*.46,s*.035,Math.sin(a)*s*.46,0,-a,0); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4; auroraCurtain(g,i%2?V.ribV:V.ribT,Math.cos(a)*s*.25,s*.14,Math.sin(a)*s*.25,s*.36,s*.22,-a+Math.PI/2,i+3); }
+    return g;
+  }
+  /* Stillwater Monastery: three stepped white terraces over a mirror pool, aurora curtains hanging from the top */
+  function buildStillwaterMon(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz;
+    rockBase(g,s*.36,-s*.24,0x4a5a60,113);
+    add(g,new THREE.CylinderGeometry(s*.42,s*.42,s*.01,40),new THREE.MeshStandardMaterial({color:0x8ad8d0,metalness:.9,roughness:.04,transparent:true,opacity:.8}),0,-s*.06,0);
+    [[.3,.06,-.02],[.22,.08,.06],[.14,.1,.16]].forEach(([r,h,y])=>{ add(g,new THREE.CylinderGeometry(r*s,r*s*1.05,h*s,8),V.white,0,y*s,0);
+      add(g,new THREE.CylinderGeometry(r*s*1.12,r*s*1.12,s*.012,8),V.teal,0,(y+h/2)*s,0); });
+    add(g,new THREE.ConeGeometry(s*.06,s*.18,8),V.teal,0,s*.3,0);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; auroraCurtain(g,i?V.ribT:V.ribV,Math.cos(a)*s*.18,s*.36,Math.sin(a)*s*.18,s*.4,s*.24,-a,i+11); }
+    return g;
+  }
+  /* Veilborn Reliquary Shrine: an inverted stone spire hanging from a floating arch, a glowing relic case below its tip */
+  function buildReliquary(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.TorusGeometry(s*.26,s*.03,8,32,Math.PI),V.stone,0,s*.04,0);
+    add(g,new THREE.BoxGeometry(s*.56,s*.04,s*.08),V.white,0,s*.3,0);
+    add(g,new THREE.ConeGeometry(s*.09,s*.36,6),V.stone,0,s*.1,0,Math.PI);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.ConeGeometry(s*.02,s*.12,4),V.teal,Math.cos(a)*s*.07,s*.22,Math.sin(a)*s*.07,Math.PI); }
+    add(g,new THREE.BoxGeometry(s*.06,s*.08,s*.06),V.glowT,0,-s*.14,0,0,Math.PI/4,0); glow(g,0x6afff0,s*.3,.4,-s*.14);
+    for(let i=0;i<3;i++) add(g,new THREE.TorusGeometry(s*(.07+i*.025),s*.003,4,24),V.violet,0,-s*.14,0,Math.PI/2+i*.4,i*.6,0);
+    return g;
+  }
+  /* Rift Observatory: a tall glowing tear in space ringed by three observation platforms on a frame */
+  function buildRiftObs(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz*1.4;
+    const rift=new THREE.Mesh(new THREE.CircleGeometry(s*.3,24),new THREE.MeshBasicMaterial({color:0x8afff0,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    rift.scale.set(.25,1,1); g.add(rift);
+    const r2=rift.clone(); r2.material=V.ribV; r2.scale.set(.4,.8,1); r2.rotation.y=.3; g.add(r2);
+    glow(g,0x6afff0,s*.6,.3,0);
+    add(g,new THREE.TorusGeometry(s*.38,s*.015,8,48),V.white,0,0,0,Math.PI/2);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; const x=Math.cos(a)*s*.38, z=Math.sin(a)*s*.38;
+      add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.025,12),V.white,x,0,z);
+      add(g,new THREE.SphereGeometry(s*.05,12,8,0,TAU2,0,Math.PI/2),V.teal,x,s*.012,z);
+      add(g,new THREE.BoxGeometry(s*.3,s*.01,s*.01),V.stone,x*.6,0,z*.6,0,-a,0); }
+    return g;
+  }
+  /* Aurora Listening Relay: a tall mast hung with two curved aurora sails */
+  function buildAuroraRelay(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.012,s*.03,s*.84,8),V.white,0,0,0);
+    add(g,new THREE.BoxGeometry(s*.2,s*.04,s*.2),V.stone,0,-s*.42,0);
+    for(const d of [1,-1]) auroraCurtain(g,d>0?V.ribT:V.ribV,d*s*.08,s*.12,0,s*.14,s*.5,Math.PI/2,d+5);
+    add(g,new THREE.TorusGeometry(s*.05,s*.006,6,20),V.teal,0,s*.36,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.025,10,8),V.glowT,0,s*.43,0); glow(g,0x6afff0,s*.25,.35,s*.43);
+    return g;
+  }
+  /* Tranquil Ore Beacon: a cluster of teal crystals floating above a stone disc, slowly turning */
+  function buildTranquilBeacon(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.14,s*.1,s*.04,10),V.stone,0,-s*.36,0);
+    add(g,new THREE.CylinderGeometry(s*.02,s*.03,s*.3,8),V.white,0,-s*.2,0);
+    const t=spinner(g,s*.12);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2, c=add(t,new THREE.OctahedronGeometry(s*.05,0),V.glowT,Math.cos(a)*s*.06,(i%3)*s*.06,Math.sin(a)*s*.06,Math.sin(a)*.3,0,-Math.cos(a)*.3); c.scale.y=2.4; }
+    add(t,new THREE.OctahedronGeometry(s*.07,0),V.teal,0,s*.06,0).scale.y=2.6;
+    glow(g,0x6afff0,s*.4,.35,s*.14);
+    return g;
+  }
+  /* Pilgrim's Rest Hub: a tilted habitat ring on six spokes, a lantern at every spoke and a hub lantern */
+  function buildPilgrimsRest(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz, t=new THREE.Group(); t.rotation.set(.35,0,.2); g.add(t);
+    add(t,new THREE.TorusGeometry(s*.42,s*.06,12,48),V.white,0,0,0,Math.PI/2);
+    add(t,new THREE.TorusGeometry(s*.42,s*.065,4,48,TAU2),V.teal,0,0,0,Math.PI/2).scale.set(1,1,.25);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(t,new THREE.CylinderGeometry(s*.012,s*.012,s*.36,6),V.stone,Math.cos(a)*s*.21,0,Math.sin(a)*s*.21,0,-a,Math.PI/2);
+      add(t,new THREE.SphereGeometry(s*.025,8,6),V.lamp,Math.cos(a)*s*.42,s*.07,Math.sin(a)*s*.42); }
+    add(t,new THREE.CylinderGeometry(s*.07,s*.07,s*.16,12),V.white,0,0,0);
+    add(t,new THREE.SphereGeometry(s*.05,12,8),V.glowT,0,s*.11,0); glow(g,0x6afff0,s*.3,.3,s*.1);
+    return g;
+  }
+  /* Sunken Chapel Wreck: a white chapel nave half sunk into a rock, its spire snapped and tilted */
+  function buildSunkenChapel(sz){
+    const V=veilKit(), g=new THREE.Group(), s=sz;
+    const rk=new THREE.Mesh(rockGeo(131),rockMat(Mt(0x4a5458,{m:.2,r:.9}))); rk.scale.set(s*.36,s*.2,s*.3); rk.position.y=-s*.12; g.add(rk);
+    const c=new THREE.Group(); c.rotation.set(.12,.4,-.32); g.add(c);
+    add(c,new THREE.BoxGeometry(s*.5,s*.16,s*.18),V.white,0,s*.04,0);
+    const roof=add(c,new THREE.CylinderGeometry(s*.13,s*.13,s*.5,3),V.stone,0,s*.15,0,0,0,Math.PI/2); roof.rotation.set(Math.PI/6,0,Math.PI/2);
+    for(let i=0;i<4;i++) add(c,new THREE.BoxGeometry(s*.04,s*.08,s*.005),V.glowT,-s*.18+i*s*.12,s*.04,s*.092);
+    add(c,new THREE.BoxGeometry(s*.1,s*.24,s*.1),V.white,s*.28,s*.12,0);
+    add(g,new THREE.ConeGeometry(s*.06,s*.24,4),V.white,s*.44,-s*.04,s*.1,.9,0,1.9);
+    add(g,new THREE.TorusGeometry(s*.04,s*.006,6,16),V.teal,s*.33,-s*.1,s*.08,.7,.2,0);
+    return g;
+  }
+  const VEIL_POI={"Stillwater Monastery":buildStillwaterMon,"Veilborn Reliquary Shrine":buildReliquary,"Rift Observatory":buildRiftObs,"Aurora Listening Relay":buildAuroraRelay,
+    "Tranquil Ore Beacon":buildTranquilBeacon,"Pilgrim's Rest Hub":buildPilgrimsRest,"Sunken Chapel Wreck":buildSunkenChapel};
+  const LAYOUT0={
+    gates:{14:[18400,4150], 5:[30150,9000], 15:[30150,23000], 21:[4150,8600], 22:[4150,15600], 20:[4150,22400]}, station:[17000,17000],
+    pois:{"Pilgrim's Rest Hub":[17000,25600],"Stillwater Monastery":[27400,28600],"Veilborn Reliquary Shrine":[7600,28600],"Sunken Chapel Wreck":[16600,31000],
+      "Rift Observatory":[24000,6000],"Aurora Listening Relay":[10200,5000],"Tranquil Ore Beacon":[29400,16200]},
+    buoys:{WX:["Veil Crossing",9800,15600],ER:["Rift Road",24600,16000],NR:["Meridian Way",17400,9800],SR:["Pilgrim Road",17000,21800]},
+    lanes:[["g21","WX"],["g22","WX"],["g20","WX"],["WX","ST"],["ST","ER"],["ER","g5"],["ER","g15"],["ST","NR"],["NR","g14"],["NR","Rift Observatory"],
+      ["NR","Aurora Listening Relay"],["ER","Tranquil Ore Beacon"],["ST","SR"],["SR","Pilgrim's Rest Hub"],["Pilgrim's Rest Hub","Sunken Chapel Wreck"],
+      ["Pilgrim's Rest Hub","Stillwater Monastery"],["Pilgrim's Rest Hub","Veilborn Reliquary Shrine"]],
+    ore:[[4800,4600],[30000,4400],[24400,22600],[9800,21800],[30400,30400],[4400,31400],[13400,13000]],
+    gas:[[13600,6400],[21000,11600],[8200,11800],[22000,25200],[12000,30400],[27600,12000],[25200,31600],[3600,26400]],
+    fieldMax:2600, accent:"teal"
+  };
   /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2503,7 +2628,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -2731,7 +2856,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2798,6 +2923,11 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Sunken Chapel Wreck":1300,
+    "Pilgrim's Rest Hub":1600,
+    "Rift Observatory":1400,
+    "Veilborn Reliquary Shrine":1000,
+    "Stillwater Monastery":1300,
     "Trade-Pact Shrine":900,
     "Cutpurse Hideout":1300,
     "Silver Convoy Wreck":1200,
@@ -2832,6 +2962,8 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Tranquil Ore Beacon":800,
+    "Aurora Listening Relay":1000,
     "Bargain Ore Beacon":800,
     "Hawker Relay":1000,
     "Bazaar Observatory":1400,
@@ -2898,8 +3030,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const POI_SETS={0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -3222,7 +3354,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
