@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.9.0 pre-alpha · build 070</title>
+<title>Stellar Frontier v5.10.0 pre-alpha · build 071</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -381,6 +381,28 @@
   #toolbar #skillbox .skbar{width:30px;height:2px}
   #toolbar #skillbox .sktime{font-size:7px}
   @media (max-width:700px){ #toolbar #skillbox .sicon{width:26px;height:26px} #toolbar #skillbox .skbar{width:26px} }
+
+/* galaxy map: full screen (level map patch) */
+#gmap{align-items:stretch;justify-content:stretch}
+#gmap .window.gmapwin{width:100vw!important;max-width:none;height:100vh;max-height:none;border-radius:0;
+  display:flex;flex-direction:column;padding:14px 20px 12px;overflow:hidden}
+#gmap #gmapsvg{flex:1 1 auto;min-height:0;position:relative}
+#gmap .gmapfoot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
+#gmap .gmapfoot .bigbtn{margin:0 0 0 auto;width:auto;padding:8px 22px}
+#gmaplegend{display:flex;flex-wrap:wrap;gap:6px 8px}
+.gmtier{font-size:10px;letter-spacing:1px;color:var(--tc);border:1px solid #1d4a5599;
+  padding:3px 8px;border-radius:3px;white-space:nowrap;background:#06141a}
+.gmtier i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tc);
+  margin-right:6px;vertical-align:-1px}
+.gmtier.mine{border-color:var(--tc);box-shadow:0 0 8px var(--tc)}
+#gmap .gmkey{font-size:10px;color:var(--hud-cyan-dim);letter-spacing:1px}
+.gmnode{cursor:pointer}
+#gmaptip{position:fixed;display:none;z-index:40;pointer-events:none;min-width:220px;
+  background:#06141af2;border:1px solid var(--panel-edge);border-radius:3px;padding:8px 11px;
+  font-size:10.5px;letter-spacing:1px;line-height:1.55;color:var(--text);box-shadow:0 0 18px #0fbcd433}
+#gmaptip .gtname{color:var(--hud-cyan);font-size:12px;letter-spacing:2px;margin-bottom:3px}
+#gmaptip .gtrow b{color:#ffffff}
+#gmaptip .dim{color:#7aa3ad}
 </style>
 </head>
 <body>
@@ -602,12 +624,16 @@
 
 <!-- galaxy map -->
 <div class="overlay" id="gmap" style="z-index:12">
-  <div class="window" style="width:min(960px,96vw)">
+  <div class="window gmapwin">
     <h2>GALAXY MAP</h2>
     <div class="sub" id="gmapsub"></div>
     <div id="gmapsvg"></div>
-    <div class="sub" style="margin-top:8px">■ STATION &nbsp;·&nbsp; NODE COLOR = DANGER &nbsp;·&nbsp; <span style="color:#ffffff">!</span> ACTIVE MISSION &nbsp;·&nbsp; <span style="color:#ffd166">!</span> RACIAL SAGA &nbsp;·&nbsp; DASHED ROUTE = UNCHARTED</div>
-    <button class="bigbtn" id="closegmap">CLOSE [ G ]</button>
+    <div class="gmapfoot">
+      <div id="gmaplegend"></div>
+      <div class="gmkey">■ STATION &nbsp;·&nbsp; NODE COLOR = TIER &nbsp;·&nbsp; LV = RECOMMENDED COMBAT LEVEL &nbsp;·&nbsp; <span style="color:#ffffff">!</span> ACTIVE MISSION &nbsp;·&nbsp; <span style="color:#ffd166">!</span> RACIAL SAGA &nbsp;·&nbsp; DASHED ROUTE = UNCHARTED &nbsp;·&nbsp; HOVER OR TAP A SECTOR FOR DETAILS</div>
+      <button class="bigbtn" id="closegmap">CLOSE [ G ]</button>
+    </div>
+    <div id="gmaptip"></div>
   </div>
 </div>
 
@@ -673,7 +699,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.9.0-pre-alpha · b070</span></div>
+    <span style="color:#3d525a">BUILD v5.10.0-pre-alpha · b071</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -9022,16 +9048,32 @@ function renderSmap(){
   g+="</svg>";
   $("smapsvg").innerHTML=g;
 }
+/* ---------- galaxy map: tier colours + recommended levels (map display only) ----------
+   Tiers are the game's own SECTOR_TIER (0-6). The level bands are a guide shown to
+   the player; they change nothing about enemies, loot or level caps. */
+const MAP_TIERS=[
+  {name:"SAFE",      col:"#5fe0b0", lv:[1,3]},
+  {name:"EASY",      col:"#8fe36a", lv:[4,7]},
+  {name:"MEDIUM",    col:"#e6dc55", lv:[8,11]},
+  {name:"HARD",      col:"#ffb24a", lv:[12,15]},
+  {name:"VERY HARD", col:"#ff7a45", lv:[16,19]},
+  {name:"EXTREME",   col:"#ff4d5e", lv:[20,22]},
+  {name:"DEADLY",    col:"#d46bff", lv:[23,25]},
+];
+const mapTier=i=>MAP_TIERS[clamp(tierOf(i),0,MAP_TIERS.length-1)];
+const mapLvTxt=t=>t.lv[0]===t.lv[1]?("LV "+t.lv[0]):("LV "+t.lv[0]+"–"+t.lv[1]);
 function renderGmap(){
   const secretKnown=sectors[SECRET_SECTOR].visited;
   const visitedCount=sectors.filter(s=>s.visited).length;
+  const myLv=lvlOf(ship.xp.combat);
   $("gmapsub").textContent="CHARTED "+visitedCount+" / "+(secretKnown?SECTOR_COUNT:SECTOR_COUNT-1)+
-    " SECTORS — CURRENT POSITION: "+sectors[ship.sector].name.toUpperCase();
+    " SECTORS — CURRENT POSITION: "+sectors[ship.sector].name.toUpperCase()+
+    " — YOUR COMBAT LEVEL: "+myLv;
   /* fit projection to the full layout extent (the racial sectors expand left into negative x) */
   const MINX=-5.4, MAXX=11.8, SCALE=70;
   const VW=Math.round((MAXX-MINX)*SCALE+60);
   const P=i=>({x:(SECTOR_LAYOUT[i][0]-MINX)*SCALE+30, y:(SECTOR_LAYOUT[i][1]-2.2)*SCALE+40});
-  let s=`<svg viewBox="0 0 ${VW} 440" style="width:100%;height:auto;display:block">`;
+  let s=`<svg viewBox="0 0 ${VW} 450" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">`;
   /* routes */
   for(const [a,b] of SECTOR_EDGES){
     const pa=P(a), pb=P(b);
@@ -9046,10 +9088,40 @@ function renderGmap(){
     s+=`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
       stroke="#9b4aff" stroke-width="2" stroke-dasharray="3 6" opacity=".8"/>`;
   }
-  /* sector nodes */
+  /* sector nodes: every node, charted or not, shows its tier colour and level band */
+  const shown=i=>!(i===SECRET_SECTOR && !secretKnown);
+  /* label placement: under the node, else above, right or left, whichever
+     clears the other nodes and the labels already placed (monospace ~0.6em wide) */
+  const boxes=[];
+  sectors.forEach((o,j)=>{ if(shown(j)){ const q=P(j); boxes.push([q.x-16,q.y-16,q.x+16,q.y+16]); } });
+  const place={};
   sectors.forEach((sec,i)=>{
-    if(i===SECRET_SECTOR && !secretKnown) return;
-    const p=P(i);
+    if(!shown(i)) return;
+    const p=P(i), T=mapTier(i);
+    const nm=sec.visited?sec.name.toUpperCase():"UNCHARTED";
+    const w=Math.max(nm.length*(sec.visited?6:4.8),(T.name.length+9)*5.1)/2+2;
+    const opts=[
+      {a:"middle", x:p.x,      yN:p.y+29, yL:p.y+40, b:[p.x-w,p.y+19,p.x+w,p.y+43]},
+      {a:"middle", x:p.x,      yN:p.y-31, yL:p.y-20, b:[p.x-w,p.y-41,p.x+w,p.y-17]},
+      {a:"start",  x:p.x+20,   yN:p.y-2,  yL:p.y+9,  b:[p.x+18,p.y-12,p.x+22+2*w,p.y+12]},
+      {a:"end",    x:p.x-20,   yN:p.y-2,  yL:p.y+9,  b:[p.x-22-2*w,p.y-12,p.x-18,p.y+12]},
+    ];
+    const self=[p.x-16,p.y-16,p.x+16,p.y+16];
+    const others=boxes.filter(o=>o!==self&&!(o[0]===self[0]&&o[1]===self[1]));
+    /* score: overlaps with nodes/labels, plus a big penalty for leaving the map */
+    const score=o=>{ const b=o.b;
+      return others.filter(q=>b[0]<q[2]&&q[0]<b[2]&&b[1]<q[3]&&q[1]<b[3]).length
+        +((b[0]<2||b[2]>VW-2||b[1]<2||b[3]>448)?100:0); };
+    let pick=opts[0], best=score(opts[0]);
+    for(const o of opts){ const sc=score(o); if(sc<best){ best=sc; pick=o; } if(best===0) break; }
+    boxes.push(pick.b); place[i]=pick;
+  });
+  sectors.forEach((sec,i)=>{
+    if(!shown(i)) return;
+    const p=P(i), T=mapTier(i), tc=T.col, L=place[i];
+    const yName=L.yN, yLv=L.yL, yYou=(L.yN<p.y-10)?p.y-44:p.y-26, lx=L.x, la=L.a;
+    s+=`<g class="gmnode" data-sec="${i}">`;
+    s+=`<circle cx="${p.x}" cy="${p.y}" r="30" fill="#000" opacity="0"/>`;   /* hover target */
     /* any active business in this sector — contracts, rescues, or the saga */
     const dests=missionDestinations().filter(d=>d.sector===i);
     const isQuestTarget=dests.length>0;
@@ -9065,31 +9137,88 @@ function renderGmap(){
         font-family="monospace" fill="${mcol}">!</text>`;
     }
     if(sec.visited){
-      const dc=DANGER_COLORS[sec.danger];
-      s+=`<circle cx="${p.x}" cy="${p.y}" r="14" fill="#0a1c22" stroke="${dc}" stroke-width="2.2"/>`;
+      s+=`<circle cx="${p.x}" cy="${p.y}" r="14" fill="#0a1c22" stroke="${tc}" stroke-width="2.6"/>`;
       if(sec.station)
         s+=`<rect x="${p.x-4.5}" y="${p.y-4.5}" width="9" height="9" fill="#79e0b8"/>`;
       else
-        s+=`<circle cx="${p.x}" cy="${p.y}" r="3" fill="${dc}"/>`;
-      s+=`<text x="${p.x}" y="${p.y+30}" text-anchor="middle" font-size="10"
+        s+=`<circle cx="${p.x}" cy="${p.y}" r="3" fill="${tc}"/>`;
+      s+=`<text x="${lx}" y="${yName}" text-anchor="${la}" font-size="10"
         font-family="monospace" fill="${i===ship.sector?'#ffffff':'#9fc4d4'}">${sec.name.toUpperCase()}</text>`;
-      s+=`<text x="${p.x}" y="${p.y+41}" text-anchor="middle" font-size="8"
-        font-family="monospace" fill="${dc}">${"◆".repeat(sec.danger)||"SAFE"}</text>`;
     } else {
-      s+=`<circle cx="${p.x}" cy="${p.y}" r="10" fill="#06141a" stroke="#1d4a55"
-        stroke-width="1.5" stroke-dasharray="3 3"/>
+      s+=`<circle cx="${p.x}" cy="${p.y}" r="11" fill="#06141a" stroke="${tc}"
+        stroke-width="1.8" stroke-dasharray="3 3" opacity=".85"/>
         <text x="${p.x}" y="${p.y+3.5}" text-anchor="middle" font-size="10"
-        font-family="monospace" fill="#2a6f7a">?</text>`;
-      s+=`<text x="${p.x}" y="${p.y+26}" text-anchor="middle" font-size="8"
-        font-family="monospace" fill="#2a4a54">UNCHARTED</text>`;
+        font-family="monospace" fill="${tc}">?</text>`;
+      s+=`<text x="${lx}" y="${yName}" text-anchor="${la}" font-size="8"
+        font-family="monospace" fill="#3d6a74">UNCHARTED</text>`;
     }
+    s+=`<text x="${lx}" y="${yLv}" text-anchor="${la}" font-size="8.5"
+      font-family="monospace" fill="${tc}">${T.name} · ${mapLvTxt(T)}</text>`;
     if(i===ship.sector)
-      s+=`<text x="${p.x}" y="${p.y-26}" text-anchor="middle" font-size="9"
+      s+=`<text x="${p.x}" y="${yYou}" text-anchor="middle" font-size="9"
         font-family="monospace" fill="#ffffff">▼ YOU</text>`;
+    s+=`</g>`;
   });
   s+="</svg>";
   $("gmapsvg").innerHTML=s;
+  renderGmapLegend(myLv);
 }
+/* tier legend under the map: one chip per tier, the player's own band outlined */
+function renderGmapLegend(myLv){
+  const el=$("gmaplegend"); if(!el) return;
+  el.innerHTML=MAP_TIERS.map((T,ti)=>{
+    const mine=myLv>=T.lv[0]&&myLv<=T.lv[1];
+    return `<span class="gmtier${mine?' mine':''}" style="--tc:${T.col}">`+
+      `<i></i>TIER ${ti} · ${T.name} · ${mapLvTxt(T)}</span>`;
+  }).join("");
+}
+/* hover (or tap) a sector for its details */
+function gmapTipHtml(i){
+  const sec=sectors[i], T=mapTier(i), ti=tierOf(i);
+  const myLv=lvlOf(ship.xp.combat);
+  const fit = myLv<T.lv[0] ? (T.lv[0]-myLv>=4?"WELL ABOVE YOUR LEVEL":"ABOVE YOUR LEVEL")
+            : myLv>T.lv[1] ? "BELOW YOUR LEVEL" : "MATCHES YOUR LEVEL";
+  const fitCol = myLv<T.lv[0] ? (T.lv[0]-myLv>=4?"var(--hud-red)":"var(--hud-amber)")
+               : myLv>T.lv[1] ? "var(--hud-cyan-dim)" : "var(--hud-green)";
+  let h=`<div class="gtname">${sec.visited?sec.name.toUpperCase():"UNCHARTED SECTOR"}</div>`;
+  h+=`<div class="gtrow" style="color:${T.col}">TIER ${ti} · ${T.name}</div>`;
+  h+=`<div class="gtrow">RECOMMENDED COMBAT LEVEL <b>${T.lv[0]}–${T.lv[1]}</b></div>`;
+  h+=`<div class="gtrow" style="color:${fitCol}">${fit} (YOU: ${myLv})</div>`;
+  h+=`<div class="gtrow dim">GEAR FOUND HERE: TIER ${clamp(ti,1,6)}</div>`;
+  if(sec.visited){
+    if(sec.station) h+=`<div class="gtrow dim">STATION: ${sec.station.name.toUpperCase()}</div>`;
+    else h+=`<div class="gtrow dim">NO STATION</div>`;
+  }
+  return h;
+}
+(function(){
+  const box=$("gmapsvg"), tip=$("gmaptip"); if(!box||!tip) return;
+  let cur=-1;
+  const place=(ev)=>{
+    const W=window.innerWidth, H=window.innerHeight;
+    const r=tip.getBoundingClientRect();
+    let x=ev.clientX+18, y=ev.clientY+18;
+    if(x+r.width>W-8) x=ev.clientX-r.width-18;
+    if(y+r.height>H-8) y=ev.clientY-r.height-18;
+    tip.style.left=Math.max(8,x)+"px"; tip.style.top=Math.max(8,y)+"px";
+  };
+  const show=(ev,i)=>{
+    if(i!==cur){ tip.innerHTML=gmapTipHtml(i); cur=i; }
+    tip.style.display="block"; place(ev);
+  };
+  const hide=()=>{ tip.style.display="none"; cur=-1; };
+  const nodeOf=ev=>{ const g=ev.target.closest&&ev.target.closest(".gmnode");
+    return g?parseInt(g.getAttribute("data-sec"),10):-1; };
+  box.addEventListener("pointermove",ev=>{
+    if(ev.pointerType==="touch") return;
+    const i=nodeOf(ev); if(i>=0) show(ev,i); else hide(); });
+  box.addEventListener("pointerleave",ev=>{ if(ev.pointerType!=="touch") hide(); });
+  /* touch: tap a sector to show its card, tap empty space to hide it */
+  box.addEventListener("click",ev=>{ const i=nodeOf(ev); if(i>=0) show(ev,i); else hide(); });
+  const oldToggle=toggleGmap;
+  toggleGmap=function(){ hide(); return oldToggle.apply(this,arguments); };
+})();
+
 $("closegmap").onclick=toggleGmap;
 $("closesmap").onclick=toggleSmap;
 $("npcclose").onclick=closeNpcChat;
