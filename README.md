@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.12.0 pre-alpha, build 074**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.12.1 pre-alpha, build 075**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.12.1 pre-alpha, build 075:
+
+- Fixes and balance: saga mining steps now put their marker on the ore they want and name it, with a MINE HERE hint (fixes Kahn step 3, Feed the Forges). Gates into sectors 4 or more combat levels above you warn first and need a second press. New tier 2 station Crownport in Solaris Crown. Saga steps 26, 28 and 29 now ramp through tier 2, 3 and 4 sectors. Syndicate Reach now has Cobalt and Argent Bazaar Iridium in place of Aurelium.
 
 v5.12.0 pre-alpha, build 074:
 
