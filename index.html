@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.1.0 pre-alpha · build 061</title>
+<title>Stellar Frontier v5.2.0 pre-alpha · build 062</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -615,7 +615,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.1.0-pre-alpha · b061</span></div>
+    <span style="color:#3d525a">BUILD v5.2.0-pre-alpha · b062</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1501,33 +1501,33 @@
      Gates sit at the corners; nav buoys mark the lanes between them; the station is the hub;
      every landmark sits at the end of its own lane; ore and gas fields lie beside the lanes. */
   const LAYOUT={
-    gates:{28:[3400,4600], 27:[3400,23400], 0:[24800,17600]},
-    station:[14000,14000],
-    pois:{"Syndicate Vault Hub":[14000,7400],"Profit Observatory":[8600,3600],"Bullion Exchange Hall":[20600,9200],
-      "Ledger Relay":[14000,21200],"Tariff Hideout":[25000,3600],"Foreclosed Convoy Wreck":[10800,22400],"Gilded Ore Beacon":[20400,24600]},
-    buoys:{BA:["Bazaar Approach",7200,7800],TR:["Toll Road",6800,19600],WC:["Westgate Crossing",9200,14000],
-      CL:["Counting Lane",19000,15800],XS:["Exchange Spur",17400,11200],SC:["Smugglers' Cut",23200,6600],OR:["Ore Road",17200,23400]},
+    gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
+    station:[17000,17000],
+    pois:{"Syndicate Vault Hub":[17000,8450],"Profit Observatory":[10450,4350],"Bullion Exchange Hall":[25300,10950],
+      "Ledger Relay":[17000,26200],"Tariff Hideout":[30350,4350],"Foreclosed Convoy Wreck":[13000,27500],"Gilded Ore Beacon":[24750,29850]},
+    buoys:{BA:["Bazaar Approach",8550,9300],TR:["Toll Road",8050,24000],WC:["Westgate Crossing",10450,17000],
+      CL:["Counting Lane",23700,19400],XS:["Exchange Spur",21700,13100],SC:["Smugglers' Cut",28200,8000],OR:["Ore Road",20950,28600]},
     lanes:[["g28","BA"],["BA","WC"],["g27","TR"],["TR","WC"],["WC","ST"],["ST","CL"],["CL","g0"],
       ["ST","Syndicate Vault Hub"],["Syndicate Vault Hub","Profit Observatory"],["ST","XS"],["XS","Bullion Exchange Hall"],
       ["Bullion Exchange Hall","SC"],["SC","Tariff Hideout"],["ST","Ledger Relay"],["Ledger Relay","OR"],["OR","Gilded Ore Beacon"],
       ["TR","Foreclosed Convoy Wreck"]],
-    ore:[[11200,4600],[22600,21800],[18400,4800],[4800,11200],[22000,12400],[17800,19800],[10600,18200],[25400,9600],[4800,16200]],
-    gas:[[8200,10600],[13400,25200],[25200,25000],[17200,17600],[21800,19800],[6800,25200],[15600,3000],[21200,2600],[26000,13400]],
+    ore:[[13550,5400],[27450,26500],[22400,5650],[5600,13550],[27100,15000],[21900,24450],[12450,22600],[30850,11650],[5600,19750]],
+    gas:[[9500,12600],[16250,30700],[30600,30350],[21350,21900],[26650,24200],[8250,30600],[18950,3550],[25750,3150],[31550,16250]],
     fieldMax:2600
   };
   /* Kahn Bastion: two western gates feed the Iron Crossing; the War Road runs east to Aurora's Veil */
   const LAYOUT20={
-    gates:{24:[3400,7600], 23:[3400,22400], 0:[24800,10400]},
-    station:[14000,14000],
-    pois:{"Iron Muster Hub":[5200,15000],"Kahn War-Shrine":[14000,5600],"Bastion Observatory":[8000,3400],
-      "Warforge Lab":[21200,4800],"Bloodtithe Hideout":[25600,3000],"Clanhall Beacon":[21800,23000],"Fallen Champion Wreck":[10400,24000]},
-    buoys:{MR:["Muster Road",6800,9800],CR:["Cinder Road",6800,19800],IX:["Iron Crossing",9600,14000],
-      WR:["War Road",19400,11800],TR:["Tithe Road",14000,19800],CL:["Clan Road",18600,20800]},
+    gates:{24:[4150,9250], 23:[4150,27200], 0:[30150,12600]},
+    station:[17000,17000],
+    pois:{"Iron Muster Hub":[6000,18250],"Kahn War-Shrine":[17000,6450],"Bastion Observatory":[9700,4150],
+      "Warforge Lab":[25750,5800],"Bloodtithe Hideout":[31100,3650],"Clanhall Beacon":[26500,27950],"Fallen Champion Wreck":[12600,29250]},
+    buoys:{MR:["Muster Road",7950,11700],CR:["Cinder Road",8050,24200],IX:["Iron Crossing",10900,17000],
+      WR:["War Road",24150,14100],TR:["Tithe Road",17000,24650],CL:["Clan Road",22800,25550]},
     lanes:[["g24","MR"],["MR","IX"],["g23","CR"],["CR","IX"],["IX","Iron Muster Hub"],["IX","ST"],["ST","WR"],["WR","g0"],
       ["ST","Kahn War-Shrine"],["Kahn War-Shrine","Bastion Observatory"],["WR","Warforge Lab"],["Warforge Lab","Bloodtithe Hideout"],
       ["ST","TR"],["TR","Fallen Champion Wreck"],["TR","CL"],["CL","Clanhall Beacon"]],
-    ore:[[17200,3200],[25000,16600],[10400,9200],[4600,26000],[25400,25600]],
-    gas:[[4800,3600],[13800,26200],[23200,17600],[17400,8600],[26000,6800],[10600,6400],[17400,25800],[26000,21200],[9800,18800],[18200,16600]],
+    ore:[[20900,3800],[30400,20150],[12250,10700],[5600,31550],[30850,31100]],
+    gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
   const LAYOUTS={22:LAYOUT, 20:LAYOUT20};
@@ -1560,9 +1560,9 @@
     for(const k in L.gates) pt["g"+k]={x:L.gates[k][0],y:L.gates[k][1]};
     for(const k in L.pois) pt[k]={x:L.pois[k][0],y:L.pois[k][1]};
     for(const k in L.buoys) pt[k]={x:L.buoys[k][1],y:L.buoys[k][2]};
-    const solid=[[pt.ST,(typeof STATION_SHIELD_R!=="undefined"?STATION_SHIELD_R:2800)+150]];  /* fields stay outside the safe zone */
+    const solid=[[pt.ST,(typeof STATION_SHIELD_R!=="undefined"?STATION_SHIELD_R:2800)+1500]];  /* fields keep 1,500 of open space outside the safe zone */
     for(const k in L.gates) solid.push([pt["g"+k],900]);
-    for(const poi of sec.pois||[]) if(L.pois[poi.name]) solid.push([pt[poi.name],poi.size*1.2+350]);
+    for(const poi of sec.pois||[]) if(L.pois[poi.name]){ const t=SFR.sizeOf(poi.name)||{}; solid.push([pt[poi.name],Math.max(poi.size*1.2,(t.w||t.h||0)*.6)+350]); }
     for(const k in L.buoys) solid.push([pt[k],450]);
     const lanes=L.lanes.map(([a,b])=>[pt[a],pt[b]]).filter(l=>l[0]&&l[1]);
     const flds=sec.fields||[], start=flds.map(f=>[f.x,f.y]);
@@ -1822,7 +1822,7 @@
   const SIZE_W={ /* widest horizontal extent, world units */
     "Kahn War-Shrine":540, "Bastion Observatory":1100, "Iron Muster Hub":1300, "Warforge Lab":900,
     "Bloodtithe Hideout":850, "Fallen Champion Wreck":1250,
-    "Syndicate Vault Hub":1300, "Bullion Exchange Hall":1300, "Profit Observatory":1100,
+    "Syndicate Vault Hub":1300, "Bullion Exchange Hall":1300, "Profit Observatory":2000,
     "Ledger Relay":600, "Tariff Hideout":850, "Foreclosed Convoy Wreck":1000 };
   const SIZE_H={ /* towers are sized by height */
     "Clanhall Beacon":890, "Gilded Ore Beacon":890 };
@@ -3454,7 +3454,7 @@ const BOSS_DEFS={
   8:{name:"Warden of the Rift"},
 };
 const SECTOR_COUNT = 30;
-const SEC_SIZE = 28000;
+const SEC_SIZE = 34000;
 const sectors = [];
 /* all-pairs hop distances (filled after genSectors) */
 const SECTOR_DIST = [];
