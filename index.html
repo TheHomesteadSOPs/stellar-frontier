@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.4.1 pre-alpha · build 065</title>
+<title>Stellar Frontier v5.5.0 pre-alpha · build 066</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -673,7 +673,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.4.1-pre-alpha · b065</span></div>
+    <span style="color:#3d525a">BUILD v5.5.0-pre-alpha · b066</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1760,6 +1760,132 @@
     gas:[[5400,4800],[11600,11400],[21000,3600],[30600,6800],[29000,30400],[21600,23800],[13400,30800],[31000,17600],[3800,19600]],
     fieldMax:2600, accent:"jade"
   };
+  /* ================= shared helpers for the outer sectors ================= */
+  /* a part that turns slowly about the vertical axis: build into the returned group */
+  function spinner(g,y){
+    const hold=new THREE.Group(); hold.rotation.x=-Math.PI/2; hold.position.y=y||0; g.add(hold);
+    const spin=new THREE.Group(); hold.add(spin); g.userData.spin=spin;
+    const t=new THREE.Group(); t.rotation.x=Math.PI/2; spin.add(t); return t;
+  }
+  /* a floating rock base, flattened on top */
+  function rockBase(g,s,y,col,seed){
+    const rk=new THREE.Mesh(rockGeo(seed||5), rockMat(Mt(col||0x4a4642,{m:.2,r:.85}))); rk.scale.set(s,s*.45,s); rk.position.y=y; g.add(rk); return rk;
+  }
+  /* a lattice mast between two heights, four corner posts and cross ties */
+  function lattice(g,x,z,y0,y1,w,mat){
+    const h=y1-y0;
+    for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]]) add(g,new THREE.BoxGeometry(w*.08,h,w*.08),mat,x+a*w/2,y0+h/2,z+b*w/2);
+    for(let y=y0+w;y<y1;y+=w*1.6){ add(g,new THREE.BoxGeometry(w,w*.05,w*.05),mat,x,y,z+w/2); add(g,new THREE.BoxGeometry(w,w*.05,w*.05),mat,x,y,z-w/2);
+      add(g,new THREE.BoxGeometry(w*.05,w*.05,w),mat,x+w/2,y,z); add(g,new THREE.BoxGeometry(w*.05,w*.05,w),mat,x-w/2,y,z); }
+  }
+
+  /* ================= Cinderwall Marches (sector 23): scorched Kahn drill grounds ================= */
+  /* Drillmaster Proving Range: a long iron firing deck, gun nests at one end and target rings on pylons at the other */
+  function buildProvingRange(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.BoxGeometry(s*1.6,s*.05,s*.34),C.iron,0,0,0);
+    add(g,new THREE.BoxGeometry(s*1.6,s*.012,s*.03),C.ember,0,s*.03,s*.12); add(g,new THREE.BoxGeometry(s*1.6,s*.012,s*.03),C.ember,0,s*.03,-s*.12);
+    for(let i=0;i<3;i++){ const z=(i-1)*s*.1;
+      add(g,new THREE.BoxGeometry(s*.12,s*.08,s*.08),C.black,-s*.7,s*.07,z);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.22,8),C.iron,-s*.56,s*.09,z,0,0,Math.PI/2); }
+    for(let i=0;i<4;i++){ const x=s*(.1+i*.2), z=(i%2?1:-1)*s*.08;
+      add(g,new THREE.BoxGeometry(s*.02,s*(.2+i*.04),s*.02),C.black,x,s*(.1+i*.02),z);
+      add(g,new THREE.TorusGeometry(s*.07,s*.012,6,18),i===3?C.ember:C.blood,x,s*(.22+i*.04),z,0,Math.PI/2,0);
+      add(g,new THREE.CircleGeometry(s*.025,12),C.bone,x,s*(.22+i*.04),z,0,Math.PI/2,0); }
+    add(g,new THREE.BoxGeometry(s*.18,s*.18,s*.12),C.blood,-s*.72,s*.16,s*.2);
+    glow(g,0xff5a1e,s*.6,.12,s*.1);
+    return g;
+  }
+  /* Marcher Watch Beacon: a spiked iron watchtower with a fire brazier on top */
+  function buildMarcherBeacon(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.08,s*.16,s*.15,6),C.black,0,-s*.42,0);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.09,s*.8,6),C.iron,0,0,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.ConeGeometry(s*.02,s*.18,5),C.black,Math.cos(a)*s*.09,-s*.15,Math.sin(a)*s*.09,Math.sin(a)*1.1,0,-Math.cos(a)*1.1); }
+    add(g,new THREE.CylinderGeometry(s*.14,s*.06,s*.08,8),C.iron,0,s*.44,0);
+    add(g,new THREE.SphereGeometry(s*.09,10,8),C.molten,0,s*.5,0);
+    add(g,new THREE.TorusGeometry(s*.12,s*.01,6,16),C.blood,0,s*.2,0,Math.PI/2);
+    glow(g,0xff7a2a,s*.7,.35,s*.5);
+    return g;
+  }
+  /* Ashen Convoy Wreck: three burned war hulls still chained nose to tail, the middle one snapped */
+  function buildAshenWreck(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz, ash=Mt(0x3a3634,{m:.4,r:.9});
+    [[-s*.45,0,.1],[0,-s*.05,-.35],[s*.45,s*.02,.18]].forEach(([x,y,r],i)=>{
+      const h=kahnShip(s*.36); h.position.set(x,y,i===1?s*.05:0); h.rotation.set(r*.5,r,i===1?.5:0);
+      h.traverse(m=>{ if(m.isMesh&&m.material!==C.blood) m.material=ash; }); g.add(h); });
+    for(let i=0;i<5;i++) add(g,new THREE.TorusGeometry(s*.025,s*.007,5,10),C.iron,-s*.24+i*s*.12,0,0,0,Math.PI/2,0);
+    const R=rng(23); for(let i=0;i<6;i++) add(g,new THREE.BoxGeometry(s*.04,s*.02,s*.03),ash,(R()-.5)*s,(R()-.5)*s*.2,(R()-.5)*s*.3,R()*3,R()*3,R()*3);
+    add(g,new THREE.SphereGeometry(s*.03,8,6),C.ember,0,-s*.03,s*.05);
+    glow(g,0xff5a1e,s*.4,.1,0);
+    return g;
+  }
+  /* Cinder Forge Lab: a squat forge block with three tall chimneys venting fire and a hanging crucible */
+  function buildCinderForge(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.BoxGeometry(s*.7,s*.3,s*.5),C.iron,0,0,0);
+    add(g,new THREE.BoxGeometry(s*.72,s*.04,s*.52),C.blood,0,s*.16,0);
+    [[-.22,.55],[0,.75],[.22,.6]].forEach(([x,h])=>{ add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*h,8),C.black,s*x,s*(.15+h/2),-s*.12);
+      add(g,new THREE.CylinderGeometry(s*.055,s*.055,s*.03,8),C.molten,s*x,s*(.15+h),-s*.12); glow(g,0xff8a20,s*.25,.3,s*(.17+h)); });
+    add(g,new THREE.BoxGeometry(s*.03,s*.3,s*.03),C.iron,s*.3,s*.3,s*.2);
+    add(g,new THREE.BoxGeometry(s*.3,s*.03,s*.03),C.iron,s*.18,s*.44,s*.2);
+    const cr=add(g,new THREE.CylinderGeometry(s*.07,s*.05,s*.08,10),C.black,s*.05,s*.3,s*.2); add(g,new THREE.CircleGeometry(s*.06,12),C.molten,s*.05,s*.345,s*.2,-Math.PI/2,0,0);
+    add(g,new THREE.BoxGeometry(s*.16,s*.12,s*.02),C.ember,0,-s*.02,s*.26);
+    return g;
+  }
+  /* Border Muster Hub: a hexagonal frame where war-clan ships gather, with banners on every corner */
+  function buildBorderMuster(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz, R=s*.6;
+    add(g,new THREE.CylinderGeometry(s*.14,s*.14,s*.18,6),C.black,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.15,s*.15,s*.02,6),C.ember,0,s*.1,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2, b=(i+1)/6*TAU2, x=Math.cos(a)*R, z=Math.sin(a)*R, mx=(x+Math.cos(b)*R)/2, mz=(z+Math.sin(b)*R)/2;
+      add(g,new THREE.BoxGeometry(R,s*.04,s*.05),C.iron,mx,0,mz,0,-(a+b)/2+Math.PI/2,0);
+      add(g,new THREE.BoxGeometry(R*.75,s*.02,s*.02),C.iron,x/2,0,z/2,0,-a,0);
+      add(g,new THREE.CylinderGeometry(s*.03,s*.03,s*.16,6),C.black,x,s*.06,z);
+      const f=add(g,new THREE.PlaneGeometry(s*.08,s*.14),C.banner,x,s*.22,z,0,-a,0);
+      if(i%2===0){ const k=kahnShip(s*.22); k.position.set(mx*1.15,-s*.06,mz*1.15); k.rotation.y=-(a+b)/2; g.add(k); } }
+    glow(g,0xff5a1e,s*.5,.12,0);
+    return g;
+  }
+  /* Scarred Veteran Shrine: a ring of tall rough stones round an eternal flame, on a scorched rock */
+  function buildVeteranShrine(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz*1.6;
+    rockBase(g,s*.38,-s*.16,0x3e3a36,11);
+    add(g,new THREE.CylinderGeometry(s*.33,s*.33,s*.015,20),C.black,0,s*.02,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2, h=s*(.2+(i%3)*.05);
+      const st=add(g,new THREE.BoxGeometry(s*.06,h,s*.04),C.bone,Math.cos(a)*s*.26,s*.02+h/2,Math.sin(a)*s*.26,0,-a,(i%2?.06:-.05)); }
+    add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*.06,8),C.iron,0,s*.05,0);
+    add(g,new THREE.ConeGeometry(s*.04,s*.14,8),C.molten,0,s*.15,0);
+    glow(g,0xff8a20,s*.4,.4,s*.14);
+    return g;
+  }
+  /* Slagpit Mining Rigs: three drill derricks on a mined-out rock, with a slag chute glowing red */
+  function buildSlagpitRigs(sz){
+    const C=kahnKit(), g=new THREE.Group(), s=sz;
+    rockBase(g,s*.42,-s*.12,0x4a3a30,17);
+    [[-.18,-.1,.5],[.16,-.14,.42],[0,.18,.36]].forEach(([x,z,h])=>{ lattice(g,s*x,s*z,s*.02,s*(.02+h),s*.06,C.iron);
+      add(g,new THREE.ConeGeometry(s*.05,s*.08,6),C.blood,s*x,s*(.06+h),s*z);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.3,6),C.black,s*x,s*.0,s*z); });
+    const ch=add(g,new THREE.BoxGeometry(s*.5,s*.03,s*.06),C.black,s*.32,s*.02,s*.1,0,.4,-.35);
+    add(g,new THREE.BoxGeometry(s*.48,s*.01,s*.03),C.molten,s*.32,s*.04,s*.1,0,.4,-.35);
+    glow(g,0xff6a20,s*.35,.18,0);
+    return g;
+  }
+  const CINDER_POI={"Drillmaster Proving Range":buildProvingRange,"Marcher Watch Beacon":buildMarcherBeacon,"Ashen Convoy Wreck":buildAshenWreck,
+    "Cinder Forge Lab":buildCinderForge,"Border Muster Hub":buildBorderMuster,"Scarred Veteran Shrine":buildVeteranShrine,"Slagpit Mining Rigs":buildSlagpitRigs};
+  const LAYOUT23={
+    gates:{24:[4150,10500], 27:[15500,4150], 20:[30150,14500]}, station:null,
+    pois:{"Marcher Watch Beacon":[22200,6800],"Scarred Veteran Shrine":[10400,5600],"Ashen Convoy Wreck":[5600,16400],
+      "Border Muster Hub":[29200,22200],"Drillmaster Proving Range":[12800,28400],"Cinder Forge Lab":[6400,25600],"Slagpit Mining Rigs":[23800,29600]},
+    buoys:{WR:["Westmarch Road",9600,12600],MC:["Marcher Cross",17000,17000],NR:["Watch Road",16000,9600],
+      ER:["Ironway",23800,15600],SR:["Drill Road",13800,22600],SE:["Slag Road",22600,23600]},
+    lanes:[["g24","WR"],["WR","MC"],["g27","NR"],["NR","MC"],["MC","ER"],["ER","g20"],["NR","Marcher Watch Beacon"],["NR","Scarred Veteran Shrine"],
+      ["WR","Ashen Convoy Wreck"],["MC","SR"],["SR","Drillmaster Proving Range"],["SR","Cinder Forge Lab"],["MC","SE"],["SE","Slagpit Mining Rigs"],["SE","Border Muster Hub"],["ER","Border Muster Hub"]],
+    ore:[[4800,5200],[11600,17800],[21200,11400],[27400,7600],[19400,28800],[29600,29800],[8800,31200]],
+    gas:[[27800,2800],[9800,2600],[22800,19800],[31200,18400],[2800,21200],[16800,31600],[13000,13400]],
+    fieldMax:2600, accent:"red"
+  };
+  /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
     station:[17000,17000],
@@ -1790,7 +1916,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -1802,8 +1928,8 @@
   };
   function layoutOne(sec,L){
     const mv=(o,x,y)=>{ o.x=x; o.y=y; };
-    for(const g of sec.gates){ const p=L.gates[g.to]; if(p) mv(g,p[0],p[1]); }
-    if(sec.station){ const dx=L.station[0]-sec.station.x, dy=L.station[1]-sec.station.y; mv(sec.station,L.station[0],L.station[1]);
+    const gseen={}; for(const g of sec.gates){ const n=gseen[g.to]=(gseen[g.to]||0)+1; const p=L.gates[n>1?g.to+"b":g.to]; if(p) mv(g,p[0],p[1]); }
+    if(sec.station&&L.station){ const dx=L.station[0]-sec.station.x, dy=L.station[1]-sec.station.y; mv(sec.station,L.station[0],L.station[1]);
       if(sec.envoy){ sec.envoy.x+=dx; sec.envoy.y+=dy; sec.envoy.px=sec.envoy.x; sec.envoy.py=sec.envoy.y; } }
     for(const poi of sec.pois||[]){ const p=L.pois[poi.name]; if(p) mv(poi,p[0],p[1]); }
     /* fields: gold fields go to the vault and beacon districts, the rest fill the slots in order */
@@ -1816,11 +1942,11 @@
     ores.forEach((f,i)=>{ if(L.ore[i]) place(f,L.ore[i]); });
     gases.forEach((f,i)=>{ if(L.gas[i]) place(f,L.gas[i]); });
     /* settle the fields: clear of structures, buoys, the lanes and each other */
-    const pt={ST:{x:L.station[0],y:L.station[1]}};
+    const pt=L.station?{ST:{x:L.station[0],y:L.station[1]}}:{};
     for(const k in L.gates) pt["g"+k]={x:L.gates[k][0],y:L.gates[k][1]};
     for(const k in L.pois) pt[k]={x:L.pois[k][0],y:L.pois[k][1]};
     for(const k in L.buoys) pt[k]={x:L.buoys[k][1],y:L.buoys[k][2]};
-    const solid=[[pt.ST,(typeof STATION_SHIELD_R!=="undefined"?STATION_SHIELD_R:2800)+1500]];  /* fields keep 1,500 of open space outside the safe zone */
+    const solid=pt.ST?[[pt.ST,(typeof STATION_SHIELD_R!=="undefined"?STATION_SHIELD_R:2800)+1500]]:[];  /* fields keep 1,500 of open space outside the safe zone */
     for(const k in L.gates) solid.push([pt["g"+k],900]);
     for(const poi of sec.pois||[]) if(L.pois[poi.name]){ const t=SFR.sizeOf(poi.name)||{}; solid.push([pt[poi.name],Math.max(poi.size*1.2,(t.w||t.h||0)*.6)+350]); }
     for(const k in L.buoys) solid.push([pt[k],450]);
@@ -1843,7 +1969,7 @@
     const bk=Object.keys(L.buoys), inField=(x,y)=>flds.some(f=>Math.hypot(x-f.x,y-f.y)<f.radius+300);
     const roadside=(o,b,a0)=>{ for(let k=0;k<16;k++){ const a=a0+k*Math.PI/8, x=b[1]+Math.cos(a)*750, y=b[2]+Math.sin(a)*750; if(!inField(x,y)){ mv(o,x,y); return; } } mv(o,b[1]+750,b[2]); };
     (sec.wrecks||[]).forEach((w,i)=>roadside(w,L.buoys[bk[(i*3+1)%bk.length]],.6));
-    (sec.loreNpcs||[]).forEach((n,i)=>roadside(n,L.buoys[bk[(i*2+2)%bk.length]],2.4));
+    (sec.loreNpcs||[]).forEach((n,i)=>roadside(n,L.buoys[bk[(i*2+2)%bk.length]],2.4+i*1.7));
     if(sec.raceNpc&&typeof placeRaceNpcsClear==="function") placeRaceNpcsClear();
     sec._sfrLayout=true;
   }
@@ -1856,7 +1982,7 @@
     for(const nv of sec.navpoints){
       if(nv.kind==="station") key.ST=nv;
       if(nv.kind==="poi") key[nv.name]=nv;
-      if(nv.kind==="gate"){ const g=sec.gates.find(g=>Math.abs(g.x-nv.x)<1&&Math.abs(g.y-nv.y)<1); if(g) key["g"+g.to]=nv; }
+      if(nv.kind==="gate"){ const g=sec.gates.find(g=>Math.abs(g.x-nv.x)<1&&Math.abs(g.y-nv.y)<1); if(g) key[key["g"+g.to]?"g"+g.to+"b":"g"+g.to]=nv; }
     }
     for(const k in L.buoys){ const b=L.buoys[k]; const nv={x:b[1],y:b[2],name:b[0],kind:"waypoint",found:false,hidden:false}; sec.navpoints.push(nv); key[k]=nv; }
     sec.sfrLanes=L.lanes.map(([a,b])=>[key[a],key[b]]).filter(l=>l[0]&&l[1]);
@@ -1959,9 +2085,14 @@
     return s;
   };
   /* nav buoys in space, so the lanes can be flown by sight */
+  function accentMats(a){ const K=kit();
+    if(a==="red") return [kahnKit().blood,kahnKit().ember];
+    if(a==="jade") return [concordKit().jade,concordKit().glowJ];
+    if(a==="teal"&&typeof veilKit==="function") return [veilKit().teal,veilKit().glowT];
+    return [K.gold,K.lamp]; }
   function addBuoys(sec){
     if(sec._sfrBuoys||!sec.group||!sec.navpoints) return; sec._sfrBuoys=1;
-    const K=kit(), L=LAYOUTS[sec.idx]||{}, ring=L.accent==="red"?kahnKit().blood:L.accent==="jade"?concordKit().jade:K.gold, lamp=L.accent==="red"?kahnKit().ember:L.accent==="jade"?concordKit().glowJ:K.lamp;
+    const K=kit(), L=LAYOUTS[sec.idx]||{}, A=accentMats(L.accent), ring=A[0], lamp=A[1];
     for(const nv of sec.navpoints){ if(nv.kind!=="waypoint") continue;
       const b=new THREE.Group(); b.position.set(nv.x,0,nv.y);
       add(b,new THREE.CylinderGeometry(6,10,150,8),K.dark);
@@ -2013,7 +2144,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={22:[0,3,2], 20:[4,3,5], 21:[2,1,5]};
+  const FAR_BY_SECTOR={22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2085,9 +2216,11 @@
     "Syndicate Vault Hub":1300, "Bullion Exchange Hall":1300, "Profit Observatory":2000,
     "Ledger Relay":600, "Tariff Hideout":850, "Foreclosed Convoy Wreck":1000,
     "Concord Meditation Shrine":700, "Serenity Observatory":1200, "Accord Exchange Hub":1400, "Lifebloom Reef":1300,
-    "Peacekeeper Relay":650, "Verdant Convoy Wreck":1150, "Tranquil Garden Ark":1600 };
+    "Peacekeeper Relay":650, "Verdant Convoy Wreck":1150, "Tranquil Garden Ark":1600,
+    "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
+    "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
-    "Clanhall Beacon":890, "Gilded Ore Beacon":890 };
+    "Clanhall Beacon":890, "Gilded Ore Beacon":890, "Marcher Watch Beacon":900 };
   function fitTo(g, w, h){
     g.updateMatrixWorld(true);
     const b=new THREE.Box3().setFromObject(g), sz=b.getSize(new THREE.Vector3());
@@ -2136,13 +2269,15 @@
   SFR.sizeOf=(name)=>SIZE_H[name]?{h:SIZE_H[name]}:(SIZE_W[name]?{w:SIZE_W[name]}:null);
   SFR.station=function(name, sz, idx){
     try{
-      const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : idx===21 ? buildHarmonySpire(sz) : null;
+      const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : idx===21 ? buildHarmonySpire(sz) : STATION_SET[idx] ? STATION_SET[idx](sz) : null;
       return g ? fitStation(g) : null;
     }catch(e){ console.warn("art: station skipped",e); }
     return null;
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
+  const POI_SETS={23:CINDER_POI};
+  const STATION_SET={};
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -2150,6 +2285,7 @@
   function poiRaw(name, sz, idx){
     if(idx===20){ try{ const f=KAHN_POI[name]; return f?f(sz):null; }catch(e){ console.warn("art: landmark skipped",e); return null; } }
     if(idx===21){ try{ const f=CONCORD_POI[name]; return f?f(sz):null; }catch(e){ console.warn("art: landmark skipped",e); return null; } }
+    if(POI_SETS[idx]){ try{ const f=POI_SETS[idx][name]; return f?f(sz):null; }catch(e){ console.warn("art: landmark skipped",e); return null; } }
     if(idx!==22) return null;
     try{
       if(/Vault Hub/.test(name)) return buildVault(sz);
@@ -2464,7 +2600,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]]};
+  const SKY_SET={22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }

@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.4.1 pre-alpha, build 065**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.5.0 pre-alpha, build 066**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.5.0 pre-alpha, build 066:
+
+- Cinderwall Marches fully redesigned: roads from the western and northern gates meet at the Marcher Cross and run east to Kahn Bastion, with seven new landmarks (a firing range, a spiked watchtower, a chained convoy wreck, a forge with fire stacks, a muster frame, a standing-stone shrine and drill rigs) and a scorched sky.
 
 v5.4.1 pre-alpha, build 065:
 
