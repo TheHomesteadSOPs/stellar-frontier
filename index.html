@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.0.1 pre-alpha · build 059</title>
+<title>Stellar Frontier v5.0.2 pre-alpha · build 060</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -615,7 +615,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.0.1-pre-alpha · b059</span></div>
+    <span style="color:#3d525a">BUILD v5.0.2-pre-alpha · b060</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1932,6 +1932,12 @@
   }
   function fieldOf(sec,nv){ return (sec.fields||[]).find(f=>Math.abs(f.x-nv.x)<1&&Math.abs(f.y-nv.y)<1); }
   let rzSet=0, hooked=0;
+  /* keep the buffs window just under the minimap, whatever size the minimap is */
+  function placeBuffs(){
+    const b=document.getElementById("buffs"), w=document.getElementById("radarwrap"); if(!b||!w) return;
+    const top=Math.round(w.getBoundingClientRect().bottom+10);
+    if(top>10&&b.dataset.sfrTop!==String(top)){ b.dataset.sfrTop=String(top); b.style.top=top+"px"; }
+  }
   function sizeCanvas(on){
     const wrap=document.getElementById("radarwrap"); if(!wrap) return;
     if(on){
@@ -1959,7 +1965,7 @@
   SFR.radar=function(sec){
     try{
       if(!sec){ sizeCanvas(false); return false; }
-      hook(); sizeCanvas(true);
+      hook(); sizeCanvas(true); placeBuffs();
       const W=radarC.width, R=W/2, k=W/170, c=rctx;
       const jam=THEMES[sec.idx].haz==="jam";
       const range=RZ[RS.z]*(jam?.5:1), sensor=jam?1900:4000, Ri=R-11*k, sc=Ri/range;
