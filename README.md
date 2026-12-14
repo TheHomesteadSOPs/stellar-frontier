@@ -4,11 +4,16 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.3.0 pre-alpha, build 063**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.4.0 pre-alpha, build 064**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.4.0 pre-alpha, build 064:
+
+- Concord Haven fully redesigned: a new Harmony Spire station with glass-domed garden terraces, and seven new landmarks (a pagoda shrine, a domed observatory, a meeting ring, a living coral reef, a winged relay, an overgrown seed-hauler wreck and a garden ark).
+- New layout: the two western gates meet at the Concord Crossing, and the Accord Way runs east to Aurora's Veil, with jade waypoint buoys, a jade and rose sky and new distant planets.
 
 v5.3.0 pre-alpha, build 063:
 

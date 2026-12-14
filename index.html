@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.3.0 pre-alpha · build 063</title>
+<title>Stellar Frontier v5.4.0 pre-alpha · build 064</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -673,7 +673,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.3.0-pre-alpha · b063</span></div>
+    <span style="color:#3d525a">BUILD v5.4.0-pre-alpha · b064</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1558,6 +1558,208 @@
   /* ---------- Syndicate Reach layout: travel lanes from gate to gate, E&B style ----------
      Gates sit at the corners; nav buoys mark the lanes between them; the station is the hub;
      every landmark sits at the end of its own lane; ore and gas fields lie beside the lanes. */
+  /* ================= Concord Haven (sector 21): ivory, jade and garden light ================= */
+  function concordKit(){
+    if(SFR.cache.concord) return SFR.cache.concord;
+    return SFR.cache.concord={ ivory:Mt(0xe6e0d2,{m:.25,r:.45}), pearl:Mt(0xc8d2cf,{m:.55,r:.35}), jade:Mt(0x2f8a6a,{m:.35,r:.5}),
+      deep:Mt(0x1c3a34,{m:.5,r:.6}), glowJ:Mt(0x8affd0,{e:0x3affb0,ei:1.5}), leaf:Mt(0x3f7a3a,{m:.05,r:.85}), leaf2:Mt(0x5e9a42,{m:.05,r:.85}),
+      bark:Mt(0x5a4630,{m:.05,r:.9}), lantern:Mt(0xffe6a8,{e:0xffd27a,ei:1.5}), blossom:Mt(0xf2b8d0,{m:.05,r:.7,e:0x80405a,ei:.3}),
+      moss:Mt(0x4f7a36,{m:.02,r:.95}), coral:Mt(0xff8fb0,{e:0xff4f86,ei:1.1}),
+      glass:new THREE.MeshStandardMaterial({color:0xa8f0e0,metalness:.1,roughness:.08,transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide}) };
+  }
+  /* a small tree: trunk and two leafy clumps */
+  function cTree(g,x,y,z,s,C,bloom){
+    add(g,new THREE.CylinderGeometry(s*.05,s*.08,s*.5,6),C.bark,x,y+s*.25,z);
+    add(g,new THREE.IcosahedronGeometry(s*.3,0),bloom?C.blossom:C.leaf,x,y+s*.62,z);
+    add(g,new THREE.IcosahedronGeometry(s*.2,0),C.leaf2,x+s*.12,y+s*.45,z-s*.08);
+  }
+  /* a Concord courier: a smooth ivory capsule with a jade stripe, pointing along +x */
+  function concordShip(len){
+    const C=concordKit(), g=new THREE.Group();
+    const b=add(g,new THREE.SphereGeometry(len*.5,16,10),C.ivory,0,0,0); b.scale.set(1,.28,.34);
+    add(g,new THREE.BoxGeometry(len*.7,len*.025,len*.36),C.jade,0,len*.06,0);
+    add(g,new THREE.CircleGeometry(len*.07,12),C.glowJ,-len*.49,0,0,0,-Math.PI/2,0);
+    return g;
+  }
+  /* Harmony Spire: a white spire rising through three glass-domed garden terraces, on a lotus of petals */
+  function buildHarmonySpire(sz){
+    const C=concordKit(), K=kit(), g=new THREE.Group();
+    add(g,new THREE.CylinderGeometry(sz*.05,sz*.13,sz*1.7,14),C.ivory,0,sz*.1,0);
+    add(g,new THREE.ConeGeometry(sz*.05,sz*.4,14),C.pearl,0,sz*1.15,0);
+    add(g,new THREE.SphereGeometry(sz*.045,14,10),C.glowJ,0,sz*1.38,0);
+    for(let i=0;i<3;i++) add(g,new THREE.TorusGeometry(sz*.07-i*sz*.012,sz*.008,6,20),C.jade,0,sz*(.7+i*.12),0,Math.PI/2);
+    /* garden terraces */
+    const T=[[-.3,.5],[.08,.38],[.42,.26]];
+    T.forEach(([y,r],ti)=>{ y*=sz; r*=sz;
+      add(g,new THREE.CylinderGeometry(r,r*.9,sz*.05,28),C.ivory,0,y,0);
+      add(g,new THREE.CylinderGeometry(r*.96,r*.96,sz*.012,28),C.moss,0,y+sz*.03,0);
+      add(g,new THREE.TorusGeometry(r,sz*.012,6,32),C.jade,0,y,0,Math.PI/2);
+      add(g,new THREE.SphereGeometry(r*.92,28,12,0,TAU2,0,Math.PI/2),C.glass,0,y+sz*.03,0);
+      const n=6+ti*0; for(let k=0;k<n;k++){ const a=k/n*TAU2+ti*.5, rr=r*(.45+.25*(k%2)); cTree(g,Math.cos(a)*rr,y+sz*.035,Math.sin(a)*rr,r*.55,C,k%3===0); }
+      for(let k=0;k<8;k++){ const a=k/8*TAU2; add(g,new THREE.SphereGeometry(sz*.012,8,6),C.lantern,Math.cos(a)*r*1.01,y-sz*.02,Math.sin(a)*r*1.01); } });
+    /* lotus base: eight petals opening downward and out */
+    for(let i=0;i<8;i++){ const a=i/8*TAU2, p=add(g,new THREE.SphereGeometry(sz*.2,16,10),i%2?C.pearl:C.ivory,Math.cos(a)*sz*.26,-sz*.62,Math.sin(a)*sz*.26);
+      p.scale.set(1,.22,.5); p.rotation.set(0,-a,-.55); }
+    add(g,new THREE.SphereGeometry(sz*.14,16,10),C.jade,0,-sz*.6,0).scale.y=.6;
+    add(g,new THREE.SphereGeometry(sz*.07,14,10),C.glowJ,0,-sz*.74,0);
+    /* docking ring on six slim spokes, with lanterns where the beacon lights sit */
+    add(g,new THREE.TorusGeometry(sz*.8,sz*.025,8,48),C.pearl,0,-sz*.12,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(sz*.8,sz*.008,6,48),C.jade,0,-sz*.09,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2+Math.PI/6;
+      add(g,new THREE.BoxGeometry(sz*.34,sz*.02,sz*.03),C.ivory,Math.cos(a)*sz*.64,-sz*.12,Math.sin(a)*sz*.64,0,-a,0);
+      add(g,new THREE.SphereGeometry(sz*.03,10,8),C.lantern,Math.cos(a)*sz*.8,-sz*.06,Math.sin(a)*sz*.8);
+      const sh=concordShip(sz*.16); sh.position.set(Math.cos(a+.5)*sz*.82,-sz*.2,Math.sin(a+.5)*sz*.82); sh.rotation.y=-(a+.5)-Math.PI/2; if(i%2===0) g.add(sh); }
+    glow(g,0x7affc8,sz*1.2,.12,0);
+    return g;
+  }
+  /* Concord Meditation Shrine: a three-tier pagoda on a floating rock, with lanterns and stepping stones */
+  function buildMeditationShrine(sz){
+    const C=concordKit(), K=kit(), g=new THREE.Group(), s=sz*1.6;
+    const rock=new THREE.Mesh(rockGeo(7), rockMat(Mt(0x4a4a44,{m:.2,r:.85}))); rock.scale.set(s*.42,s*.2,s*.42); rock.position.y=-s*.32; g.add(rock);
+    add(g,new THREE.CylinderGeometry(s*.36,s*.36,s*.02,24),C.moss,0,-s*.14,0);
+    for(let t=0;t<3;t++){ const w=s*(.3-t*.07), y=-s*.1+t*s*.2;
+      add(g,new THREE.BoxGeometry(w,s*.12,w),t?C.ivory:C.pearl,0,y,0);
+      const roof=add(g,new THREE.ConeGeometry(w*.95,s*.1,4,1,true),C.jade,0,y+s*.1,0,0,Math.PI/4,0); roof.material=C.jade;
+      add(g,new THREE.ConeGeometry(w*.98,s*.03,4),C.deep,0,y+s*.065,0,0,Math.PI/4,0);
+      for(let k=0;k<4;k++){ const a=k/4*TAU2+Math.PI/4, rr=w*.68;
+        add(g,new THREE.SphereGeometry(s*.016,8,6),C.lantern,Math.cos(a)*rr,y+s*.03,Math.sin(a)*rr); } }
+    add(g,new THREE.CylinderGeometry(s*.006,s*.012,s*.22,6),K.gold,0,s*.58,0);
+    add(g,new THREE.SphereGeometry(s*.025,10,8),C.glowJ,0,s*.7,0);
+    cTree(g,s*.24,-s*.14,s*.18,s*.22,C,true); cTree(g,-s*.26,-s*.14,-s*.12,s*.18,C,false);
+    for(let i=0;i<5;i++){ const a=1.2+i*.55, st=new THREE.Mesh(rockGeo(20+i),rockMat(Mt(0x5a5a52,{m:.2,r:.85})));
+      st.scale.set(s*.05,s*.02,s*.05); st.position.set(Math.cos(a)*s*(.5+i*.07),-s*.2-i*s*.03,Math.sin(a)*s*(.5+i*.07)); g.add(st); }
+    glow(g,0x8affd0,s*.8,.16,s*.1);
+    g.userData.sfrLabelY=s*.72+90;
+    return g;
+  }
+  /* Serenity Observatory: a white domed observatory with a turning telescope dome, on a garden platform */
+  function buildSerenityObservatory(sz){
+    const C=concordKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.CylinderGeometry(s*.46,s*.4,s*.1,28),C.ivory,0,-s*.2,0);
+    add(g,new THREE.TorusGeometry(s*.46,s*.012,6,40),C.jade,0,-s*.15,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.44,s*.44,s*.012,28),C.moss,0,-s*.145,0);
+    for(let k=0;k<6;k++){ const a=k/6*TAU2+.3; cTree(g,Math.cos(a)*s*.37,-s*.145,Math.sin(a)*s*.37,s*.12,C,k%2===0); }
+    add(g,new THREE.CylinderGeometry(s*.24,s*.26,s*.18,24),C.pearl,0,-s*.05,0);
+    for(let k=0;k<12;k++){ const a=k/12*TAU2; add(g,new THREE.BoxGeometry(s*.01,s*.06,s*.03),C.lantern,Math.cos(a)*s*.25,-s*.05,Math.sin(a)*s*.25,0,-a,0); }
+    const hold=new THREE.Group(); hold.rotation.x=-Math.PI/2; hold.position.y=s*.04; g.add(hold);
+    const spin=new THREE.Group(); hold.add(spin); g.userData.spin=spin;
+    const t=new THREE.Group(); t.rotation.x=Math.PI/2; spin.add(t);
+    add(t,new THREE.SphereGeometry(s*.24,28,14,0,TAU2,0,Math.PI/2),C.ivory,0,0,0);
+    add(t,new THREE.BoxGeometry(s*.07,s*.26,s*.5),C.deep,0,s*.08,0,0,0,0).scale.set(1,1,.5);
+    const tube=new THREE.Group(); tube.position.set(0,s*.12,0); tube.rotation.z=.8; t.add(tube);
+    add(tube,new THREE.CylinderGeometry(s*.045,s*.06,s*.62,16),C.pearl,0,s*.18,0);
+    add(tube,new THREE.CylinderGeometry(s*.065,s*.065,s*.05,16),C.jade,0,s*.48,0);
+    add(tube,new THREE.CircleGeometry(s*.05,16),C.glowJ,0,s*.506,0,-Math.PI/2,0,0);
+    for(let k=0;k<4;k++){ const a=k/4*TAU2+Math.PI/4, p=add(g,new THREE.BoxGeometry(s*.28,s*.008,s*.14),C.glass,Math.cos(a)*s*.62,-s*.2,Math.sin(a)*s*.62,0,-a,.35*(k%2?1:-1));
+      add(g,new THREE.BoxGeometry(s*.16,s*.012,s*.012),C.ivory,Math.cos(a)*s*.5,-s*.2,Math.sin(a)*s*.5,0,-a,0); }
+    glow(g,0x8affd0,s*.8,.12,0);
+    g.userData.sfrLabelY=s*.62+90;
+    return g;
+  }
+  /* Accord Exchange Hub: a meeting ring where couriers of every race dock side by side */
+  function buildAccordHub(sz){
+    const C=concordKit(), K=kit(), g=new THREE.Group();
+    add(g,new THREE.SphereGeometry(sz*.2,24,16),C.pearl,0,0,0);
+    add(g,new THREE.SphereGeometry(sz*.21,24,8,0,TAU2,Math.PI*.42,Math.PI*.16),C.glowJ,0,0,0);
+    add(g,new THREE.CylinderGeometry(sz*.04,sz*.06,sz*.6,10),C.ivory,0,0,0);
+    add(g,new THREE.SphereGeometry(sz*.035,10,8),C.lantern,0,sz*.32,0);
+    add(g,new THREE.TorusGeometry(sz*.68,sz*.05,10,48),C.ivory,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(sz*.68,sz*.02,6,48),C.jade,0,sz*.045,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2;
+      add(g,new THREE.CylinderGeometry(sz*.018,sz*.018,sz*.48,8),C.pearl,Math.cos(a)*sz*.44,0,Math.sin(a)*sz*.44,0,0,0).rotation.set(0,-a,Math.PI/2);
+      add(g,new THREE.BoxGeometry(sz*.1,sz*.08,sz*.12),C.deep,Math.cos(a)*sz*.68,-sz*.07,Math.sin(a)*sz*.68,0,-a,0);
+      add(g,new THREE.SphereGeometry(sz*.018,8,6),C.lantern,Math.cos(a)*sz*.68,sz*.07,Math.sin(a)*sz*.68);
+      if(i%2===0){ const sh=i===2?kahnShip(sz*.22):concordShip(sz*.24); sh.position.set(Math.cos(a)*sz*.86,0,Math.sin(a)*sz*.86); sh.rotation.y=-a+Math.PI; g.add(sh); } }
+    glow(g,0x8affd0,sz*1,.1,0);
+    return g;
+  }
+  /* Lifebloom Reef: living coral grown over a cluster of rocks, its tips glowing jade and rose */
+  function buildLifebloomReef(sz){
+    const C=concordKit(), g=new THREE.Group(), r=rng(2121);
+    for(let i=0;i<5;i++){ const rk=new THREE.Mesh(rockGeo(30+i),rockMat(Mt(0x3e4a44,{m:.2,r:.85})));
+      const a=i/5*TAU2+r(), d=i?sz*(.22+r()*.12):0; rk.scale.setScalar(sz*(i?.16+r()*.06:.26)); rk.position.set(Math.cos(a)*d,(r()-.5)*sz*.1,Math.sin(a)*d); g.add(rk); }
+    const branch=(x,y,z,len,dir,depth)=>{
+      const end=new THREE.Vector3(x,y,z).addScaledVector(dir,len), mid=new THREE.Vector3(x,y,z).addScaledVector(dir,len/2);
+      const c=add(g,new THREE.CylinderGeometry(len*.06,len*.1,len,6),depth?C.jade:C.deep,mid.x,mid.y,mid.z);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      if(depth>=2){ add(g,new THREE.SphereGeometry(len*.16,8,6),r()<.5?C.glowJ:C.coral,end.x,end.y,end.z); return; }
+      for(let k=0;k<2;k++){ const nd=dir.clone().add(new THREE.Vector3(r()-.5,r()*.3,r()-.5).multiplyScalar(1.1)).normalize(); branch(end.x,end.y,end.z,len*.7,nd,depth+1); } };
+    for(let i=0;i<9;i++){ const a=i/9*TAU2+r()*.4, d=sz*(.1+r()*.3);
+      branch(Math.cos(a)*d,sz*.08,Math.sin(a)*d,sz*(.22+r()*.12),new THREE.Vector3(Math.cos(a)*.35,1,Math.sin(a)*.35).normalize(),0); }
+    for(let i=0;i<14;i++){ const a=r()*TAU2, d=sz*(.15+r()*.35); add(g,new THREE.SphereGeometry(sz*(.015+r()*.02),8,6),r()<.5?C.coral:C.glowJ,Math.cos(a)*d,sz*(r()*.3-.05),Math.sin(a)*d); }
+    glow(g,0x7affc8,sz*1.1,.16,sz*.15);
+    g.userData.sfrLabelY=sz*.7+90;
+    return g;
+  }
+  /* Peacekeeper Relay: a slender white mast with wing-shaped antenna vanes and a jade beacon */
+  function buildPeacekeeperRelay(sz){
+    const C=concordKit(), K=kit(), g=new THREE.Group(), s=sz*1.6;
+    add(g,new THREE.CylinderGeometry(s*.015,s*.03,s*1.1,10),C.ivory,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.09,s*.12,s*.06,16),C.pearl,0,-s*.52,0);
+    for(const side of [-1,1]){ const w=add(g,new THREE.ConeGeometry(s*.07,s*.5,3),C.ivory,side*s*.25,s*.25,0,0,0,side*1.25); w.scale.z=.12;
+      const w2=add(g,new THREE.ConeGeometry(s*.05,s*.36,3),C.jade,side*s*.2,s*.14,0,0,0,side*1.35); w2.scale.z=.12; }
+    for(let k=0;k<3;k++){ const a=k/3*TAU2; const d=add(g,new THREE.SphereGeometry(s*.06,12,8,0,TAU2,0,Math.PI/2.4),C.pearl,Math.cos(a)*s*.08,-s*.22,Math.sin(a)*s*.08,0,0,0);
+      d.rotation.set(Math.cos(a)*1.2,0,-Math.sin(a)*1.2); }
+    add(g,new THREE.TorusGeometry(s*.07,s*.006,6,20),C.jade,0,s*.4,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.035,12,8),C.glowJ,0,s*.58,0);
+    glow(g,0x8affd0,s*.6,.2,s*.58);
+    g.userData.sfrLabelY=s*.66+90;
+    return g;
+  }
+  /* Verdant Convoy Wreck: a broken seed-hauler, split in two and grown over with moss and vines */
+  function buildVerdantWreck(sz){
+    const C=concordKit(), M=rustMats(), K=kit(), g=new THREE.Group(), r=rng(2177);
+    const part=(x,ang,len,aft)=>{ const p=new THREE.Group(); p.position.set(x*sz,0,0); p.rotation.set(r()*.3,ang,(r()-.5)*.4); g.add(p);
+      add(p,new THREE.CylinderGeometry(sz*.11,sz*.11,len*sz,12,1,true),C.ivory,0,0,0,0,0,Math.PI/2).material.side=THREE.DoubleSide;
+      add(p,new THREE.TorusGeometry(sz*.11,sz*.012,6,16),C.deep,len*sz*.5*(aft?1:-1),0,0,0,Math.PI/2,0);
+      for(let k=0;k<4;k++){ const px=(k/3-.5)*len*sz*.8; add(p,new THREE.BoxGeometry(sz*.12,sz*.012,sz*.24),C.jade,px,sz*.105,0); }
+      for(let k=0;k<6;k++){ const m=add(p,new THREE.SphereGeometry(sz*(.04+r()*.04),8,6),C.moss,(r()-.5)*len*sz,sz*.1*(r()<.5?1:-1),(r()-.5)*sz*.18); m.scale.y=.4; }
+      if(aft){ add(p,new THREE.ConeGeometry(sz*.12,sz*.22,12),C.pearl,len*sz*.5+sz*.11,0,0,0,0,-Math.PI/2);
+        for(const z of [-1,1]) add(p,new THREE.CylinderGeometry(sz*.05,sz*.07,sz*.14,10),C.deep,len*sz*.5+sz*.2,0,z*sz*.08,0,0,Math.PI/2); }
+      else add(p,new THREE.SphereGeometry(sz*.11,14,10,0,TAU2,0,Math.PI/2),C.glass,-len*sz*.5,0,0,0,0,Math.PI/2);
+      return p; };
+    part(-.32,.25,.55,false); part(.3,-.3,.5,true);
+    for(let i=0;i<8;i++){ const a=r()*TAU2, d=sz*(.15+r()*.4); const pod=add(g,new THREE.SphereGeometry(sz*.045,10,8),i%3?C.jade:C.glowJ,Math.cos(a)*d,(r()-.5)*sz*.2,Math.sin(a)*d); pod.scale.set(1,.7,.7); }
+    for(let i=0;i<5;i++){ const v=add(g,new THREE.TorusGeometry(sz*(.08+r()*.06),sz*.008,5,12,Math.PI*1.2),C.leaf,(r()-.5)*sz*.8,(r()-.5)*sz*.1,(r()-.5)*sz*.2); v.rotation.set(r()*3,r()*3,r()*3); }
+    glow(g,0x8affd0,sz*.8,.1,0);
+    g.userData.sfrLabelY=sz*.3+90;
+    return g;
+  }
+  /* Tranquil Garden Ark: a long ivory ark carrying a forest under a glass dome */
+  function buildGardenArk(sz){
+    const C=concordKit(), K=kit(), g=new THREE.Group(), r=rng(2112);
+    const hull=add(g,new THREE.SphereGeometry(sz*.5,28,14),C.ivory,0,0,0); hull.scale.set(1,.2,.28);
+    add(g,new THREE.BoxGeometry(sz*.8,sz*.02,sz*.3),C.jade,0,-sz*.02,0);
+    add(g,new THREE.CylinderGeometry(sz*.135,sz*.135,sz*.62,24,1,false),C.moss,0,sz*.07,0,0,0,Math.PI/2).scale.set(1,1,.1);
+    const dome=add(g,new THREE.CylinderGeometry(sz*.14,sz*.14,sz*.62,24,1,true,0,Math.PI),C.glass,0,sz*.08,0,Math.PI/2,0,Math.PI/2);
+    for(let i=0;i<10;i++){ const x=(i/9-.5)*sz*.52, z=(r()-.5)*sz*.12; cTree(g,x,sz*.06,z,sz*(.08+r()*.04),C,i%4===0); }
+    for(const x of [-1,1]) add(g,new THREE.TorusGeometry(sz*.14,sz*.008,6,20,Math.PI),C.pearl,x*sz*.31,sz*.08,0,0,Math.PI/2,0);
+    for(const z of [-1,1]){ const sail=add(g,new THREE.BoxGeometry(sz*.36,sz*.006,sz*.16),C.glass,-sz*.05,0,z*sz*.24,z*.2,0,0);
+      add(g,new THREE.BoxGeometry(sz*.36,sz*.01,sz*.01),C.ivory,-sz*.05,0,z*sz*.17); }
+    for(const z of [-1,0,1]){ add(g,new THREE.CylinderGeometry(sz*.04,sz*.055,sz*.1,12),C.deep,-sz*.52,0,z*sz*.07,0,0,Math.PI/2);
+      add(g,new THREE.CircleGeometry(sz*.035,12),C.glowJ,-sz*.575,0,z*sz*.07,0,-Math.PI/2,0); }
+    add(g,new THREE.SphereGeometry(sz*.025,10,8),C.lantern,sz*.5,sz*.02,0);
+    glow(g,0x8affd0,sz*.9,.1,0);
+    g.userData.sfrLabelY=sz*.3+90;
+    return g;
+  }
+  const CONCORD_POI={"Concord Meditation Shrine":buildMeditationShrine,"Serenity Observatory":buildSerenityObservatory,"Accord Exchange Hub":buildAccordHub,
+    "Lifebloom Reef":buildLifebloomReef,"Peacekeeper Relay":buildPeacekeeperRelay,"Verdant Convoy Wreck":buildVerdantWreck,"Tranquil Garden Ark":buildGardenArk};
+  /* Concord Haven: two western gates meet at the Concord Crossing; the Accord Way runs east to Aurora's Veil */
+  const LAYOUT21={
+    gates:{25:[4150,9250], 26:[4150,26750], 0:[30150,22000]},
+    station:[17000,17000],
+    pois:{"Concord Meditation Shrine":[17000,4300],"Tranquil Garden Ark":[25200,6000],"Serenity Observatory":[8400,4200],
+      "Accord Exchange Hub":[27600,27000],"Lifebloom Reef":[29800,12400],"Peacekeeper Relay":[17800,29600],"Verdant Convoy Wreck":[9600,29800]},
+    buoys:{SR:["Stillwater Road",8000,11800],GR:["Glasswater Road",8000,23200],CX:["Concord Crossing",10900,17000],
+      AW:["Accord Way",23500,18800],PP:["Pilgrim Path",17000,10600],GP:["Garden Path",16000,23400]},
+    lanes:[["g25","SR"],["SR","CX"],["g26","GR"],["GR","CX"],["CX","ST"],["ST","AW"],["AW","g0"],
+      ["ST","PP"],["PP","Concord Meditation Shrine"],["PP","Tranquil Garden Ark"],["SR","Serenity Observatory"],
+      ["AW","Accord Exchange Hub"],["AW","Lifebloom Reef"],["ST","GP"],["GP","Peacekeeper Relay"],["GR","Verdant Convoy Wreck"]],
+    ore:[[12000,7600],[22200,9400],[5600,15200],[26400,15400],[11800,25800],[23200,29400],[5200,30600]],
+    gas:[[5400,4800],[11600,11400],[21000,3600],[30600,6800],[29000,30400],[21600,23800],[13400,30800],[31000,17600],[3800,19600]],
+    fieldMax:2600, accent:"jade"
+  };
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
     station:[17000,17000],
@@ -1588,7 +1790,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -1759,7 +1961,7 @@
   /* nav buoys in space, so the lanes can be flown by sight */
   function addBuoys(sec){
     if(sec._sfrBuoys||!sec.group||!sec.navpoints) return; sec._sfrBuoys=1;
-    const K=kit(), L=LAYOUTS[sec.idx]||{}, ring=L.accent==="red"?kahnKit().blood:K.gold, lamp=L.accent==="red"?kahnKit().ember:K.lamp;
+    const K=kit(), L=LAYOUTS[sec.idx]||{}, ring=L.accent==="red"?kahnKit().blood:L.accent==="jade"?concordKit().jade:K.gold, lamp=L.accent==="red"?kahnKit().ember:L.accent==="jade"?concordKit().glowJ:K.lamp;
     for(const nv of sec.navpoints){ if(nv.kind!=="waypoint") continue;
       const b=new THREE.Group(); b.position.set(nv.x,0,nv.y);
       add(b,new THREE.CylinderGeometry(6,10,150,8),K.dark);
@@ -1811,7 +2013,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={22:[0,3,2], 20:[4,3,5]};
+  const FAR_BY_SECTOR={22:[0,3,2], 20:[4,3,5], 21:[2,1,5]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -1881,7 +2083,9 @@
     "Kahn War-Shrine":540, "Bastion Observatory":1100, "Iron Muster Hub":1300, "Warforge Lab":900,
     "Bloodtithe Hideout":850, "Fallen Champion Wreck":1250,
     "Syndicate Vault Hub":1300, "Bullion Exchange Hall":1300, "Profit Observatory":2000,
-    "Ledger Relay":600, "Tariff Hideout":850, "Foreclosed Convoy Wreck":1000 };
+    "Ledger Relay":600, "Tariff Hideout":850, "Foreclosed Convoy Wreck":1000,
+    "Concord Meditation Shrine":700, "Serenity Observatory":1200, "Accord Exchange Hub":1400, "Lifebloom Reef":1300,
+    "Peacekeeper Relay":650, "Verdant Convoy Wreck":1150, "Tranquil Garden Ark":1600 };
   const SIZE_H={ /* towers are sized by height */
     "Clanhall Beacon":890, "Gilded Ore Beacon":890 };
   function fitTo(g, w, h){
@@ -1932,7 +2136,7 @@
   SFR.sizeOf=(name)=>SIZE_H[name]?{h:SIZE_H[name]}:(SIZE_W[name]?{w:SIZE_W[name]}:null);
   SFR.station=function(name, sz, idx){
     try{
-      const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : null;
+      const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : idx===21 ? buildHarmonySpire(sz) : null;
       return g ? fitStation(g) : null;
     }catch(e){ console.warn("art: station skipped",e); }
     return null;
@@ -1945,6 +2149,7 @@
   };
   function poiRaw(name, sz, idx){
     if(idx===20){ try{ const f=KAHN_POI[name]; return f?f(sz):null; }catch(e){ console.warn("art: landmark skipped",e); return null; } }
+    if(idx===21){ try{ const f=CONCORD_POI[name]; return f?f(sz):null; }catch(e){ console.warn("art: landmark skipped",e); return null; } }
     if(idx!==22) return null;
     try{
       if(/Vault Hub/.test(name)) return buildVault(sz);
@@ -2255,7 +2460,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]]};
+  const SKY_SET={22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
