@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.5.0 pre-alpha, build 066**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.6.0 pre-alpha, build 067**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.6.0 pre-alpha, build 067:
+
+- Emberwatch Verge fully redesigned: a new Emberwatch Post citadel with four bastion arms and a fire beacon spire, roads from the north gate through the station east and south-east, a patrol road west to the Raider Spine Barricade, and seven new landmarks.
 
 v5.5.0 pre-alpha, build 066:
 
