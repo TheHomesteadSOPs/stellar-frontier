@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.10.1 pre-alpha, build 072**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.11.0 pre-alpha, build 073**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.11.0 pre-alpha, build 073:
+
+- Argent Bazaar redesigned: Argent Market is now a silver dome wrapped in three stacked market rings lit with stall lights. Both east gates meet at Market Road; Lantern Row leads north to a colonnaded silver exchange hall and a prism-topped observatory, the Silver Road runs south past a crossed-arch trade shrine, and the Backwater Path reaches a crate-pyramid ore beacon, a snapped silver yacht and a hidden thieves' den in a ring of rock. A spinning advert tower stands by the east gates.
 
 v5.10.1 pre-alpha, build 072:
 

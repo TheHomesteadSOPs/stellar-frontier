@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.10.1 pre-alpha · build 072</title>
+<title>Stellar Frontier v5.11.0 pre-alpha · build 073</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -699,7 +699,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.10.1-pre-alpha · b072</span></div>
+    <span style="color:#3d525a">BUILD v5.11.0-pre-alpha · b073</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2362,6 +2362,116 @@
     gas:[[8800,11800],[23600,4200],[25600,13000],[13200,26800],[25600,21400],[31000,22000],[4800,21600],[21600,31200],[3800,31800]],
     fieldMax:2600, accent:"gold"
   };
+  /* ================= Argent Bazaar (sector 28): the glittering Syndicate free-port ================= */
+  function argentKit(){
+    if(SFR.cache.argent) return SFR.cache.argent;
+    return SFR.cache.argent={ silver:Mt(0xd8dde6,{m:.95,r:.18,e:0x1a2030,ei:.3}), steel:Mt(0x8a93a3,{m:.8,r:.35}),
+      ink:Mt(0x1e2230,{m:.6,r:.5}), glint:Mt(0xe8f4ff,{e:0xbfe0ff,ei:1.4}), ad:[Mt(0xff4fa8,{e:0xff2a90,ei:1.2}),Mt(0x4fd8ff,{e:0x2ac0ff,ei:1.2}),Mt(0xffd24f,{e:0xffc02a,ei:1.2})] };
+  }
+  /* Argent Market (station): a silver dome bazaar wrapped in three stacked market rings, four cargo pods on the axes */
+  function buildArgentMarket(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.SphereGeometry(s*.22,24,16),A.silver,0,0,0);
+    add(g,new THREE.ConeGeometry(s*.06,s*.3,12),A.silver,0,s*.33,0);
+    add(g,new THREE.SphereGeometry(s*.04,10,8),A.glint,0,s*.5,0); glow(g,0xcfe8ff,s*.3,.35,s*.5);
+    add(g,new THREE.ConeGeometry(s*.14,s*.3,12),A.steel,0,-s*.32,0,Math.PI);
+    [[-.08,.34],[.04,.4],[.14,.3]].forEach(([y,r],i)=>{ add(g,new THREE.TorusGeometry(s*r,s*.03,8,40),i===1?K.gold:A.steel,0,s*y,0,Math.PI/2);
+      for(let k=0;k<12;k++){ const a=k/12*TAU2+i*.2; add(g,new THREE.BoxGeometry(s*.035,s*.03,s*.035),A.ad[(k+i)%3],Math.cos(a)*s*r,s*y+s*.03,Math.sin(a)*s*r); } });
+    for(let i=0;i<4;i++){ const a=i/4*TAU2, x=Math.cos(a), z=Math.sin(a);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.1,6),A.steel,x*s*.44,s*.04,z*s*.44,0,0,0);
+      add(g,new THREE.BoxGeometry(s*.12,s*.08,s*.08),K.crate[i],x*s*.46,-s*.03,z*s*.46,0,-a,0); }
+    return g;
+  }
+  /* Argent Exchange Hall: a long colonnaded hall under a silver vault roof */
+  function buildExchangeHall(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.BoxGeometry(s*.9,s*.05,s*.36),A.steel,0,-s*.14,0);
+    add(g,new THREE.BoxGeometry(s*.84,s*.03,s*.3),K.gold,0,-s*.105,0);
+    for(let i=0;i<9;i++) for(const d of [1,-1]) add(g,new THREE.CylinderGeometry(s*.018,s*.02,s*.2,10),A.silver,-s*.4+i*s*.1,0,d*s*.13);
+    const roof=add(g,new THREE.CylinderGeometry(s*.17,s*.17,s*.86,24,1,false,0,Math.PI),A.silver,0,s*.1,0,0,0,Math.PI/2); roof.rotation.set(Math.PI/2,0,Math.PI/2);
+    add(g,new THREE.BoxGeometry(s*.86,s*.02,s*.3),A.ink,0,s*.1,0);
+    for(const d of [1,-1]) add(g,new THREE.CircleGeometry(s*.15,20,0,Math.PI),K.lamp,d*s*.431,s*.1,0,0,d*Math.PI/2,0);
+    add(g,new THREE.BoxGeometry(s*.3,s*.1,s*.012),K.gold,0,s*.33,0);
+    return g;
+  }
+  /* Bazaar Observatory: a slim silver tower crowned by a turning glass prism that throws glints */
+  function buildBazaarObs(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz*2;
+    add(g,new THREE.CylinderGeometry(s*.025,s*.07,s*.62,8),A.silver,0,-s*.1,0);
+    for(let i=0;i<3;i++) add(g,new THREE.TorusGeometry(s*(.07-i*.012),s*.006,6,20),K.gold,0,-s*.3+i*s*.18,0,Math.PI/2);
+    const t=spinner(g,s*.32);
+    add(t,new THREE.OctahedronGeometry(s*.1,0),new THREE.MeshStandardMaterial({color:0xe8f6ff,metalness:.4,roughness:.02,transparent:true,opacity:.7,emissive:0x6aa8ff,emissiveIntensity:.5}),0,0,0).scale.y=1.6;
+    for(let i=0;i<4;i++){ const a=i/4*TAU2; add(t,new THREE.BoxGeometry(s*.004,s*.004,s*.22),A.glint,Math.cos(a)*s*.13,0,Math.sin(a)*s*.13,0,-a,0); }
+    glow(g,0xcfe8ff,s*.35,.35,s*.32);
+    return g;
+  }
+  /* Hawker Relay: a pole hung with bright advert panels that turn for every passing ship */
+  function buildHawkerRelay(sz){
+    const A=argentKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.CylinderGeometry(s*.02,s*.035,s*.8,8),A.steel,0,0,0);
+    const t=spinner(g,0);
+    [[.25,.42,0],[.05,.36,1.6],[-.15,.3,3.3],[.38,.22,4.6]].forEach(([y,w,a],i)=>{
+      const p=add(t,new THREE.BoxGeometry(s*w,s*.12,s*.012),A.ad[i%3],Math.cos(a)*s*w*.5,s*y,Math.sin(a)*s*w*.5,0,-a,0);
+      add(t,new THREE.BoxGeometry(s*w*1.04,s*.14,s*.008),A.ink,Math.cos(a)*s*w*.5-Math.sin(a)*s*.008,s*y,Math.sin(a)*s*w*.5+Math.cos(a)*s*.008,0,-a,0); });
+    add(g,new THREE.SphereGeometry(s*.03,10,8),A.glint,0,s*.42,0);
+    return g;
+  }
+  /* Silver Convoy Wreck: a sleek silver yacht snapped in two, its cargo of coin crates scattered */
+  function buildSilverWreck(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz, R=rng(89);
+    const f=add(g,new THREE.ConeGeometry(s*.12,s*.5,10),A.silver,-s*.26,0,0,0,0,Math.PI/2+.25);
+    const b=add(g,new THREE.CylinderGeometry(s*.12,s*.09,s*.34,10),A.silver,s*.18,-s*.06,s*.04,.4,0,Math.PI/2-.3);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*.08,10),K.bronze,s*.38,-s*.14,s*.06,.4,0,Math.PI/2-.3);
+    add(g,new THREE.BoxGeometry(s*.2,s*.01,s*.3),A.steel,s*.16,-s*.02,s*.04,.4,.2,-.3);
+    for(let i=0;i<8;i++) add(g,new THREE.BoxGeometry(s*.05,s*.05,s*.05),i%2?K.gold:A.silver,(R()-.5)*s*.5,(R()-.3)*s*.3,(R()-.5)*s*.4,R()*3,R()*3,0);
+    return g;
+  }
+  /* Cutpurse Hideout: a hollow ring-shaped rock with a hidden dock lit red inside */
+  function buildCutpurse(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz, R=rng(97);
+    const rm=rockMat(Mt(0x4a4650,{m:.2,r:.9}));
+    for(let i=0;i<10;i++){ const a=i/10*TAU2, m=new THREE.Mesh(rockGeo(100+i),rm); m.scale.set(s*(.13+R()*.05),s*(.12+R()*.05),s*.14); m.position.set(Math.cos(a)*s*.32,Math.sin(a)*s*.32,0); m.rotation.set(R()*3,R()*3,R()*3); g.add(m); }
+    add(g,new THREE.TorusGeometry(s*.2,s*.015,6,30),K.red,0,0,0);
+    add(g,new THREE.BoxGeometry(s*.16,s*.06,s*.22),A.ink,0,-s*.16,0);
+    for(let i=0;i<4;i++) add(g,new THREE.SphereGeometry(s*.015,6,6),K.red,-s*.06+i*s*.04,-s*.12,s*.11);
+    const sh=tollShip(s*.18); sh.position.set(0,0,s*.05); sh.rotation.y=Math.PI/2; g.add(sh);
+    glow(g,0xff4a3a,s*.3,.25,0);
+    return g;
+  }
+  /* Bargain Ore Beacon: a lamp mast rising from a stepped pyramid of ore crates */
+  function buildBargainBeacon(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz*2;
+    for(let l=0;l<3;l++){ const n=3-l; for(let x=0;x<n;x++) for(let z=0;z<n;z++)
+      add(g,new THREE.BoxGeometry(s*.07,s*.06,s*.07),K.crate[(x+z+l)%4],(x-(n-1)/2)*s*.075,-s*.36+l*s*.062,(z-(n-1)/2)*s*.075); }
+    add(g,new THREE.CylinderGeometry(s*.012,s*.018,s*.5,8),A.steel,0,-s*.03,0);
+    add(g,new THREE.BoxGeometry(s*.1,s*.05,s*.05),K.gold,0,s*.24,0);
+    add(g,new THREE.SphereGeometry(s*.04,10,8),K.lamp,0,s*.3,0); glow(g,0xffc864,s*.35,.35,s*.3);
+    return g;
+  }
+  /* Trade-Pact Shrine: two silver arches crossing in an X, a floating silver orb at their meeting point */
+  function buildTradePact(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz*1.6;
+    add(g,new THREE.CylinderGeometry(s*.26,s*.28,s*.04,24),A.steel,0,-s*.12,0);
+    add(g,new THREE.TorusGeometry(s*.22,s*.02,8,32,Math.PI),A.silver,0,-s*.1,0,0,Math.PI/4,0);
+    add(g,new THREE.TorusGeometry(s*.22,s*.02,8,32,Math.PI),K.gold,0,-s*.1,0,0,-Math.PI/4,0);
+    add(g,new THREE.SphereGeometry(s*.06,16,12),A.silver,0,s*.06,0);
+    add(g,new THREE.TorusGeometry(s*.09,s*.006,6,24),A.glint,0,s*.06,0,Math.PI/2);
+    glow(g,0xcfe8ff,s*.3,.3,s*.06);
+    return g;
+  }
+  const ARGENT_POI={"Argent Exchange Hall":buildExchangeHall,"Bazaar Observatory":buildBazaarObs,"Hawker Relay":buildHawkerRelay,"Silver Convoy Wreck":buildSilverWreck,
+    "Cutpurse Hideout":buildCutpurse,"Bargain Ore Beacon":buildBargainBeacon,"Trade-Pact Shrine":buildTradePact};
+  const LAYOUT28={
+    gates:{27:[30150,14000], 22:[30150,21000], 24:[17600,30150]}, station:[17000,17000],
+    pois:{"Argent Exchange Hall":[23800,9400],"Bazaar Observatory":[11200,8800],"Hawker Relay":[26600,25600],"Silver Convoy Wreck":[11400,26400],
+      "Cutpurse Hideout":[4800,29200],"Bargain Ore Beacon":[5600,11600],"Trade-Pact Shrine":[22400,27800]},
+    buoys:{ER:["Market Road",25200,17600],NR:["Lantern Row",17000,9800],SR:["Silver Road",17200,24000],WR:["Backwater Path",9800,17600]},
+    lanes:[["g27","ER"],["g22","ER"],["ER","ST"],["ST","NR"],["NR","Argent Exchange Hall"],["NR","Bazaar Observatory"],["ST","SR"],["SR","g24"],
+      ["SR","Trade-Pact Shrine"],["ER","Hawker Relay"],["ST","WR"],["WR","Bargain Ore Beacon"],["WR","Silver Convoy Wreck"],["Silver Convoy Wreck","Cutpurse Hideout"]],
+    ore:[[4400,4600],[17400,4200],[29800,4800],[30400,30000],[4200,20600],[11000,31000],[24400,31400],[29000,9600],[12000,12800]],
+    gas:[[8200,4200],[23400,4400],[3800,15000],[13400,21200],[21600,21800],[30400,26400],[7200,23400],[26800,11800],[3600,31800]],
+    fieldMax:2600, accent:"gold"
+  };
   /*@@OUTER@@*/
   const LAYOUT={
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2393,7 +2503,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -2621,7 +2731,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -2688,6 +2798,10 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Trade-Pact Shrine":900,
+    "Cutpurse Hideout":1300,
+    "Silver Convoy Wreck":1200,
+    "Argent Exchange Hall":1500,
     "Merchant Rest Shrine":900,
     "Tollkeeper Hideout":1300,
     "Caravan Convoy Wreck":1300,
@@ -2718,6 +2832,9 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Bargain Ore Beacon":800,
+    "Hawker Relay":1000,
+    "Bazaar Observatory":1400,
     "Coinmote Ore Beacon":800,
     "Tariff Relay":950,
     "Refuge Beacon":800,
@@ -2781,8 +2898,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const POI_SETS={28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -3105,7 +3222,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
