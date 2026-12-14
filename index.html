@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.0.0 pre-alpha · build 058</title>
+<title>Stellar Frontier v5.0.1 pre-alpha · build 059</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -615,7 +615,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.0.0-pre-alpha · b058</span></div>
+    <span style="color:#3d525a">BUILD v5.0.1-pre-alpha · b059</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -10624,7 +10624,7 @@ function updateHud(force){
   $("shieldbar").firstElementChild.style.width=(ship.shieldMax?ship.shield/ship.shieldMax*100:0)+"%";
   $("energybar").firstElementChild.style.width=(ship.energy/ship.energyMax*100)+"%";
   $("hullval").textContent=Math.ceil(ship.hull)+"/"+ship.hullMax;
-  $("shieldval").textContent=Math.ceil(ship.shield)+"/"+ship.shieldMax;
+  { const sMx=Math.round(ship.shieldMax), sCur=Math.ceil(ship.shield-1e-6); $("shieldval").textContent=(ship.shield<=ship.shieldMax+1e-6?Math.min(sCur,sMx):sCur)+"/"+sMx; }
   $("energyval").textContent=Math.ceil(ship.energy)+"/"+Math.round(ship.energyMax);
   $("credits").textContent="⌬ "+ship.credits.toLocaleString()+" credits";
   const sec=sectors[ship.sector];
