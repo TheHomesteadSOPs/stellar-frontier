@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.12.1 pre-alpha, build 075**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.13.0 pre-alpha, build 076**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.13.0 pre-alpha, build 076:
+
+- Captain screen: the fittings window (I) now has a captain strip and FITTINGS, CAPTAIN and SKILLS tabs, with a portrait frame, your race, levels and abilities. You can rename your captain and your ship, and the captain's name shows in the save slot list. Enemies now fan out around you instead of stacking on one spot, and the Saved message sits in the bottom-right corner.
 
 v5.12.1 pre-alpha, build 075:
 
