@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.10.0 pre-alpha, build 071**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.10.1 pre-alpha, build 072**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.10.1 pre-alpha, build 072:
+
+- Galaxy map labels now say COMBAT LV, and the key says the recommended level is your combat level, not your total level.
 
 v5.10.0 pre-alpha, build 071:
 
