@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.15.0 pre-alpha · build 082</title>
+<title>Stellar Frontier v5.15.1 pre-alpha · build 083</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -923,7 +923,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.15.0-pre-alpha · b082</span></div>
+    <span style="color:#3d525a">BUILD v5.15.1-pre-alpha · b083</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6866,7 +6866,11 @@ function grantBuff(){
   return def;
 }
 function tickBuffs(dt){
-  if(!ship.buffs||!ship.buffs.length) return;
+  if(!ship.buffs||!ship.buffs.length){
+    /* boon window fix (v5.15.1): a new or loaded captain with no boons must clear the window */
+    if(buffHudKey) renderBuffs();
+    return;
+  }
   let changed=false;
   for(let i=ship.buffs.length-1;i>=0;i--){
     ship.buffs[i].t-=dt;
@@ -9633,6 +9637,8 @@ async function exitAndSave(){
   for(const id of ["inv","gmap","smap","mlog","settings","npcchat","hail","station"])
     if($(id)) $(id).style.display="none";
   started=false;
+  /* boon window fix (v5.15.1): don't leave this captain's boons over the title screen */
+  try{ hideTip(); const bfw=$("buffs"); if(bfw){ bfw.style.display="none"; bfw.innerHTML=""; } buffHudKey=""; }catch(e){}
   await loadAllSlots();
   $("launch").style.display="inline-block";
   $("racepick").style.display="none";
