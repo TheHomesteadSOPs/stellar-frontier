@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.16.1 pre-alpha, build 085**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.17.0 pre-alpha, build 086**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.17.0 pre-alpha, build 086:
+
+- New look for all 8 enemy ships (red Pirate Raider, new Corsair, repainted Dreadnought), and every enemy now wears a paint job for its sector's danger tier: dull at SAFE, brighter each tier up to neon at DEADLY.
 
 v5.16.1 pre-alpha, build 085:
 
