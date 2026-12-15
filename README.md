@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.13.0 pre-alpha, build 076**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.13.1 pre-alpha, build 077**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.13.1 pre-alpha, build 077:
+
+- The HUD now shows your own ship's name instead of ISS Wayfarer
 
 v5.13.0 pre-alpha, build 076:
 
