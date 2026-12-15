@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.18.0 pre-alpha · build 088</title>
+<title>Stellar Frontier v5.19.0 pre-alpha · build 089</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.18.0-pre-alpha · b088</span></div>
+    <span style="color:#3d525a">BUILD v5.19.0-pre-alpha · b089</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3073,6 +3073,181 @@
     gas:[[8800,3600],[3400,10000],[12600,19800],[21800,20400],[24400,31600],[31000,25600],[2800,20200],[12400,2400],[6200,27000],[7800,12000]],
     fieldMax:2600, accent:"sapphire", leadOre:"cry"
   };
+  /* ================= Celestium Strand (sector 14): an old pilgrim road of ivory pillars through golden star-dust ================= */
+  function celestKit(){
+    if(SFR.cache.celest) return SFR.cache.celest;
+    return SFR.cache.celest={ ivory:Mt(0xece4d2,{m:.1,r:.55}), marble:Mt(0xd8d2c6,{m:.05,r:.7}), ash:Mt(0x3a3634,{m:.3,r:.85}), basalt:Mt(0x24211f,{m:.35,r:.8}),
+      gold:Mt(0xd9b25a,{m:.9,r:.28,e:0x4a3208,ei:.45}), dust:Mt(0xffd88a,{e:0xffc060,ei:1.4}), star:Mt(0xcfe8ff,{e:0x9ad0ff,ei:1.5}),
+      veil:new THREE.MeshBasicMaterial({color:0xffd890,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}) };
+  }
+  /* a fluted column with base and capital, standing on its base at y0 */
+  function cColumn(g,x,y0,z,r,h,C,broken){
+    add(g,new THREE.BoxGeometry(r*3,r*.6,r*3),C.marble,x,y0+r*.3,z);
+    add(g,new THREE.CylinderGeometry(r,r*1.1,h*(broken?.6:1),12),C.ivory,x,y0+r*.6+h*(broken?.3:.5),z);
+    if(!broken){ add(g,new THREE.BoxGeometry(r*2.8,r*.5,r*2.8),C.marble,x,y0+r*.6+h+r*.25,z); add(g,new THREE.BoxGeometry(r*2.2,r*.15,r*2.2),C.gold,x,y0+r*.6+h+r*.55,z); }
+  }
+  /* Ashfall Depot (station): an ash-stone disc with three gold-capped cargo towers and a pillar of starlight up the middle */
+  function buildAshfallDepot(sz){
+    const K=kit(), C=celestKit(), g=new THREE.Group(), s=sz, R=rng(1401);
+    add(g,new THREE.CylinderGeometry(s*.42,s*.36,s*.08,10),C.basalt,0,-s*.04,0);
+    add(g,new THREE.TorusGeometry(s*.42,s*.012,4,10),C.gold,0,s*.005,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.3,s*.12,s*.22,10),C.ash,0,-s*.19,0);
+    add(g,new THREE.ConeGeometry(s*.1,s*.24,10),C.basalt,0,-s*.42,0,Math.PI);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5, x=Math.cos(a)*s*.27, z=Math.sin(a)*s*.27;
+      add(g,new THREE.BoxGeometry(s*.12,s*.3,s*.12),C.ash,x,s*.16,z,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.13,s*.03,s*.13),C.gold,x,s*.32,z,0,-a,0);
+      add(g,new THREE.ConeGeometry(s*.07,s*.1,4),C.gold,x,s*.39,z,0,-a+Math.PI/4,0);
+      for(let k=0;k<4;k++) add(g,new THREE.BoxGeometry(s*.125,s*.012,s*.02),K.lamp,x,s*(.06+k*.06),z,0,-a,0);
+      const arm=add(g,new THREE.BoxGeometry(s*.22,s*.03,s*.05),C.marble,Math.cos(a+1.05)*s*.36,s*.02,Math.sin(a+1.05)*s*.36,0,-(a+1.05),0); }
+    add(g,new THREE.CylinderGeometry(s*.05,s*.06,s*.5,12),C.ivory,0,s*.25,0);
+    add(g,new THREE.TorusGeometry(s*.08,s*.012,6,30),C.gold,0,s*.44,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.05,14,10),C.star,0,s*.53,0);
+    add(g,new THREE.CylinderGeometry(s*.03,s*.08,s*.36,16,1,true),C.veil,0,s*.72,0);
+    glow(g,0xffd890,s*.4,.35,s*.53);
+    for(let i=0;i<8;i++){ const m=new THREE.Mesh(rockGeo(1402+i),C.ash), a=R()*TAU2; m.scale.setScalar(s*(.02+R()*.03)); m.position.set(Math.cos(a)*s*.58,s*(R()-.5)*.2,Math.sin(a)*s*.58); g.add(m); }
+    return g;
+  }
+  /* Celestium Gate: the strand's great ivory gateway, two pillars and a gold lintel with a curtain of star-dust hanging between them */
+  function buildCelestiumGate(sz){
+    const C=celestKit(), o=new THREE.Group(), g=new THREE.Group(), s=sz; g.rotation.x=-Math.PI/2; o.add(g);
+    for(const d of [1,-1]){ cColumn(g,d*s*.32,-s*.4,0,s*.045,s*.62,C);
+      add(g,new THREE.BoxGeometry(s*.06,s*.06,s*.06),C.dust,d*s*.32,s*.32,0); }
+    add(g,new THREE.BoxGeometry(s*.9,s*.06,s*.14),C.marble,0,s*.3,0);
+    add(g,new THREE.BoxGeometry(s*.96,s*.03,s*.16),C.gold,0,s*.345,0);
+    add(g,new THREE.BoxGeometry(s*.7,s*.035,s*.1),C.ivory,0,s*.2,0);
+    add(g,new THREE.TorusGeometry(s*.1,s*.012,6,30),C.gold,0,s*.42,0);
+    add(g,new THREE.SphereGeometry(s*.045,12,10),C.star,0,s*.42,0);
+    const cur=add(g,new THREE.PlaneGeometry(s*.56,s*.56),C.veil,0,-s*.08,0);
+    for(let i=0;i<9;i++) add(g,new THREE.BoxGeometry(s*.004,s*.5,s*.004),C.dust,-s*.24+i*s*.06,-s*.08,0).material=new THREE.MeshBasicMaterial({color:0xffd890,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false});
+    glow(g,0xffd890,s*.55,.25,s*.0);
+    return o;
+  }
+  /* Ascendant Pillars: a broken colonnade whose stones drift upward in a slow column, as if the road itself is rising */
+  function buildAscendantPillars(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz, R=rng(1411);
+    add(g,new THREE.BoxGeometry(s*.84,s*.04,s*.46),C.basalt,0,-s*.46,0);
+    add(g,new THREE.BoxGeometry(s*.8,s*.012,s*.06),C.gold,0,-s*.435,0);
+    for(const row of [1,-1]) for(let i=0;i<5;i++){ const x=-s*.32+i*s*.16, z=row*s*.16, br=(i+(row>0?0:1))%3===1;
+      cColumn(g,x,-s*.44,z,s*.03,s*(br?.36:.48+R()*.1),C,br);
+      if(br) for(let k=0;k<4;k++) add(g,new THREE.CylinderGeometry(s*.03,s*.032,s*.06,12),C.ivory,x+(R()-.5)*s*.05,-s*.12+k*s*.14,z+(R()-.5)*s*.05,(R()-.5)*.5,0,(R()-.5)*.5); }
+    for(const row of [1,-1]) add(g,new THREE.BoxGeometry(s*.36,s*.035,s*.08),C.marble,row>0?-s*.16:s*.16,s*.12,row*s*.16,0,0,row*.06);
+    for(let i=0;i<18;i++) add(g,new THREE.OctahedronGeometry(s*.008,0),C.dust,(R()-.5)*s*.7,(R()-.3)*s*.8,(R()-.5)*s*.4);
+    glow(g,0xffd890,s*.45,.18,s*.1);
+    return g;
+  }
+  /* Ascendant Crown Pillars: six tall columns in a ring holding a floating gold crown above an empty throne-stone */
+  function buildCrownPillars(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.CylinderGeometry(s*.4,s*.44,s*.04,6),C.basalt,0,-s*.42,0);
+    add(g,new THREE.TorusGeometry(s*.41,s*.01,4,6),C.gold,0,-s*.395,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; cColumn(g,Math.cos(a)*s*.33,-s*.4,Math.sin(a)*s*.33,s*.03,s*.46,C); }
+    add(g,new THREE.BoxGeometry(s*.12,s*.1,s*.1),C.marble,0,-s*.35,0);
+    const t=spinner(g,s*.28);
+    add(t,new THREE.TorusGeometry(s*.2,s*.025,8,48),C.gold,0,0,0,Math.PI/2);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(t,new THREE.ConeGeometry(s*.03,s*.1,4),C.gold,Math.cos(a)*s*.2,s*.06,Math.sin(a)*s*.2);
+      add(t,new THREE.SphereGeometry(s*.016,8,6),i%2?C.star:C.dust,Math.cos(a)*s*.2,s*.12,Math.sin(a)*s*.2); }
+    glow(g,0xffd890,s*.5,.28,s*.28);
+    add(g,new THREE.CylinderGeometry(s*.02,s*.14,s*.6,16,1,true),C.veil,0,-s*.05,0);
+    return g;
+  }
+  /* Celestium Waystation Hub: a gold-rimmed ring where pilgrim barges dock, lanterns hung all the way round */
+  function pilgrimBarge(l,C){
+    const g=new THREE.Group();
+    add(g,new THREE.BoxGeometry(l*.24,l*.12,l*.9),C.ivory,0,0,0);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(l*.03,l*.03,l*.92),C.gold,d*l*.12,l*.06,0);
+    add(g,new THREE.ConeGeometry(l*.12,l*.24,4),C.marble,0,0,-l*.56,-Math.PI/2,Math.PI/4,0);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(l*.5,l*.01,l*.24),C.veil,d*l*.36,l*.06,l*.1);
+    add(g,new THREE.SphereGeometry(l*.04,8,6),C.dust,0,l*.1,l*.4);
+    return g;
+  }
+  function buildWaystation(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.TorusGeometry(s*.38,s*.05,10,48),C.ivory,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.38,s*.015,6,48),C.gold,0,s*.04,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.12,s*.14,s*.2,12),C.marble,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.12,16,8,0,TAU2,0,Math.PI/2),C.gold,0,s*.1,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2; add(g,new THREE.BoxGeometry(s*.26,s*.03,s*.04),C.marble,Math.cos(a)*s*.25,0,Math.sin(a)*s*.25,0,-a,0); }
+    for(let i=0;i<16;i++){ const a=i/16*TAU2; add(g,new THREE.SphereGeometry(s*.014,8,6),C.dust,Math.cos(a)*s*.43,-s*.04,Math.sin(a)*s*.43); }
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.4, b=pilgrimBarge(s*.22,C); b.position.set(Math.cos(a)*s*.52,0,Math.sin(a)*s*.52); b.rotation.y=-a; g.add(b); }
+    glow(g,0xffd890,s*.4,.25,s*.12);
+    return g;
+  }
+  /* Dustlight Shrine: a small domed temple on a floating stone with a beam of golden dust rising from its roof */
+  function buildDustlightShrine(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz*2.4;
+    const rk=new THREE.Mesh(rockGeo(1421),C.ash); rk.scale.set(s*.26,s*.1,s*.24); rk.position.y=-s*.2; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.2,s*.22,s*.03,16),C.marble,0,-s*.1,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.CylinderGeometry(s*.012,s*.014,s*.14,8),C.ivory,Math.cos(a)*s*.15,-s*.02,Math.sin(a)*s*.15); }
+    add(g,new THREE.CylinderGeometry(s*.17,s*.17,s*.02,16),C.gold,0,s*.06,0);
+    add(g,new THREE.SphereGeometry(s*.13,18,9,0,TAU2,0,Math.PI/2),C.ivory,0,s*.07,0);
+    add(g,new THREE.SphereGeometry(s*.04,10,8),C.dust,0,-s*.03,0);
+    add(g,new THREE.CylinderGeometry(s*.02,s*.06,s*.6,12,1,true),C.veil,0,s*.5,0);
+    glow(g,0xffd890,s*.3,.4,s*.22);
+    return g;
+  }
+  /* Pilgrim Convoy Wreck: a great pilgrim barge snapped in two, its ivory ribs bare, a gold sail torn on a toppled mast,
+     two escort barges tumbling beside it and cargo, relic chests and lanterns strewn along the road */
+  function buildPilgrimWreck(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz, R=rng(1431);
+    const scorch=Mt(0x1a1512,{m:.2,r:.95});
+    const half=(dir)=>{ const h=new THREE.Group(), L=s*.34;
+      add(h,new THREE.BoxGeometry(s*.16,s*.07,L),C.ivory,0,0,0);
+      add(h,new THREE.BoxGeometry(s*.17,s*.015,L*.98),scorch,0,-s*.03,0);
+      for(const d of [1,-1]) add(h,new THREE.BoxGeometry(s*.012,s*.02,L),C.gold,d*s*.085,s*.04,0);
+      if(dir>0) add(h,new THREE.ConeGeometry(s*.08,s*.18,4),C.marble,0,0,L*.5+s*.08,Math.PI/2,Math.PI/4,0);
+      else { add(h,new THREE.BoxGeometry(s*.18,s*.1,s*.05),C.ash,0,0,-L*.5); add(h,new THREE.SphereGeometry(s*.028,8,6),C.dust,0,0,-L*.5-s*.03); }
+      // bare ribs at the broken end
+      for(let k=0;k<4;k++){ const z=-dir*(L*.5+k*s*.035); add(h,new THREE.TorusGeometry(s*.075,s*.008,4,10,Math.PI),C.ivory,0,s*.0,z,0,0,(R()-.5)*.4); }
+      // deck cabins
+      add(h,new THREE.BoxGeometry(s*.09,s*.05,s*.08),C.marble,0,s*.06,dir*s*.04);
+      add(h,new THREE.SphereGeometry(s*.045,10,6,0,TAU2,0,Math.PI/2),C.gold,0,s*.085,dir*s*.04);
+      return h; };
+    const fore=half(1), aft=half(-1);
+    fore.position.set(s*.2,s*.02,s*.04); fore.rotation.set(.12,Math.PI/2-.25,.18); g.add(fore);
+    aft.position.set(-s*.2,-s*.03,-s*.05); aft.rotation.set(-.1,Math.PI/2+.35,-.22); g.add(aft);
+    // toppled mast with a torn gold sail
+    const mast=new THREE.Group(); mast.position.set(-s*.02,s*.02,s*.12); mast.rotation.set(1.25,.3,.2); g.add(mast);
+    add(mast,new THREE.CylinderGeometry(s*.01,s*.012,s*.46,8),C.ivory,0,s*.23,0);
+    add(mast,new THREE.BoxGeometry(s*.22,s*.01,s*.01),C.gold,0,s*.4,0);
+    const sail=new THREE.Mesh(new THREE.PlaneGeometry(s*.2,s*.22,4,4),Mt(0xd9a84a,{m:.3,r:.6,e:0x3a2406,ei:.3}));
+    sail.material.side=THREE.DoubleSide; const sp=sail.geometry.attributes.position;
+    for(let i=0;i<sp.count;i++){ sp.setZ(i,(R()-.5)*s*.03+Math.sin(sp.getX(i)*9/s)*s*.02); if(sp.getY(i)<-s*.05&&R()<.45) sp.setY(i,sp.getY(i)+s*.06); }
+    sail.geometry.computeVertexNormals(); sail.position.set(0,s*.28,s*.01); mast.add(sail);
+    // escort barges, tumbling
+    for(const [x,z,ry,rz] of [[s*.08,-s*.3,.9,.6],[-s*.12,s*.32,-.5,-.8]]){ const b=pilgrimBarge(s*.2,C); b.position.set(x,(R()-.5)*s*.08,z); b.rotation.set((R()-.5)*.6,ry,rz); g.add(b); }
+    // cargo, relic chests, lanterns and hull plates strewn along the road
+    for(let i=0;i<14;i++){ const k=R(), x=(R()-.5)*s*.95, z=(R()-.5)*s*.5, y=(R()-.5)*s*.12;
+      if(k<.4) add(g,new THREE.BoxGeometry(s*.035,s*.03,s*.045),i%2?C.marble:C.ash,x,y,z,R()*3,R()*3,R()*3);
+      else if(k<.6) { add(g,new THREE.BoxGeometry(s*.04,s*.025,s*.03),C.gold,x,y,z,R()*3,R()*3,0); }
+      else if(k<.8) add(g,new THREE.BoxGeometry(s*.08,s*.006,s*.05),C.ivory,x,y,z,R()*3,R()*3,R()*3);
+      else add(g,new THREE.SphereGeometry(s*.014,6,5),C.dust,x,y,z); }
+    glow(g,0xffc060,s*.3,.18,0);
+    return g;
+  }
+  /* Goldmote Ore Beacon: a lamp column on a gold-veined rock, motes of gold dust spiralling round it */
+  function buildGoldmote(sz){
+    const C=celestKit(), g=new THREE.Group(), s=sz*2.6, R=rng(1441);
+    const rk=new THREE.Mesh(rockGeo(1442),C.ash); rk.scale.set(s*.14,s*.1,s*.13); rk.position.y=-s*.36; g.add(rk);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.1,s*.008,s*.012),C.gold,(R()-.5)*s*.12,-s*.36+(R()-.5)*s*.1,s*.1,0,R()*3,(R()-.5));
+    cColumn(g,0,-s*.3,0,s*.025,s*.5,C);
+    add(g,new THREE.SphereGeometry(s*.05,12,10),C.dust,0,s*.3,0); glow(g,0xffc864,s*.35,.45,s*.3);
+    const t=spinner(g,0);
+    for(let i=0;i<16;i++){ const a=i/16*TAU2*2, r=s*(.08+i*.006); add(t,new THREE.OctahedronGeometry(s*.012,0),C.dust,Math.cos(a)*r,-s*.25+i*s*.035,Math.sin(a)*r); }
+    return g;
+  }
+  const CELEST_POI={"Celestium Gate":buildCelestiumGate,"Ascendant Pillars":buildAscendantPillars,"Ascendant Crown Pillars":buildCrownPillars,"Celestium Waystation Hub":buildWaystation,
+    "Dustlight Shrine":buildDustlightShrine,"Pilgrim Convoy Wreck":buildPilgrimWreck,"Goldmote Ore Beacon":buildGoldmote};
+  const LAYOUT14={
+    gates:{0:[15400,30150], 13:[30150,13400], 17:[30150,21600]}, station:[17000,17000],
+    pois:{"Celestium Gate":[17000,4400],"Ascendant Pillars":[24400,5800],"Ascendant Crown Pillars":[10400,4600],"Celestium Waystation Hub":[4800,17000],
+      "Goldmote Ore Beacon":[6400,10600],"Dustlight Shrine":[8800,27600],"Pilgrim Convoy Wreck":[24600,28400]},
+    buoys:{NR:["Ascent Road",17000,10000],ER:["Strand Road",25200,17400],SR:["Pilgrim Road",16200,24200],WR:["Dustlight Way",10000,17200]},
+    lanes:[["g13","ER"],["g17","ER"],["ER","ST"],["ST","NR"],["NR","Celestium Gate"],["NR","Ascendant Pillars"],["NR","Ascendant Crown Pillars"],["ST","SR"],["SR","g0"],
+      ["SR","Dustlight Shrine"],["SR","Pilgrim Convoy Wreck"],["ST","WR"],["WR","Celestium Waystation Hub"],["WR","Goldmote Ore Beacon"]],
+    ore:[[4400,4400],[30200,4600],[4200,30400],[30400,30600],[21600,12400],[11800,22400],[23600,23800],[29800,8800]],
+    gas:[[13600,2800],[26200,11600],[3000,12400],[3400,22600],[12000,31400],[20600,31400],[29600,26200],[22200,21200],[12400,12600]],
+    fieldMax:2600, accent:"gold"
+  };
   /*@@OUTER@@*/
   const LAYOUT={ leadOre:"cup", /* gold districts get Cuprite since Aurelium left Syndicate Reach (v5.12.1) */
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -3104,7 +3279,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -3333,7 +3508,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -3400,6 +3575,11 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Pilgrim Convoy Wreck":1300,
+    "Dustlight Shrine":900,
+    "Celestium Waystation Hub":1600,
+    "Ascendant Crown Pillars":1800,
+    "Celestium Gate":2000,
     "Deepblue Research Lab":1700,
     "Crystal Nursery":1400,
     "Fractured Prism Gate":1700,
@@ -3443,6 +3623,8 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Goldmote Ore Beacon":900,
+    "Ascendant Pillars":1800,
     "Shardfield Mining Beacon":1100,
     "Resonance Observatory":1800,
     "Prismatic Crystal Spire":2000,
@@ -3514,8 +3696,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const POI_SETS={14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -3887,7 +4069,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
