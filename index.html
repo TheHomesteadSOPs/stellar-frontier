@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.15.1 pre-alpha · build 083</title>
+<title>Stellar Frontier v5.16.0 pre-alpha · build 084</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -426,6 +426,18 @@
     background:#06141a;border:1px solid #2a6f7a;color:#7fa7b2;border-radius:3px;cursor:pointer}
   #mlogbody .mtrk.on{border-color:var(--mc);color:var(--mc);box-shadow:0 0 8px color-mix(in srgb,var(--mc) 35%,transparent)}
   @media (max-width:560px){ #mlogbody .mrow.mtrow{padding-right:10px;padding-bottom:34px} #mlogbody .mtrk{top:auto;bottom:6px} }
+  /* sector map: card for the "!" on a gate (v5.15.2) */
+  #smaptip{position:fixed;display:none;z-index:40;pointer-events:none;min-width:200px;max-width:280px;
+    background:#06141af2;border:1px solid var(--panel-edge);border-radius:3px;padding:8px 11px;
+    font-size:10.5px;letter-spacing:1px;line-height:1.5;color:var(--text);box-shadow:0 0 18px #0fbcd433}
+  #smaptip .gtname{color:var(--hud-cyan);font-size:12px;letter-spacing:2px;margin-bottom:2px}
+  #smaptip .dim{color:#7aa3ad;font-size:9px}
+  #smaptip .mttip{margin-top:6px;padding-top:5px;border-top:1px solid #1d455055}
+  #smaptip .mtt{font-size:10px;color:var(--mc)}
+  #smaptip .mtt i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mc);
+    box-shadow:0 0 6px var(--mc);margin-right:6px;vertical-align:1px}
+  #smaptip .mts{font-size:8.5px;color:#7fa7b2;margin-left:12px}
+  #smaptip .mto{font-size:9.5px;color:#b9d6de;margin-left:12px}
 
   /* ---------- HUD polish (v5.14.1): sector line centred, one font ---------- */
   #toolbar #row-top{justify-content:center;gap:0;padding:4px 14px 3px;min-width:0;overflow:hidden}
@@ -838,17 +850,95 @@
   .cp-lnote{grid-column:1 / -1}
   .cp-k{flex-basis:70px}
 }
+
+/* ---------- galaxy map v2 (galaxy map patch, Dec 15) ---------- */
+#gmap{background:#000000e6}
+#gmap .window.gmapwin{position:relative;background:#02050b;border:0;box-shadow:none;padding:14px 20px 12px}
+#gmapbg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+#gmap .gmapwin>*:not(#gmapbg):not(#gmaptip){position:relative;z-index:1}
+#gmap .gmhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#gmap .gmhead h2{font-size:20px;letter-spacing:6px;color:#e8fbff;margin:0;
+  text-shadow:0 0 12px #5fd8e8aa,0 0 28px #5fd8e855}
+#gmap .gmhead .sub{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.gmchip{font-size:10px;letter-spacing:1.5px;color:#8fc3cf;background:#04121acc;border:1px solid #1d4a5599;
+  border-radius:20px;padding:4px 10px;white-space:nowrap;backdrop-filter:blur(3px)}
+.gmchip b{color:var(--tc,#ffffff);font-weight:normal;margin-left:3px}
+#gmap #gmapsvg{touch-action:none;cursor:grab;margin-top:6px;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#gmap #gmapsvg.gmdrag{cursor:grabbing}
+#gmapsvg svg text{font-family:"Lucida Console",Monaco,monospace}
+#gmapsvg .gmregion{font-weight:bold;pointer-events:none}
+#gmapsvg .gmln{fill:#e6f7fb}
+#gmapsvg .gmlhere .gmln,#gmapsvg .gmln.gmlhere{fill:#ffffff;font-weight:bold}
+#gmapsvg .gmlunk{fill:#6f97a2}
+#gmapsvg .gmly{fill:#ffffff;opacity:.85}
+#gmapsvg .gmlabel{pointer-events:none}
+#gmapsvg .gmnode{cursor:pointer}
+#gmapsvg .gmnode .gmorb{transition:filter .15s}
+#gmapsvg .gmnode:hover .gmorb{filter:brightness(1.45)}
+#gmapsvg .gmflow{animation:gmflow 1.4s linear infinite}
+#gmapsvg .gmroute{animation:gmflow 1.8s linear infinite}
+@keyframes gmflow{to{stroke-dashoffset:-28}}
+@media (prefers-reduced-motion:reduce){ #gmapsvg .gmflow,#gmapsvg .gmroute{animation:none} }
+#gmapsvg .gmctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#gmapsvg .gmctl button{width:34px;height:34px;border-radius:8px;background:#04121add;border:1px solid #2a6f7a;
+  color:#bff3fb;font:16px/1 "Lucida Console",Monaco,monospace;cursor:pointer;padding:0;backdrop-filter:blur(3px)}
+#gmapsvg .gmctl button:hover{border-color:#5fd8e8;color:#ffffff;box-shadow:0 0 10px #5fd8e866}
+#gmap .gmapfoot{gap:10px 14px}
+#gmaplegend{gap:6px}
+.gmtier{font-size:10px;letter-spacing:1px;color:#cfeef4;background:#04121acc;border:1px solid #1d4a5599;
+  padding:4px 10px 4px 8px;border-radius:20px;backdrop-filter:blur(3px)}
+.gmtier i{width:10px;height:10px;box-shadow:0 0 6px var(--tc);margin-right:5px}
+.gmtier em{font-style:normal;color:var(--tc);margin-right:2px}
+.gmtier small{font-size:9px;color:#7fa9b3;margin-left:3px}
+.gmtier b{color:#03070c;background:var(--tc);border-radius:10px;padding:0 6px;margin-left:4px;font-weight:normal;font-size:9px}
+.gmtier.mine{border-color:var(--tc);box-shadow:0 0 10px var(--tc)}
+#gmap .gmkey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:10px;letter-spacing:1px;color:#8fb8c2;width:100%}
+#gmap .gmkey span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#gmap .gmkey svg{flex:none}
+#gmap .gmkeybtn{display:none;background:#04121add;border:1px solid #2a6f7a;color:#bff3fb;border-radius:20px;
+  font:10px/1 "Lucida Console",Monaco,monospace;letter-spacing:2px;padding:7px 12px;cursor:pointer}
+#gmaptip{background:#040e15f2;border-radius:8px;box-shadow:0 0 24px #0fbcd440;backdrop-filter:blur(4px);max-width:300px}
+#gmaptip .gttag{color:#9cc3cc;font-size:10px;letter-spacing:.5px;line-height:1.45;font-style:italic;margin-bottom:5px}
+/* small screens: compact header and footer, the key behind a button */
+@media (max-width:760px),(max-height:520px){
+  #gmap .window.gmapwin{padding:8px 10px 8px}
+  #gmap .gmhead{gap:8px}
+  #gmap .gmhead h2{font-size:14px;letter-spacing:4px}
+  .gmchip{font-size:9px;padding:3px 8px;letter-spacing:1px}
+  #gmaplegend{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  #gmaplegend::-webkit-scrollbar{display:none}
+  .gmtier{font-size:9px;padding:3px 8px 3px 6px;flex:none}
+  .gmtier small{display:none}
+  #gmap .gmapfoot{flex-wrap:wrap;gap:6px 8px;margin-top:6px}
+  #gmap .gmapfoot #gmaplegend{flex:1 1 0;min-width:0}
+  #gmap .gmkey{display:none}
+  #gmap .gmapwin.keyopen .gmkey{display:flex;gap:4px 12px;font-size:9px}
+  #gmap .gmkeybtn{display:inline-block}
+  #gmap .gmapfoot .bigbtn{padding:7px 14px}
+  #gmapsvg .gmctl button{width:38px;height:38px}
+}
 </style>
 
 <!-- galaxy map -->
 <div class="overlay" id="gmap" style="z-index:12">
   <div class="window gmapwin">
-    <h2>GALAXY MAP</h2>
-    <div class="sub" id="gmapsub"></div>
+    <canvas id="gmapbg"></canvas>
+    <div class="gmhead"><h2>GALAXY MAP</h2><div class="sub" id="gmapsub"></div></div>
     <div id="gmapsvg"></div>
     <div class="gmapfoot">
       <div id="gmaplegend"></div>
-      <div class="gmkey">■ STATION &nbsp;·&nbsp; NODE COLOR = TIER &nbsp;·&nbsp; COMBAT LV = RECOMMENDED COMBAT LEVEL (NOT TOTAL LEVEL) &nbsp;·&nbsp; <span style="color:#ffffff">!</span> ACTIVE MISSION &nbsp;·&nbsp; <span style="color:#ffd166">!</span> RACIAL SAGA &nbsp;·&nbsp; DASHED ROUTE = UNCHARTED &nbsp;·&nbsp; HOVER OR TAP A SECTOR FOR DETAILS</div>
+      <div class="gmkey" id="gmkey">
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="8" cy="8" r="3.5" fill="#5fd8e8"/></svg> YOU</span>
+        <span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#79e0b8"/></svg> STATION</span>
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#5fd8e8" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#5fd8e8">!</text></svg> TRACKED MISSION</span>
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#ffd166" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffd166">!</text></svg> RACIAL SAGA</span>
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#061219" stroke="#8fe36a" stroke-width="1.4" stroke-dasharray="2.5 2.5"/><text x="8" y="11.5" text-anchor="middle" font-size="9" fill="#8fe36a">?</text></svg> UNCHARTED SECTOR</span>
+        <span><svg width="26" height="8" viewBox="0 0 26 8"><defs><linearGradient id="gmkeyl"><stop offset="0" stop-color="#5fe0b0"/><stop offset="1" stop-color="#ffb24a"/></linearGradient></defs><line x1="1" y1="4" x2="25" y2="4" stroke="url(#gmkeyl)" stroke-width="2"/></svg> ROUTE, COLOUR = TIER</span>
+        <span><svg width="26" height="8" viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#4d8090" stroke-width="1.4" stroke-dasharray="3 4"/></svg> UNCHARTED ROUTE</span>
+        <span>RING COLOUR = TIER · COMBAT LV = RECOMMENDED COMBAT LEVEL (NOT TOTAL LEVEL)</span>
+        <span>DRAG TO MOVE · SCROLL OR PINCH TO ZOOM · HOVER OR TAP A SECTOR FOR DETAILS</span>
+      </div>
+      <button class="gmkeybtn" id="gmkeybtn">KEY</button>
       <button class="bigbtn" id="closegmap">CLOSE [ G ]</button>
     </div>
     <div id="gmaptip"></div>
@@ -860,7 +950,8 @@
     <h2>SECTOR MAP</h2>
     <div class="sub" id="smapsub"></div>
     <div id="smapsvg"></div>
-    <div class="sub" style="margin-top:8px">▲ YOU &nbsp;·&nbsp; ■ STATION &nbsp;·&nbsp; ◆ GATE &nbsp;·&nbsp; ◈ POI &nbsp;·&nbsp; ● ORE FIELD &nbsp;·&nbsp; ☁ GAS FIELD &nbsp;·&nbsp; FAINT = UNDISCOVERED NAV POINT</div>
+    <div id="smaptip"></div>
+    <div class="sub" style="margin-top:8px">▲ YOU &nbsp;·&nbsp; ■ STATION &nbsp;·&nbsp; ◆ GATE &nbsp;·&nbsp; ◈ POI &nbsp;·&nbsp; ● ORE FIELD &nbsp;·&nbsp; ☁ GAS FIELD &nbsp;·&nbsp; FAINT = UNDISCOVERED NAV POINT &nbsp;·&nbsp; ! ON A GATE = TRACKED MISSIONS THAT WAY (HOVER OR TAP)</div>
     <button class="bigbtn" id="closesmap">CLOSE [ M ]</button>
   </div>
 </div>
@@ -923,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.15.1-pre-alpha · b083</span></div>
+    <span style="color:#3d525a">BUILD v5.16.0-pre-alpha · b084</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3456,7 +3547,7 @@
           if(!placed.some(b=>{ let d=Math.abs(a-b); d=Math.min(d,TAU-d); return d<.28; })) break; }
         placed.push(a);
         const ex=R+Math.cos(a)*rr, ey=R+Math.sin(a)*rr;
-        c.save(); c.translate(ex,ey); c.rotate(a); c.fillStyle=col;
+        c.save(); c.translate(R+Math.cos(a0)*rr,R+Math.sin(a0)*rr); c.rotate(a0); c.fillStyle=col;
         c.beginPath(); c.moveTo(9*k,0); c.lineTo(4*k,-4*k); c.lineTo(4*k,4*k); c.closePath(); c.fill(); c.restore();
         if(img) c.drawImage(img,ex-9*k,ey-9*k,18*k,18*k);
         else { c.fillStyle=col; c.beginPath(); c.arc(ex,ey,4*k,0,TAU); c.fill(); }
@@ -3533,15 +3624,35 @@
         c.fillStyle="rgba(1,8,12,.95)"; c.beginPath(); c.arc(x,y,5.5*k,0,TAU); c.fill();
         c.fillStyle=col; c.fillText(t,x,y+.5*k); });
       /* pinned places and objective */
-      for(const [x,y,col,img] of pins) rimPin(x,y,col,img,Math.hypot(x-ship.x,y-ship.y));
-      if(mtW){ const seenG={};
-        for(const w of mtW){ const p=P(w.x,w.y), dd=Math.hypot(w.x-ship.x,w.y-ship.y);
+      if(mtW){ /* mission tracker waypoints. v5.15.2 drift fix: every icon sits on its waypoint's
+           true bearing from the ship, so flying at the icon flies at the waypoint.
+           In view: on the spot (a gate icon sits right on the gate; extra missions
+           through the same gate add rings around it). Out of view: pinned to the rim
+           at the true bearing, drawn before stations and gates so those move aside;
+           missions at nearly the same bearing stack inward instead of sideways. */
+        const seenG={}, rimW=[];
+        for(const w of mtW){ const p=P(w.x,w.y);
           if(inside(p,6*k)){
             if(w.via){ const gk=Math.round(w.x)+","+Math.round(w.y), n=seenG[gk]=(seenG[gk]||0)+1;
-              mtMiniIcon(c,p[0]+(n-1)*11*k,p[1]-14*k,k,w.col,true,now,true); }
+              if(n===1) mtMiniIcon(c,p[0],p[1],k,w.col,true,now,true);
+              else { c.save(); c.strokeStyle=w.col; c.lineWidth=1.4*k; c.beginPath();
+                c.arc(p[0],p[1],(7.4+(n-2)*2.6)*k,0,TAU); c.stroke(); c.restore(); } }
             else mtMiniIcon(c,p[0],p[1],k,w.col,false,now,true);
-          } else { rimPin(w.x,w.y,w.col,MT_BLANK,dd); const a=placed[placed.length-1], rr=Ri-8*k;
-            mtMiniIcon(c,R+Math.cos(a)*rr,R+Math.sin(a)*rr,k,w.col,w.via,now,false); } } }
+          } else rimW.push({w,a:Math.atan2(p[1]-R,p[0]-R),d:Math.hypot(w.x-ship.x,w.y-ship.y)}); }
+        rimW.sort((u,v)=>u.d-v.d);
+        const stacks=[], rr=Ri-8*k;
+        for(const r of rimW){ let st=stacks.find(s=>{ let d=Math.abs(s.a-r.a); d=Math.min(d,TAU-d); return d<.28; });
+          if(!st){ st={a:r.a,items:[]}; stacks.push(st); } st.items.push(r); placed.push(r.a); }
+        for(const st of stacks){
+          st.items.forEach((r,i)=>{ const ri=rr-i*12*k;
+            c.save(); c.translate(R+Math.cos(r.a)*rr,R+Math.sin(r.a)*rr); c.rotate(r.a); c.fillStyle=r.w.col;
+            c.beginPath(); c.moveTo(9*k,0); c.lineTo(4*k,-4*k); c.lineTo(4*k,4*k); c.closePath(); c.fill(); c.restore();
+            mtMiniIcon(c,R+Math.cos(r.a)*ri,R+Math.sin(r.a)*ri,k,r.w.col,r.w.via,now,false); });
+          const r0=st.items[0], tr=rr-(st.items.length-1)*12*k-16*k, tx=R+Math.cos(r0.a)*tr, ty=R+Math.sin(r0.a)*tr;
+          c.font=`${Math.round(8.5*k)}px monospace`; c.textAlign="center"; c.textBaseline="middle";
+          c.lineWidth=3*k; c.strokeStyle="rgba(0,8,12,.9)"; c.strokeText(fmtK(r0.d),tx,ty);
+          c.fillStyle=r0.w.col; c.fillText(fmtK(r0.d),tx,ty); } }
+      for(const [x,y,col,img] of pins) rimPin(x,y,col,img,Math.hypot(x-ship.x,y-ship.y));
       if(ox!=null){ const p=P(ox,oy), dd=Math.hypot(ox-ship.x,oy-ship.y);
         if(inside(p,6*k)){ c.strokeStyle="#ffe066"; c.lineWidth=1.6*k; const s=(5+Math.sin(now/200))*k;
           c.beginPath(); c.moveTo(p[0],p[1]-s); c.lineTo(p[0]+s,p[1]); c.lineTo(p[0],p[1]+s); c.lineTo(p[0]-s,p[1]); c.closePath(); c.stroke(); }
@@ -4468,6 +4579,18 @@ function spawnEventEnemy(sec,sp,tier,erar,x,y,opts){
   return e;
 }
 let poiEvent=null;
+/* ---------- lode timer fix: the mining rush timer follows the rig and the site ----------
+   Was a flat 70 s, less than the starting rig needs just to cut the ore (about 90 ore at
+   1.35/s). Now: time to cut the ore at the player's own rate, plus flying the ring of
+   rocks, plus 35% slack. Floor 70 s (never shorter than before), cap 300 s. */
+function lodeRushTime(poi,items){
+  const rate=(ship.minerS&&ship.minerS.rate>0)?ship.minerS.rate:0;
+  if(!rate) return 70;
+  let ore=0; for(const a of items) ore+=(a.yield||0);
+  const ring=(poi.size||300)*.55+225;            /* mean distance of the rocks from the site */
+  const t=(ore/rate + 6 + ring*.018)*1.35;
+  return Math.round(clamp(t,70,300));
+}
 function startPoiEvent(sec,poi){
   const def=POI_EVENTS[poi.name];
   if(!def) return;
@@ -4514,6 +4637,7 @@ function startPoiEvent(sec,poi){
         attachEventGlow(ast,am,i);
       }
     }
+    poiEvent.need=lodeRushTime(poi,poiEvent.items);   /* lode timer fix */
   } else if(def.t==="salvage"){
     poiEvent.need=60;
     for(let i=0;i<4;i++){
@@ -5468,6 +5592,92 @@ function musicProfileFor(idx){
    ============================================================ */
 const QUEST_MAX=3;
 let questUid=1;
+/* NPC personality + mission backstories (npc dialog patch v2) */
+function ndHash(s){ let h=7; s=String(s); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return Math.abs(h); }
+function ndCap(s){ s=String(s); return s.charAt(0).toUpperCase()+s.slice(1); }
+const ND_PERSONAS=[
+  {title:"RETIRED WAR PILOT", hello:"Twenty years flying escort, and they gave me a desk. So now I hand out the work I'd rather be doing."},
+  {title:"NERVOUS FREIGHT BROKER", hello:"Oh, good, a real captain. Sorry, I'm a little jumpy. It's been a long week."},
+  {title:"SMOOTH FIXER", hello:"Captain. You look like someone who gets paid. Let's keep it that way."},
+  {title:"OLD PROSPECTOR", hello:"Heh, another young one. Pull in close, my comm's half deaf and so am I."},
+  {title:"PILGRIM HEALER", hello:"Peace on your hull, traveller. I don't ask for much, but today I have to ask."},
+  {title:"GRUMPY SALVAGER", hello:"Make it quick. My air scrubbers are older than you and twice as tired."}
+];
+function ndPersona(name){ return ND_PERSONAS[ndHash(name)%ND_PERSONAS.length]; }
+const ND_SAGA_HELLO={
+  kahn:["You're late. Good warriors arrive bleeding, not late.",
+        "Your guns are still warm. Good. Keep them that way.",
+        "The forge-mothers speak your name now. Don't make them regret it."],
+  concord:["Breathe, friend. Sit with the Veil a moment before you go.",
+           "You carry a lot of noise today. Set it down and listen.",
+           "The Veil remembers kindness. Let's give it something to remember."],
+  syndicate:["Captain. You're on my calendar for exactly one minute. Let's not waste it.",
+             "Margins are thin this quarter, so I need my best asset. That's you.",
+             "Good news: you're profitable. Better news: I have more work."]
+};
+/* nearest dangerous sector to a place (the place itself if it is dangerous) */
+function ndHotSector(originIdx, fallbackIdx){
+  const o=sectors[originIdx];
+  if(o && o.danger>0) return o.name;
+  let best=null, bd=1e9;
+  sectors.forEach(s=>{
+    if(!s || s.idx===originIdx || s.idx===SECRET_SECTOR || !(s.danger>0)) return;
+    const d=(SECTOR_DIST[originIdx]||[])[s.idx];
+    if(d!==undefined && d<bd){ bd=d; best=s; }
+  });
+  return best?best.name:SECTOR_NAMES[fallbackIdx!==undefined?fallbackIdx:originIdx];
+}
+function ndBackstory(q, sec){
+  const d=Math.max(1,(sec.tier!==undefined?sec.tier:sec.danger)+1);
+  const thugs=d>=4?"Vyx Mantids":d>=3?"Skarn Maulers":"pirates";
+  const hot=ndHotSector(q.origin, q.target);
+  let lines=null;
+  if(q.type==="bounty"){
+    const foes=q.species==="any"?"raiders":SPECIES[q.species].label+"s", n=q.need;
+    lines=[
+      `${ndCap(foes)} jumped my cousin's hauler near ${hot} and took everything but the hull. Take out ${n} of them and the bounty's yours.`,
+      `I've lost two ore barges to ${foes} this month, and the insurers stopped answering my calls. Bring me ${n} kills and I'll pay you myself.`,
+      `Those ${foes} shot up my brother's tug and laughed about it on open comms. Splash ${n} of them and we're square.`,
+      `I owe the docks for a ship I don't have anymore, thanks to ${foes}. Knock out ${n} and the bounty covers us both.`
+    ];
+  } else if(q.type==="supply"){
+    const ore=(ORES.find(o=>o.id===q.ore)||{name:"ore"}).name, n=q.need, st=q.station;
+    lines=[
+      `Our refinery crew walked out after the last raid, and the furnaces are going cold. Bring ${n} ${ore} to ${st} and I'll pay over market.`,
+      `A medical frigate at ${st} cracked its reactor shield, and ${ore} is the only thing that patches it. ${n} units and those people can fly home.`,
+      `My miner's laid up with a broken arm and the orders are still due. Haul ${n} ${ore} to ${st} and keep my name good.`,
+      `I promised the shipwrights at ${st} ${n} ${ore} by end of shift, and my hold is empty. Help me keep that promise.`
+    ];
+  } else if(q.type==="survey"){
+    const t=SECTOR_NAMES[q.target];
+    lines=[
+      `My father charted ${t} before the old gates went quiet, and I want to know if his beacons still answer. Fly through and let your transponder log the grid.`,
+      `Someone's selling fake charts of ${t} on the docks, and pilots are getting lost on them. Get me a real scan so I can shut that down.`,
+      `Rumour says there's a fresh ore seam in ${t}. Jump in and log the beacon grid before the big mining crews hear about it.`,
+      `I lost a friend in ${t} years ago and never went back. Fly it for me, would you? Just let the beacons log you.`
+    ];
+  } else if(q.type==="courier"){
+    const t=SECTOR_NAMES[q.target], st=q.station;
+    lines=[
+      `Those ${thugs} in ${hot} are trying to rob me, and they know what I'm carrying. Get this parcel to ${st} in ${t} before they find me again.`,
+      `This is my sister's wedding ring, and I can't make the jump to ${t} myself. Get it to ${st} and tell her I'm sorry I missed the day.`,
+      `Sealed medical samples for the clinic at ${st}. Don't open the box, and don't take the scenic route to ${t}.`,
+      `I signed a contract I shouldn't have, and this package has to reach ${st} in ${t} fast. Please don't let me find out what happens if it's late.`
+    ];
+  }
+  if(lines) q.flavor=pick(lines);
+}
+function ndRescueStory(gv){
+  const s=gv.survivor;
+  const lines=[
+    `${s} is my partner, and their ship went dark an hour ago. My scanner marks the crash site. Please bring them home.`,
+    `${s} flew escort for my convoy and took the hits meant for us. Find the wreck, my scanner marks it, and get them somewhere safe.`,
+    `${s} still owes me money, so I'd very much like them alive. The crash site is on my scanner. Get them to a station.`,
+    `${s} is the kid I've been training, on their first solo run, and they went down. My scanner marks the site. Please hurry.`,
+    `${s} and I have been feuding for years, but nobody deserves to freeze out there. My scanner marks the crash. Get them to safety.`
+  ];
+  return lines[ndHash(gv.id)%lines.length];
+}
 function makeQuest(originIdx){
   const sec=sectors[originIdx];
   const d=Math.max(1,(sec.tier!==undefined?sec.tier:sec.danger)+1);
@@ -5513,6 +5723,7 @@ function makeQuest(originIdx){
     q.desc=`Deliver a sealed parcel to ${q.station}`;
     q.flavor=`This parcel needs to reach ${q.station} in ${target.name}, no questions asked. Dock there and the recipient handles the rest.`;
   }
+  try{ ndBackstory(q, sec); }catch(e){}
   return q;
 }
 function questProgressText(q){
@@ -6008,12 +6219,13 @@ function trackWaypointsHere(sec){
     if(m.sector===sec.idx){ if(m.x!=null) out.push({x:m.x,y:m.y,col:m.col,label:m.title,m,via:false}); continue; }
     if(sec.idx!==ship.sector) continue;
     const g=mtNextGate(sec.idx,m.sector);
-    if(g) out.push({x:g.x,y:g.y,col:m.col,label:"\u2192 "+m.title,m,via:true,jumps:mtDist(sec.idx,m.sector)});
+    if(g) out.push({x:g.x,y:g.y,col:m.col,label:"\u2192 "+m.title,m,via:true,to:g.to,jumps:mtDist(sec.idx,m.sector)});
   }
   return out;
 }
 /* minimap icons (v5.14.2): a mission here is a solid diamond with "!";
-   a mission through a gate is a hollow ring with an arrow, drawn just above that gate */
+   a mission through a gate is a hollow ring with an arrow, drawn right on that gate
+   (v5.15.2: no longer offset above it, so its bearing from the ship is the gate's) */
 const MT_BLANK=(()=>{ try{ const b=document.createElement("canvas"); b.width=b.height=1; return b; }catch(e){ return null; } })();
 function mtMiniIcon(c,x,y,k,col,via,now,live){
   c.save(); if(c.setLineDash) c.setLineDash([]);
@@ -6031,6 +6243,40 @@ function mtMiniIcon(c,x,y,k,col,via,now,live){
     c.fillStyle=col; c.beginPath(); c.moveTo(x+2.9*k,y); c.lineTo(x-1.7*k,y-2.7*k); c.lineTo(x-1.7*k,y+2.7*k); c.closePath(); c.fill();
   }
   c.restore();
+}
+/* sector map: a card for the "!" badge on a gate (v5.15.2): hover with a mouse,
+   tap on a touch screen; tap anywhere else to close it */
+let mtSmapGates=[], mtSmapHooked=false;
+function mtGateTipHtml(G){
+  let h='<div class="gtname">GATE TO '+mtEsc(G.to!=null&&SECTOR_NAMES[G.to]?SECTOR_NAMES[G.to].toUpperCase():"?")+'</div>';
+  h+='<div class="gtrow dim">'+G.list.length+(G.list.length===1?" TRACKED MISSION":" TRACKED MISSIONS")+' THROUGH HERE</div>';
+  for(const md of G.list){ const m=md.m||{};
+    h+='<div class="mttip" style="--mc:'+md.col+'"><div class="mtt"><i></i>'+mtEsc(m.title||md.label)+'</div>';
+    h+='<div class="mts">'+mtEsc(m.sector!=null&&SECTOR_NAMES[m.sector]?SECTOR_NAMES[m.sector].toUpperCase():"")+
+       ' · '+md.jumps+(md.jumps===1?" JUMP":" JUMPS")+'</div>';
+    if(m.obj) h+='<div class="mto">'+mtEsc(m.obj)+'</div>';
+    h+='</div>'; }
+  return h;
+}
+function mtSmapTipHide(){ const t=$("smaptip"); if(t){ t.style.display="none"; t.dataset.cur=""; } }
+function mtSmapTipHook(){
+  if(mtSmapHooked) return;
+  const box=$("smapsvg"), tip=$("smaptip"); if(!box||!tip||!box.addEventListener) return;
+  mtSmapHooked=true;
+  const place=ev=>{ const W=innerWidth, H=innerHeight, r=tip.getBoundingClientRect();
+    let x=ev.clientX+18, y=ev.clientY+18;
+    if(x+r.width>W-8) x=ev.clientX-r.width-18;
+    if(y+r.height>H-8) y=ev.clientY-r.height-18;
+    tip.style.left=Math.max(8,x)+"px"; tip.style.top=Math.max(8,y)+"px"; };
+  const gateOf=ev=>{ const g=ev.target&&ev.target.closest&&ev.target.closest(".mtgate");
+    return g?parseInt(g.getAttribute("data-mtg"),10):-1; };
+  const show=(ev,i)=>{ const G=mtSmapGates[i]; if(!G){ mtSmapTipHide(); return; }
+    if(tip.dataset.cur!==String(i)){ tip.innerHTML=mtGateTipHtml(G); tip.dataset.cur=String(i); }
+    tip.style.display="block"; place(ev); };
+  box.addEventListener("pointermove",ev=>{ if(ev.pointerType==="touch") return;
+    const i=gateOf(ev); if(i>=0) show(ev,i); else mtSmapTipHide(); });
+  box.addEventListener("pointerleave",ev=>{ if(ev.pointerType!=="touch") mtSmapTipHide(); });
+  box.addEventListener("click",ev=>{ const i=gateOf(ev); if(i>=0) show(ev,i); else mtSmapTipHide(); });
 }
 let mtKey="", mtT=0;
 function renderTracker(force){
@@ -6767,7 +7013,9 @@ function sagaBriefFor(step){
 }
 function sagaBriefBody(step){
   const r=raceDef(); const pool=(r&&SAGA_BRIEF[r.id])||{};
-  return pool[step.type]||"See it done, and report back when it is.";
+  const brief=pool[step.type]||"See it done, and report back when it is.";
+  const hi=(r&&ND_SAGA_HELLO[r.id])||null;
+  return hi?hi[(step.n||0)%hi.length]+"\n\n"+brief:brief;
 }
 function ndRaceColor(r){ return r?"hsl("+r.hue+",80%,64%)":"#ffd166"; }
 function offerRaceQuest(npc){
@@ -9965,22 +10213,39 @@ function renderSmap(){
       g+=`<text x="${x}" y="${y+SFR.labelDy(sec,nv)}" text-anchor="middle" font-size="8"
         font-family="monospace" fill="#9fc4d4" opacity=".85">${nv.name.toUpperCase()}</text>`;
   }
-  /* tracked mission waypoints (mission tracker): the spot itself, or the gate to take next */
-  { const seen={};
+  /* tracked mission waypoints (mission tracker): the spot itself, or the gate to take next.
+     A gate on the way gets a small "!" badge; hover it (or tap it) to see which missions
+     go through that gate (v5.15.2, Ian Dec 15). */
+  { const seen={}, gates={};
   for(const md of trackWaypointsHere(sec)){
-    const mx=sx(md.x), my=sy(md.y), k=Math.round(mx)+","+Math.round(my), n=seen[k]=(seen[k]||0)+1, c=md.col;
+    const mx=sx(md.x), my=sy(md.y), c=md.col;
+    if(md.via){ const gk=Math.round(md.x)+","+Math.round(md.y);
+      (gates[gk]=gates[gk]||{mx,my,to:md.to,list:[]}).list.push(md); continue; }
+    const k=Math.round(mx)+","+Math.round(my), n=seen[k]=(seen[k]||0)+1;
     const r=13+(n-1)*6;
-    g+=`<circle cx="${mx}" cy="${my}" r="${r}" fill="none" stroke="${c}"
-      stroke-width="2" opacity=".9" ${md.via?'stroke-dasharray="4 3"':''}/>`;
+    g+=`<circle cx="${mx}" cy="${my}" r="${r}" fill="none" stroke="${c}" stroke-width="2" opacity=".9"/>`;
     if(n===1){
       g+=`<circle cx="${mx}" cy="${my}" r="19" fill="none" stroke="${c}" stroke-width="1" opacity=".45"/>`;
       g+=`<text x="${mx}" y="${my+4.5}" text-anchor="middle" font-size="13"
-        font-family="monospace" fill="${c}">${md.via?'\u2192':'!'}</text>`;
+        font-family="monospace" fill="${c}">!</text>`;
     }
-    const lab=md.label+(md.via?" ("+md.jumps+(md.jumps===1?" JUMP)":" JUMPS)"):"");
     g+=`<text x="${mx}" y="${my-24-(n-1)*11}" text-anchor="middle" font-size="8"
-      font-family="monospace" fill="${c}" stroke="#05101a" stroke-width="3" paint-order="stroke">${mtEsc(lab)}</text>`;
-  } }
+      font-family="monospace" fill="${c}" stroke="#05101a" stroke-width="3" paint-order="stroke">${mtEsc(md.label)}</text>`;
+  }
+  const gl=[];
+  for(const gk in gates){ const G=gates[gk], i=gl.length; gl.push(G);
+    const bx=G.mx+13, by=G.my-13, c=G.list[0].col;
+    g+=`<g class="mtgate" data-mtg="${i}" style="cursor:pointer">`;
+    G.list.forEach((md,j)=>{ g+=`<circle cx="${G.mx}" cy="${G.my}" r="${15+j*5}" fill="none" stroke="${md.col}"
+      stroke-width="1.6" stroke-dasharray="4 3" opacity=".85"/>`; });
+    g+=`<circle cx="${G.mx}" cy="${G.my}" r="${24+G.list.length*5}" fill="#000" fill-opacity="0"/>`;
+    g+=`<circle cx="${bx}" cy="${by}" r="7.5" fill="${c}" stroke="#05101a" stroke-width="2"/>`;
+    g+=`<text x="${bx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="bold"
+      font-family="monospace" fill="#04121a">!</text>`;
+    if(G.list.length>1) g+=`<text x="${bx+10}" y="${by-4}" font-size="9" font-family="monospace"
+      fill="#ffffff" stroke="#05101a" stroke-width="3" paint-order="stroke">${G.list.length}</text>`;
+    g+=`</g>`; }
+  mtSmapGates=gl; mtSmapTipHook(); mtSmapTipHide(); }
   /* the player — a solid arrowhead that points where the ship is actually
      heading. Same convention as the radar marker: nose toward +X, rotated by
      ship.angle (map screen space is x-right / y-down). */
@@ -10008,118 +10273,268 @@ const MAP_TIERS=[
 ];
 const mapTier=i=>MAP_TIERS[clamp(tierOf(i),0,MAP_TIERS.length-1)];
 const mapLvTxt=t=>t.lv[0]===t.lv[1]?("COMBAT LV "+t.lv[0]):("COMBAT LV "+t.lv[0]+"–"+t.lv[1]);
-function renderGmap(){
-  const secretKnown=sectors[SECRET_SECTOR].visited;
-  const visitedCount=sectors.filter(s=>s.visited).length;
-  const myLv=lvlOf(ship.xp.combat);
-  $("gmapsub").textContent="CHARTED "+visitedCount+" / "+(secretKnown?SECTOR_COUNT:SECTOR_COUNT-1)+
-    " SECTORS — CURRENT POSITION: "+sectors[ship.sector].name.toUpperCase()+
-    " — YOUR COMBAT LEVEL: "+myLv;
-  /* fit projection to the full layout extent (the racial sectors expand left into negative x) */
-  const MINX=-5.4, MAXX=11.8, SCALE=70;
-  const VW=Math.round((MAXX-MINX)*SCALE+60);
-  const P=i=>({x:(SECTOR_LAYOUT[i][0]-MINX)*SCALE+30, y:(SECTOR_LAYOUT[i][1]-2.2)*SCALE+40});
-  let s=`<svg viewBox="0 0 ${VW} 450" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">`;
-  /* routes */
-  for(const [a,b] of SECTOR_EDGES){
-    const pa=P(a), pb=P(b);
-    const charted=sectors[a].visited&&sectors[b].visited;
-    const known=sectors[a].visited||sectors[b].visited;
-    s+=`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
-      stroke="${known?'#2a6f7a':'#16323a'}" stroke-width="2"
-      ${charted?'':'stroke-dasharray="5 5"'}/>`;
+/* ---------- galaxy map v2 (galaxy map patch, Dec 15): nebula and starfield backdrop,
+   glowing jump lanes coloured by tier, planet-style sector nodes, labels on dark pills
+   at a fixed readable size, zoom and pan (mouse wheel, drag, pinch, buttons).
+   Same data and features as before: tier colours, recommended combat levels, legend,
+   hover/tap cards, tracked mission diamonds and routes, the Umbral Reach rule. ---------- */
+const GM={k:null,cx:0,cy:0,W:0,H:0,S:1,fk:1,raf:0,pending:0,neb:null,stars:null,gal:null,
+  moved:false,keyOpen:false,last:null};
+const GM_PX=60;                       /* nebula texture: pixels per map unit */
+function gmHsl(h,s,l,a){ return "hsla("+Math.round(h)+","+Math.round(s*100)+"%,"+Math.round(l*100)+"%,"+(a==null?1:a)+")"; }
+function gmTheme(i){ const t=(typeof THEMES!=="undefined"&&THEMES[i])||{};
+  return {h:t.hue!=null?t.hue:190, s:Math.max(.25,t.sat!=null?t.sat:.6), l:t.lum!=null?t.lum:.5}; }
+function gmShown(i){ return !(i===SECRET_SECTOR && !(sectors[SECRET_SECTOR]&&sectors[SECRET_SECTOR].visited)); }
+function gmBounds(){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){ if(!gmShown(i)) continue; const [x,y]=SECTOR_LAYOUT[i];
+    x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+  return {x0,x1,y0,y1};
+}
+function gmRng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^t>>>15,t|1);
+  t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+/* the view: fit the whole chart; on a small screen start closer in, centred on the player */
+function gmView(W,H){
+  const b=gmBounds(), small=W<760||H<420;
+  const padX=small?50:96, padY=small?36:58;
+  GM.fk=Math.max(8,Math.min((W-2*padX)/Math.max(1,b.x1-b.x0),(H-2*padY)/Math.max(1,b.y1-b.y0)));
+  GM.kmin=.8; GM.kmax=Math.max(4,150/GM.fk);
+  if(GM.k==null){
+    GM.k=Math.max(1,Math.min(GM.kmax,(small?70:58)/GM.fk));
+    if(GM.k>1){ const p=SECTOR_LAYOUT[ship.sector]||[0,0]; GM.cx=p[0]; GM.cy=p[1]; }
+    else { GM.cx=(b.x0+b.x1)/2; GM.cy=(b.y0+b.y1)/2; }
   }
+  GM.k=clamp(GM.k,GM.kmin,GM.kmax);
+  const S=GM.fk*GM.k;
+  /* keep some of the chart on screen */
+  const hx=Math.max(0,(b.x1-b.x0)/2-(W/2-padX)/S), hy=Math.max(0,(b.y1-b.y0)/2-(H/2-padY)/S);
+  const mx=(b.x0+b.x1)/2, my=(b.y0+b.y1)/2;
+  GM.cx=clamp(GM.cx,mx-hx-.5,mx+hx+.5); GM.cy=clamp(GM.cy,my-hy-.5,my+hy+.5);
+  GM.W=W; GM.H=H; GM.S=S;
+  return S;
+}
+function gmShortLv(i){ const T=mapTier(i); return "T"+clamp(tierOf(i),0,MAP_TIERS.length-1)+" · COMBAT "+T.lv[0]+(T.lv[0]===T.lv[1]?"":"–"+T.lv[1]); }
+function gmMono(str,fs,ls){ return String(str).length*(fs*.6+ls); }
+/* builds the map's SVG for a W x H box; also returns the label boxes (used by the tests) */
+function gmBuild(W,H){
+  const secretKnown=sectors[SECRET_SECTOR].visited;
+  const S=gmView(W,H);
+  const P=i=>({x:W/2+(SECTOR_LAYOUT[i][0]-GM.cx)*S, y:H/2+(SECTOR_LAYOUT[i][1]-GM.cy)*S});
+  const R=clamp(S*.15,8,17);
+  const detail=S>=50;                         /* room for the tier line under each name */
+  const big=S>=95, fsN=big?12.5:11, fsL=big?10:9, fsY=8.5;
+  const onScreen=p=>p.x>-80&&p.x<W+80&&p.y>-80&&p.y<H+80;
+  const tracked=(typeof trackedMissions==="function")?trackedMissions():[];
+  let defs="", s="";
+  /* per-sector glow and planet shading in the sector's own colours */
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){
+    if(!gmShown(i)) continue; const t=gmTheme(i), v=sectors[i].visited;
+    defs+=`<radialGradient id="gmh${i}"><stop offset="0" stop-color="${gmHsl(t.h,t.s,.6,v?.5:.16)}"/>`+
+      `<stop offset=".45" stop-color="${gmHsl(t.h,t.s,.5,v?.16:.05)}"/><stop offset="1" stop-color="${gmHsl(t.h,t.s,.5,0)}"/></radialGradient>`;
+    defs+=`<radialGradient id="gmp${i}" cx=".36" cy=".32" r=".78"><stop offset="0" stop-color="${gmHsl(t.h,t.s,v?.78:.3)}"/>`+
+      `<stop offset=".45" stop-color="${gmHsl(t.h,t.s*.9,v?.42:.16)}"/><stop offset="1" stop-color="${gmHsl(t.h,t.s*.7,v?.1:.05)}"/></radialGradient>`;
+  }
+  /* faction territories: a soft wash over each race's three sectors, name as a watermark */
+  if(typeof RACES!=="undefined") RACES.forEach(r=>{
+    const ids=(r.influence||[]).filter(gmShown); if(!ids.length) return;
+    defs+=`<radialGradient id="gmt_${r.id}"><stop offset="0" stop-color="${gmHsl(r.hue,.7,.5,.16)}"/>`+
+      `<stop offset="1" stop-color="${gmHsl(r.hue,.7,.5,0)}"/></radialGradient>`;
+    for(const j of ids){ const p=P(j); if(onScreen(p)) s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(S*1.05).toFixed(1)}" fill="url(#gmt_${r.id})"/>`; }
+    let cx=0,cy=0; ids.forEach(j=>{ const p=P(j); cx+=p.x/ids.length; cy+=p.y/ids.length; });
+    const words=r.name.toUpperCase().split(/\s+/), fs=clamp(S*.24,12,30);
+    s+=`<text class="gmregion" x="${cx.toFixed(1)}" y="${(cy-(words.length-1)*fs*.55+fs*.35).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}"
+      letter-spacing="${(fs*.38).toFixed(1)}" fill="${gmHsl(r.hue,.75,.66,.2)}">`+
+      words.map((w,k)=>`<tspan x="${cx.toFixed(1)}" dy="${k?(fs*1.1).toFixed(1):0}">${w}</tspan>`).join("")+`</text>`;
+  });
+  /* sector glows */
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){
+    if(!gmShown(i)) continue; const p=P(i); if(!onScreen(p)) continue;
+    s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(R*(sectors[i].visited?3.4:2.4)).toFixed(1)}" fill="url(#gmh${i})"/>`;
+  }
+  /* jump lanes: charted lanes glow from one end's tier colour to the other's */
+  let lanes="", flow="";
+  SECTOR_EDGES.forEach(([a,b],k)=>{
+    if(!gmShown(a)||!gmShown(b)) return;
+    const pa=P(a), pb=P(b);
+    const charted=sectors[a].visited&&sectors[b].visited, known=sectors[a].visited||sectors[b].visited;
+    const L=`x1="${pa.x.toFixed(1)}" y1="${pa.y.toFixed(1)}" x2="${pb.x.toFixed(1)}" y2="${pb.y.toFixed(1)}"`;
+    if(charted){
+      defs+=`<linearGradient id="gml${k}" gradientUnits="userSpaceOnUse" ${L}>`+
+        `<stop offset="0" stop-color="${mapTier(a).col}"/><stop offset="1" stop-color="${mapTier(b).col}"/></linearGradient>`;
+      lanes+=`<line ${L} stroke="url(#gml${k})" stroke-width="${(R*.55).toFixed(1)}" opacity=".16" stroke-linecap="round"/>`+
+        `<line ${L} stroke="url(#gml${k})" stroke-width="1.8" opacity=".85" stroke-linecap="round"/>`;
+    } else if(known){
+      lanes+=`<line ${L} stroke="#3f8f9c" stroke-width="1.4" opacity=".55"/>`;
+    } else {
+      lanes+=`<line ${L} stroke="#2a4f5a" stroke-width="1.2" stroke-dasharray="4 6" opacity=".75"/>`;
+    }
+    /* the jumps you can make from here: a gentle flow of light away from you */
+    if(a===ship.sector||b===ship.sector){
+      const f=a===ship.sector?pa:pb, t=a===ship.sector?pb:pa;
+      flow+=`<line class="gmflow" x1="${f.x.toFixed(1)}" y1="${f.y.toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"
+        stroke="#e9fbff" stroke-width="2" stroke-dasharray="2 12" stroke-linecap="round" opacity=".7"/>`;
+    }
+  });
+  s+=lanes+flow;
   if(secretKnown){
     const pa=P(16), pb=P(SECRET_SECTOR);
-    s+=`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
-      stroke="#9b4aff" stroke-width="2" stroke-dasharray="3 6" opacity=".8"/>`;
+    s+=`<line x1="${pa.x.toFixed(1)}" y1="${pa.y.toFixed(1)}" x2="${pb.x.toFixed(1)}" y2="${pb.y.toFixed(1)}"
+      stroke="#b77bff" stroke-width="2" stroke-dasharray="3 6" opacity=".85"/>`;
   }
   /* tracked mission routes (mission tracker): dashed line in the mission's colour along the jumps */
-  trackedMissions().forEach((m,k)=>{
+  tracked.forEach((m,k)=>{
     if(m.sector==null||m.sector===ship.sector) return;
-    const rt=mtRoute(ship.sector,m.sector), off=(k-2)*2.2;
+    const rt=mtRoute(ship.sector,m.sector), off=(k-2)*2.6;
     for(let r=0;r+1<rt.length;r++){
       if(rt[r+1]===SECRET_SECTOR&&!secretKnown) break;
       const pa=P(rt[r]), pb=P(rt[r+1]);
-      s+=`<line x1="${pa.x+off}" y1="${pa.y+off}" x2="${pb.x+off}" y2="${pb.y+off}" stroke="${m.col}"
-        stroke-width="2.2" stroke-dasharray="7 5" opacity=".85" stroke-linecap="round"/>`;
+      s+=`<line class="gmroute" x1="${(pa.x+off).toFixed(1)}" y1="${(pa.y+off).toFixed(1)}" x2="${(pb.x+off).toFixed(1)}" y2="${(pb.y+off).toFixed(1)}" stroke="${m.col}"
+        stroke-width="2.2" stroke-dasharray="7 5" opacity=".9" stroke-linecap="round"/>`;
     }
   });
-  /* sector nodes: every node, charted or not, shows its tier colour and level band */
-  const shown=i=>!(i===SECRET_SECTOR && !secretKnown);
-  /* label placement: under the node, else above, right or left, whichever
-     clears the other nodes and the labels already placed (monospace ~0.6em wide) */
-  const boxes=[];
-  sectors.forEach((o,j)=>{ if(shown(j)){ const q=P(j); boxes.push([q.x-16,q.y-16,q.x+16,q.y+16]); } });
-  const place={};
-  sectors.forEach((sec,i)=>{
-    if(!shown(i)) return;
-    const p=P(i), T=mapTier(i);
-    const nm=sec.visited?sec.name.toUpperCase():"UNCHARTED";
-    const w=Math.max(nm.length*(sec.visited?6:4.8),(T.name.length+16)*5.1)/2+2;
-    const opts=[
-      {a:"middle", x:p.x,      yN:p.y+29, yL:p.y+40, b:[p.x-w,p.y+19,p.x+w,p.y+43]},
-      {a:"middle", x:p.x,      yN:p.y-31, yL:p.y-20, b:[p.x-w,p.y-41,p.x+w,p.y-17]},
-      {a:"start",  x:p.x+20,   yN:p.y-2,  yL:p.y+9,  b:[p.x+18,p.y-12,p.x+22+2*w,p.y+12]},
-      {a:"end",    x:p.x-20,   yN:p.y-2,  yL:p.y+9,  b:[p.x-22-2*w,p.y-12,p.x-18,p.y+12]},
-    ];
-    const self=[p.x-16,p.y-16,p.x+16,p.y+16];
-    const others=boxes.filter(o=>o!==self&&!(o[0]===self[0]&&o[1]===self[1]));
-    /* score: overlaps with nodes/labels, plus a big penalty for leaving the map */
-    const score=o=>{ const b=o.b;
-      return others.filter(q=>b[0]<q[2]&&q[0]<b[2]&&b[1]<q[3]&&q[1]<b[3]).length
-        +((b[0]<2||b[2]>VW-2||b[1]<2||b[3]>448)?100:0); };
-    let pick=opts[0], best=score(opts[0]);
-    for(const o of opts){ const sc=score(o); if(sc<best){ best=sc; pick=o; } if(best===0) break; }
-    boxes.push(pick.b); place[i]=pick;
-  });
-  sectors.forEach((sec,i)=>{
-    if(!shown(i)) return;
-    const p=P(i), T=mapTier(i), tc=T.col, L=place[i];
-    const yName=L.yN, yLv=L.yL, yYou=(L.yN<p.y-10)?p.y-44:p.y-26, lx=L.x, la=L.a;
-    s+=`<g class="gmnode" data-sec="${i}">`;
-    s+=`<circle cx="${p.x}" cy="${p.y}" r="30" fill="#000" opacity="0"/>`;   /* hover target */
-    /* any active business in this sector — contracts, rescues, or the saga */
-    /* tracked missions in this sector (mission tracker): one diamond per mission, in its colour */
-    const dests=trackedMissions().filter(m=>m.sector===i);
-    const isQuestTarget=dests.length>0;
-    if(i===ship.sector)
-      s+=`<circle cx="${p.x}" cy="${p.y}" r="21" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`;
-    if(isQuestTarget){
-      dests.forEach((d,k)=>{ const hw=26+k*4;
-        s+=`<rect x="${p.x-hw}" y="${p.y-hw}" width="${hw*2}" height="${hw*2}" fill="none"
-          stroke="${d.col}" stroke-width="1.6" transform="rotate(45 ${p.x} ${p.y})"/>`; });
-      const mcol=dests[0].col;
-      s+=`<circle cx="${p.x+24}" cy="${p.y-24}" r="8" fill="#0a1c22" stroke="${mcol}" stroke-width="1.4"/>`;
-      s+=`<text x="${p.x+24}" y="${p.y-20}" text-anchor="middle" font-size="11"
-        font-family="monospace" fill="${mcol}">${dests.length>1?dests.length:'!'}</text>`;
+  /* sector nodes */
+  let nodes="";
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){
+    if(!gmShown(i)) continue;
+    const sec=sectors[i], p=P(i); if(!onScreen(p)) continue;
+    const T=mapTier(i), tc=T.col, x=p.x.toFixed(1), y=p.y.toFixed(1), here=i===ship.sector;
+    nodes+=`<g class="gmnode${sec.visited?'':' gmunk'}${here?' gmhere':''}" data-sec="${i}">`;
+    nodes+=`<circle cx="${x}" cy="${y}" r="${(R+16).toFixed(1)}" fill="#000" opacity="0"/>`;   /* hover and tap target */
+    if(here){
+      nodes+=`<circle cx="${x}" cy="${y}" r="${(R+7).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.8" opacity=".95"/>`+
+        `<circle class="gmpulse" cx="${x}" cy="${y}" r="${(R+7).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0">`+
+        `<animate attributeName="r" values="${(R+7).toFixed(1)};${(R+22).toFixed(1)}" dur="2.2s" repeatCount="indefinite"/>`+
+        `<animate attributeName="opacity" values=".8;0" dur="2.2s" repeatCount="indefinite"/></circle>`;
+    }
+    const dests=tracked.filter(m=>m.sector===i);
+    if(dests.length){
+      dests.forEach((d,k)=>{ const hw=R+10+k*4;
+        nodes+=`<rect x="${(p.x-hw).toFixed(1)}" y="${(p.y-hw).toFixed(1)}" width="${(hw*2).toFixed(1)}" height="${(hw*2).toFixed(1)}" fill="none"
+          stroke="${d.col}" stroke-width="1.6" transform="rotate(45 ${x} ${y})"/>`; });
+      const mcol=dests[0].col, bx=(p.x+R+9).toFixed(1), by=(p.y-R-9).toFixed(1);
+      nodes+=`<circle cx="${bx}" cy="${by}" r="8.5" fill="#061016" stroke="${mcol}" stroke-width="1.5"/>`+
+        `<text x="${bx}" y="${(p.y-R-5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="${mcol}">${dests.length>1?dests.length:'!'}</text>`;
     }
     if(sec.visited){
-      s+=`<circle cx="${p.x}" cy="${p.y}" r="14" fill="#0a1c22" stroke="${tc}" stroke-width="2.6"/>`;
-      if(sec.station)
-        s+=`<rect x="${p.x-4.5}" y="${p.y-4.5}" width="9" height="9" fill="#79e0b8"/>`;
-      else
-        s+=`<circle cx="${p.x}" cy="${p.y}" r="3" fill="${tc}"/>`;
-      s+=`<text x="${lx}" y="${yName}" text-anchor="${la}" font-size="10"
-        font-family="monospace" fill="${i===ship.sector?'#ffffff':'#9fc4d4'}">${sec.name.toUpperCase()}</text>`;
+      nodes+=`<circle class="gmorb" cx="${x}" cy="${y}" r="${R.toFixed(1)}" fill="url(#gmp${i})"/>`+
+        `<circle cx="${x}" cy="${y}" r="${(R+2.5).toFixed(1)}" fill="none" stroke="${tc}" stroke-width="2.4"/>`;
+      if(T===MAP_TIERS[MAP_TIERS.length-1]||tierOf(i)>=5)
+        nodes+=`<circle cx="${x}" cy="${y}" r="${(R+5.5).toFixed(1)}" fill="none" stroke="${tc}" stroke-width="1" opacity=".6" stroke-dasharray="2 3"/>`;
+      if(sec.station){ const q=R*.72;
+        nodes+=`<rect x="${(p.x+q-4.5).toFixed(1)}" y="${(p.y+q-4.5).toFixed(1)}" width="9" height="9" rx="1.5" fill="#79e0b8" stroke="#04110d" stroke-width="1.4"/>`; }
     } else {
-      s+=`<circle cx="${p.x}" cy="${p.y}" r="11" fill="#06141a" stroke="${tc}"
-        stroke-width="1.8" stroke-dasharray="3 3" opacity=".85"/>
-        <text x="${p.x}" y="${p.y+3.5}" text-anchor="middle" font-size="10"
-        font-family="monospace" fill="${tc}">?</text>`;
-      s+=`<text x="${lx}" y="${yName}" text-anchor="${la}" font-size="8"
-        font-family="monospace" fill="#3d6a74">UNCHARTED</text>`;
+      nodes+=`<circle class="gmorb" cx="${x}" cy="${y}" r="${(R*.82).toFixed(1)}" fill="url(#gmp${i})"/>`+
+        `<circle cx="${x}" cy="${y}" r="${(R*.82+2).toFixed(1)}" fill="none" stroke="${tc}" stroke-width="1.8" stroke-dasharray="3 3" opacity=".9"/>`+
+        `<text x="${x}" y="${(p.y+R*.3).toFixed(1)}" text-anchor="middle" font-size="${(R*.9).toFixed(1)}" fill="${tc}">?</text>`;
     }
-    s+=`<text x="${lx}" y="${yLv}" text-anchor="${la}" font-size="8.5"
-      font-family="monospace" fill="${tc}">${T.name} · ${mapLvTxt(T)}</text>`;
-    if(i===ship.sector)
-      s+=`<text x="${p.x}" y="${yYou}" text-anchor="middle" font-size="9"
-        font-family="monospace" fill="#ffffff">▼ YOU</text>`;
-    s+=`</g>`;
-  });
-  s+="</svg>";
-  $("gmapsvg").innerHTML=s;
+    nodes+=`</g>`;
+  }
+  /* labels: name and tier line on a dark pill, at a fixed size whatever the zoom,
+     placed under the node, else above, right, left or a corner, whichever is clear */
+  const occ=[], pills=[];
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){ if(!gmShown(i)) continue; const p=P(i); occ.push([p.x-R-4,p.y-R-4,p.x+R+4,p.y+R+4]); }
+  const order=[];
+  for(let i=0;i<SECTOR_LAYOUT.length;i++) if(gmShown(i)) order.push(i);
+  order.sort((a,b)=>((b===ship.sector)-(a===ship.sector))||(sectors[b].visited-sectors[a].visited)||(a-b));
+  const L=[];
+  for(const i of order){
+    const sec=sectors[i], p=P(i); if(p.x<0||p.x>W||p.y<0||p.y>H) continue;   /* off the edge: no label */
+    const T=mapTier(i), here=i===ship.sector;
+    const name=sec.visited?sec.name.toUpperCase():"UNCHARTED";
+    const lines=[];
+    if(here) lines.push({t:"YOU ARE HERE",fs:fsY,ls:1.5,cls:"gmly"});
+    lines.push({t:name,fs:sec.visited?fsN:fsN-2,ls:big?1:.4,cls:sec.visited?(here?"gmln gmlhere":"gmln"):"gmln gmlunk"});
+    /* zoomed in: "HARD · COMBAT LV 12–15"; otherwise the short form "T3 · COMBAT 12–15" */
+    if(detail||here) lines.push({t:big?T.name+" · "+mapLvTxt(T):gmShortLv(i),fs:fsL,ls:big?.6:.3,cls:"gmll",col:T.col});
+    L.push(gmPill({i,p,lines,here,sec,T,b:null},R));
+  }
+  function gmPill(q,R){
+    const {p,lines}=q;
+    const w=Math.max(...lines.map(l=>gmMono(l.t,l.fs,l.ls)))+12;
+    const h=lines.reduce((a,l)=>a+l.fs+3,0)+6;
+    const g=R+7;
+    const cand=[
+      [p.x-w/2, p.y+g], [p.x-w/2, p.y-g-h], [p.x+g+2, p.y-h/2], [p.x-g-2-w, p.y-h/2],
+      [p.x+g*.6, p.y+g*.6], [p.x-g*.6-w, p.y+g*.6], [p.x+g*.6, p.y-g*.6-h], [p.x-g*.6-w, p.y-g*.6-h],
+      [p.x-w*.2, p.y+g], [p.x-w*.8, p.y+g], [p.x-w*.2, p.y-g-h], [p.x-w*.8, p.y-g-h],
+      [p.x+g+2, p.y-h*.1], [p.x+g+2, p.y-h*.9], [p.x-g-2-w, p.y-h*.1], [p.x-g-2-w, p.y-h*.9]];
+    q.w=w; q.h=h; q.cand=cand.map(([bx,by])=>[bx,by,bx+w,by+h]);
+    return q;
+  }
+  /* greedy placement, then a few passes that move any label still crowding another */
+  const nodeBoxes=occ.slice();
+  const score=(b,skip)=>{ let sc=0;
+    for(const o of nodeBoxes) if(b[0]<o[2]&&o[0]<b[2]&&b[1]<o[3]&&o[1]<b[3]) sc++;
+    for(const q of L) if(q!==skip&&q.b&&b[0]<q.b[2]&&q.b[0]<b[2]&&b[1]<q.b[3]&&q.b[1]<b[3]) sc++;
+    if(b[0]<4||b[2]>W-4||b[1]<4||b[3]>H-4) sc+=3;
+    return sc; };
+  const placeOne=q=>{ let best=q.cand[0], bs=1e9;
+    for(const b of q.cand){ const sc=score(b,q); if(sc<bs){ bs=sc; best=b; } if(sc===0) break; }
+    q.b=best; q.sc=bs; };
+  const settle=seq=>{
+    for(const q of L) q.b=null;
+    for(const q of seq) placeOne(q);
+    for(let pass=0;pass<8;pass++){ let moved=0;
+      for(const q of seq){ if(score(q.b,q)===0) continue; const old=q.b; placeOne(q); if(q.b!==old) moved++; }
+      if(!moved) break; }
+    return L.reduce((a,q)=>a+score(q.b,q),0);
+  };
+  /* try a few placing orders (always the same ones, so the map never jumps) and keep the cleanest */
+  const tryOrders=()=>{
+    let bestTot=settle(L), keep=L.map(q=>q.b);
+    const rnd=gmRng(4242);
+    for(let n=0;n<14&&bestTot>0;n++){
+      const seq=L.slice(); for(let a=seq.length-1;a>0;a--){ const b=Math.floor(rnd()*(a+1)); [seq[a],seq[b]]=[seq[b],seq[a]]; }
+      const here=seq.findIndex(q=>q.here); if(here>0) seq.unshift(seq.splice(here,1)[0]);
+      const tot=settle(seq); if(tot<bestTot){ bestTot=tot; keep=L.map(q=>q.b); }
+    }
+    L.forEach((q,k)=>q.b=keep[k]);
+    return bestTot;
+  };
+  if(tryOrders()>0){
+    /* still crowded: drop the level line on the crowded ones (it stays on the sector card), then again */
+    for(const q of L) if(score(q.b,q)>0&&!q.here&&q.lines.length>1){ q.lines=q.lines.slice(0,1); gmPill(q,R); q.compact=true; }
+    tryOrders();
+  }
+  /* an uncharted sector gives way rather than crowd a neighbour; its card still opens on hover or tap */
+  for(const q of L) if(!q.sec.visited&&!q.here&&score(q.b,q)>=1) q.b=null;
+  let labels="";
+  for(const q of L){
+    if(!q.b) continue;
+    const {i,lines,w,h,here,T}=q, best=q.b;
+    pills.push({sec:i,b:best,score:score(best,q)});
+    const tc=T.col;
+    labels+=`<g class="gmlabel${here?' gmlhere':''}" data-sec="${i}">`+
+      `<rect x="${best[0].toFixed(1)}" y="${best[1].toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"
+        fill="#030b12" fill-opacity=".82" stroke="${here?'#ffffff':tc}" stroke-opacity="${here?.85:.45}" stroke-width="1"/>`;
+    let ty=best[1]+3;
+    for(const l of lines){ ty+=l.fs+3;
+      labels+=`<text class="${l.cls}" x="${(best[0]+w/2).toFixed(1)}" y="${(ty-3).toFixed(1)}" text-anchor="middle" font-size="${l.fs}"
+        letter-spacing="${l.ls}"${l.col?` fill="${l.col}"`:''}>${l.t}</text>`; }
+    labels+=`</g>`;
+  }
+  const svg=`<svg class="gmsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;height:100%;display:block"><defs>${defs}</defs>`+
+    s+nodes+labels+`</svg>`;
+  return {svg,pills,S,R,detail};
+}
+const GM_CTL=`<div class="gmctl"><button data-gmz="in" title="Zoom in">+</button><button data-gmz="out" title="Zoom out">−</button>`+
+  `<button data-gmz="fit" title="Show the whole galaxy">⤢</button><button data-gmz="me" title="Centre on your ship">◎</button></div>`;
+function renderGmap(){
+  const box=$("gmapsvg");
+  const secretKnown=sectors[SECRET_SECTOR].visited;
+  const visitedCount=sectors.filter(s=>s.visited).length;
+  const myLv=lvlOf(ship.xp.combat);
+  const myT=MAP_TIERS.find(T=>myLv>=T.lv[0]&&myLv<=T.lv[1])||MAP_TIERS[MAP_TIERS.length-1];
+  $("gmapsub").innerHTML=
+    `<span class="gmchip">CHARTED <b>${visitedCount} / ${secretKnown?SECTOR_COUNT:SECTOR_COUNT-1}</b></span>`+
+    `<span class="gmchip">YOU ARE IN <b>${sectors[ship.sector].name.toUpperCase()}</b></span>`+
+    `<span class="gmchip" style="--tc:${myT.col}">YOUR COMBAT LEVEL <b>${myLv}</b></span>`;
+  const W=(box&&box.clientWidth>0)?box.clientWidth:1200, H=(box&&box.clientHeight>0)?box.clientHeight:600;
+  const out=gmBuild(W,H);
+  GM.last=out;
+  box.innerHTML=out.svg+GM_CTL;
   renderGmapLegend(myLv);
+  try{ gmDrawBg(performance.now()); }catch(e){}
 }
 /* tier legend under the map: one chip per tier, the player's own band outlined */
 function renderGmapLegend(myLv){
@@ -10127,8 +10542,98 @@ function renderGmapLegend(myLv){
   el.innerHTML=MAP_TIERS.map((T,ti)=>{
     const mine=myLv>=T.lv[0]&&myLv<=T.lv[1];
     return `<span class="gmtier${mine?' mine':''}" style="--tc:${T.col}">`+
-      `<i></i>TIER ${ti} · ${T.name} · ${mapLvTxt(T)}</span>`;
+      `<i></i><em>T${ti}</em> ${T.name} <small>${mapLvTxt(T)}</small>${mine?' <b>YOU</b>':''}</span>`;
   }).join("");
+}
+/* ---------- galaxy map backdrop: drawn on a canvas behind the whole window ----------
+   Nebula clouds sit under each region in its own colours and move with the map;
+   three star layers drift slower than the map (parallax); bright stars twinkle. */
+function gmBgInit(){
+  const rnd=gmRng(90210);
+  /* stars, in a 1024 x 1024 tile repeated across the sky */
+  GM.stars=[[],[],[]];
+  const counts=[520,170,40];
+  for(let L=0;L<3;L++) for(let n=0;n<counts[L];n++){
+    const warm=rnd(); GM.stars[L].push({x:rnd()*1024,y:rnd()*1024,r:[.55,.95,1.5][L]*(.7+rnd()*.6),
+      a:[.35,.6,.9][L]*(.55+rnd()*.45),c:warm<.15?"255,214,170":warm<.3?"170,205,255":"235,245,255",tw:rnd()*6.283,sp:.6+rnd()*1.6});
+  }
+  /* nebulae in map space */
+  const b=gmBounds(), M=3.2;
+  const x0=b.x0-M, y0=b.y0-M, wU=(b.x1-b.x0)+2*M, hU=(b.y1-b.y0)+2*M;
+  const cv=document.createElement("canvas"); cv.width=Math.round(wU*GM_PX); cv.height=Math.round(hU*GM_PX);
+  const c=cv.getContext("2d"); c.globalCompositeOperation="lighter";
+  const blob=(ux,uy,ru,h,s,l,a)=>{ const X=(ux-x0)*GM_PX, Y=(uy-y0)*GM_PX, r=ru*GM_PX;
+    const g=c.createRadialGradient(X,Y,0,X,Y,r); g.addColorStop(0,gmHsl(h,s,l,a)); g.addColorStop(.5,gmHsl(h,s,l*.8,a*.45)); g.addColorStop(1,gmHsl(h,s,l,0));
+    c.fillStyle=g; c.fillRect(X-r,Y-r,2*r,2*r); };
+  const gauss=()=>(rnd()+rnd()+rnd()-1.5)*1.1;
+  /* a faint dust river across the whole chart */
+  for(let n=0;n<70;n++){ const t=rnd(); blob(b.x0-1+t*(wU-4.4)+gauss()*.4, b.y0+hU*.18+t*hU*.25+gauss()*.7, 1+rnd()*1.6, 205+rnd()*40,.35,.42,.03); }
+  /* every sector tints the space around it */
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){
+    if(i===SECRET_SECTOR) continue;
+    const t=gmTheme(i), [ux,uy]=SECTOR_LAYOUT[i];
+    for(let n=0;n<7;n++) blob(ux+gauss()*.55, uy+gauss()*.45, .55+rnd()*.9, t.h+(rnd()-.5)*24, Math.min(.85,t.s+.15), .5, .05);
+  }
+  /* each race's home space gets a bigger cloud in the race's colour */
+  if(typeof RACES!=="undefined") for(const r of RACES){
+    const ids=r.influence||[]; if(!ids.length) continue;
+    let cx=0,cy=0; ids.forEach(j=>{ cx+=SECTOR_LAYOUT[j][0]/ids.length; cy+=SECTOR_LAYOUT[j][1]/ids.length; });
+    for(let n=0;n<26;n++) blob(cx+gauss()*1.0, cy+gauss()*.55, .6+rnd()*1.2, r.hue+(rnd()-.5)*30, .7, .5, .03);
+  }
+  /* the dark far side: a violet shadow around the deadliest space */
+  for(const j of [19,8,16]) for(let n=0;n<8;n++){ const [ux,uy]=SECTOR_LAYOUT[j]; blob(ux+gauss()*.6, uy+gauss()*.5, .7+rnd(), 275+rnd()*30,.6,.35,.04); }
+  GM.neb={cv,x0,y0};
+  /* a distant spiral galaxy, far behind everything */
+  const gc=document.createElement("canvas"); gc.width=gc.height=360; const g2=gc.getContext("2d");
+  g2.globalCompositeOperation="lighter";
+  const core=g2.createRadialGradient(180,180,0,180,180,60); core.addColorStop(0,"rgba(255,236,205,.55)"); core.addColorStop(1,"rgba(255,220,180,0)");
+  g2.fillStyle=core; g2.fillRect(0,0,360,360);
+  for(let n=0;n<1400;n++){ const arm=n%2, t=rnd()*4.2, a=t*1.25+arm*Math.PI+(rnd()-.5)*.5, d=12+t*36+(rnd()-.5)*14;
+    const X=180+Math.cos(a)*d, Y=180+Math.sin(a)*d*.42; const al=(1-t/4.6)*.32*rnd();
+    g2.fillStyle=t<1.2?`rgba(255,226,190,${al})`:`rgba(165,195,255,${al})`; g2.fillRect(X,Y,1.2,1.2); }
+  GM.gal=gc;
+}
+function gmDrawBg(now){
+  const cv=$("gmapbg"); if(!cv||!cv.getContext) return;
+  const win=cv.parentNode, box=$("gmapsvg"); if(!win||!box) return;
+  const cw=win.clientWidth, ch=win.clientHeight; if(!(cw>0&&ch>0)) return;
+  if(!GM.stars) gmBgInit();
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){ cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); }
+  const c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0);
+  /* deep space */
+  const bg=c.createRadialGradient(cw*.55,ch*.45,0,cw*.55,ch*.45,Math.max(cw,ch)*.75);
+  bg.addColorStop(0,"#0a1830"); bg.addColorStop(.55,"#050b19"); bg.addColorStop(1,"#010309");
+  c.fillStyle=bg; c.fillRect(0,0,cw,ch);
+  /* where the map box sits inside the window */
+  const wr=win.getBoundingClientRect(), br=box.getBoundingClientRect();
+  const ox=br.left-wr.left+GM.W/2-GM.cx*GM.S, oy=br.top-wr.top+GM.H/2-GM.cy*GM.S;   /* screen = o + map * S */
+  /* far galaxy */
+  if(GM.gal){ const gx=cw*.8+ox*.02, gy=ch*.22+oy*.02; c.globalAlpha=.55;
+    c.save(); c.translate(gx,gy); c.rotate(-.35); c.drawImage(GM.gal,-180,-180); c.restore(); c.globalAlpha=1; }
+  /* stars, three depths */
+  const tw=!GM.still;
+  const par=[.05,.12,.22];
+  for(let L=0;L<3;L++){
+    const px=((ox*par[L])%1024+1024)%1024, py=((oy*par[L])%1024+1024)%1024;
+    for(const st of GM.stars[L]){
+      let a=st.a; if(tw&&L>0) a*=.72+.28*Math.sin(now*.001*st.sp+st.tw);
+      c.fillStyle=`rgba(${st.c},${a.toFixed(3)})`;
+      for(let x=st.x+px-1024;x<cw;x+=1024) for(let y=st.y+py-1024;y<ch;y+=1024){
+        if(x<-2||y<-2) continue;
+        if(L===2){ c.beginPath(); c.arc(x,y,st.r,0,6.283); c.fill();
+          if(st.r>1.6){ c.fillStyle=`rgba(${st.c},${(a*.35).toFixed(3)})`; c.fillRect(x-st.r*3,y-.4,st.r*6,.8); c.fillRect(x-.4,y-st.r*3,.8,st.r*6); c.fillStyle=`rgba(${st.c},${a.toFixed(3)})`; } }
+        else c.fillRect(x,y,st.r,st.r);
+      }
+    }
+  }
+  /* nebulae move with the map */
+  if(GM.neb){ const n=GM.neb, k=GM.S/GM_PX;
+    c.globalAlpha=.95; c.drawImage(n.cv, ox+n.x0*GM.S, oy+n.y0*GM.S, n.cv.width*k, n.cv.height*k); c.globalAlpha=1; }
+  /* soft vignette so the edges fall away into the dark */
+  const vg=c.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,2,6,.55)");
+  c.fillStyle=vg; c.fillRect(0,0,cw,ch);
 }
 /* hover (or tap) a sector for its details */
 function gmapTipHtml(i){
@@ -10139,9 +10644,13 @@ function gmapTipHtml(i){
   const fitCol = myLv<T.lv[0] ? (T.lv[0]-myLv>=4?"var(--hud-red)":"var(--hud-amber)")
                : myLv>T.lv[1] ? "var(--hud-cyan-dim)" : "var(--hud-green)";
   let h=`<div class="gtname">${sec.visited?sec.name.toUpperCase():"UNCHARTED SECTOR"}</div>`;
+  if(sec.visited&&typeof THEMES!=="undefined"&&THEMES[i]&&THEMES[i].tag) h+=`<div class="gttag">${THEMES[i].tag}</div>`;
   h+=`<div class="gtrow" style="color:${T.col}">TIER ${ti} · ${T.name}</div>`;
   h+=`<div class="gtrow">RECOMMENDED COMBAT LEVEL <b>${T.lv[0]}–${T.lv[1]}</b></div>`;
   h+=`<div class="gtrow" style="color:${fitCol}">${fit} (YOU: ${myLv})</div>`;
+  if(i===ship.sector) h+=`<div class="gtrow" style="color:#ffffff">YOU ARE HERE</div>`;
+  else if(typeof mtDist==="function"){ const d=mtDist(ship.sector,i);
+    if(d>0) h+=`<div class="gtrow">${d} JUMP${d===1?"":"S"} FROM YOU</div>`; }
   h+=`<div class="gtrow dim">GEAR FOUND HERE: TIER ${clamp(ti,1,6)}</div>`;
   if(sec.visited){
     if(sec.station) h+=`<div class="gtrow dim">STATION: ${sec.station.name.toUpperCase()}</div>`;
@@ -10177,6 +10686,85 @@ function gmapTipHtml(i){
   toggleGmap=function(){ hide(); return oldToggle.apply(this,arguments); };
 })();
 
+/* galaxy map v2: zoom, pan, the backdrop's animation and the key button */
+function gmRequest(){
+  if(GM.pending) return;
+  GM.pending=requestAnimationFrame(()=>{ GM.pending=0; if(gmapOpen) renderGmap(); });
+}
+function gmZoomAt(f,px,py){
+  if(GM.k==null) return;
+  const S0=GM.S, wx=GM.cx+(px-GM.W/2)/S0, wy=GM.cy+(py-GM.H/2)/S0;
+  GM.k=clamp(GM.k*f,GM.kmin,GM.kmax);
+  const S1=GM.fk*GM.k; GM.cx=wx-(px-GM.W/2)/S1; GM.cy=wy-(py-GM.H/2)/S1;
+  gmRequest();
+}
+function gmLoop(now){
+  if(!gmapOpen||GM.still){ GM.raf=0; return; }
+  GM.raf=requestAnimationFrame(gmLoop);
+  if(document.hidden||now-(GM.lastBg||0)<33) return;   /* about 30 frames a second is plenty for twinkling */
+  GM.lastBg=now; try{ gmDrawBg(now); }catch(e){}
+}
+(function(){
+  const box=$("gmapsvg"); if(!box||!box.addEventListener) return;
+  try{ GM.still=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  const pts=new Map(); let drag=null, pinch=null;
+  const rel=ev=>{ const r=box.getBoundingClientRect(); return {x:ev.clientX-r.left, y:ev.clientY-r.top}; };
+  box.addEventListener("pointerdown",ev=>{
+    if(ev.target.closest&&ev.target.closest(".gmctl")) return;
+    if(ev.pointerType==="mouse"&&ev.button!==0) return;
+    pts.set(ev.pointerId,rel(ev));
+    if(pts.size===1){ const p=rel(ev); drag={x:p.x,y:p.y,cx:GM.cx,cy:GM.cy}; GM.moved=false; }
+    else if(pts.size===2){ const [a,b]=[...pts.values()];
+      pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,k:GM.k}; drag=null; GM.moved=true; }
+  });
+  box.addEventListener("pointermove",ev=>{
+    if(!pts.has(ev.pointerId)) return;
+    const p=rel(ev); pts.set(ev.pointerId,p);
+    if(pinch&&pts.size>=2){ const [a,b]=[...pts.values()];
+      const d=Math.hypot(a.x-b.x,a.y-b.y)||1, f=(pinch.k*d/pinch.d)/GM.k;
+      gmZoomAt(f,(a.x+b.x)/2,(a.y+b.y)/2); return; }
+    if(drag){
+      if(!GM.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<5) return;
+      if(!GM.moved){ GM.moved=true; try{ box.setPointerCapture(ev.pointerId); }catch(e){} box.classList.add("gmdrag"); }
+      GM.cx=drag.cx-(p.x-drag.x)/GM.S; GM.cy=drag.cy-(p.y-drag.y)/GM.S; gmRequest();
+    }
+  });
+  const up=ev=>{ pts.delete(ev.pointerId); if(pts.size<2) pinch=null;
+    if(!pts.size){ drag=null; box.classList.remove("gmdrag"); } };
+  box.addEventListener("pointerup",up); box.addEventListener("pointercancel",up);
+  /* a drag or pinch is not a tap: keep the sector card closed */
+  box.addEventListener("click",ev=>{
+    const z=ev.target.closest&&ev.target.closest("[data-gmz]");
+    if(z){ ev.stopPropagation(); const a=z.getAttribute("data-gmz");
+      if(a==="in") gmZoomAt(1.5,GM.W/2,GM.H/2);
+      else if(a==="out") gmZoomAt(1/1.5,GM.W/2,GM.H/2);
+      else if(a==="fit"){ const b=gmBounds(); GM.k=1; GM.cx=(b.x0+b.x1)/2; GM.cy=(b.y0+b.y1)/2; gmRequest(); }
+      else if(a==="me"){ const p=SECTOR_LAYOUT[ship.sector]; GM.cx=p[0]; GM.cy=p[1]; GM.k=Math.max(GM.k,Math.min(GM.kmax,90/GM.fk)); gmRequest(); }
+      if(typeof SND!=="undefined"&&SND.click) SND.click();
+      return; }
+    if(GM.moved){ ev.stopPropagation(); ev.preventDefault(); GM.moved=false; }
+  },true);
+  box.addEventListener("wheel",ev=>{ ev.preventDefault(); const p=rel(ev);
+    gmZoomAt(Math.exp(-clamp(ev.deltaY,-120,120)*.0022),p.x,p.y); },{passive:false});
+  box.addEventListener("dblclick",ev=>{ if(ev.target.closest&&ev.target.closest(".gmctl")) return; const p=rel(ev); gmZoomAt(1.6,p.x,p.y); });
+  document.addEventListener("keydown",ev=>{
+    if(!gmapOpen) return;
+    if(ev.key==="+"||ev.key==="=") gmZoomAt(1.4,GM.W/2,GM.H/2);
+    else if(ev.key==="-"||ev.key==="_") gmZoomAt(1/1.4,GM.W/2,GM.H/2);
+  });
+  window.addEventListener("resize",()=>{ if(gmapOpen) gmRequest(); });
+  const kb=$("gmkeybtn");
+  if(kb&&kb.addEventListener) kb.addEventListener("click",()=>{ GM.keyOpen=!GM.keyOpen;
+    const w=$("gmap").querySelector(".gmapwin"); if(w) w.classList.toggle("keyopen",GM.keyOpen); });
+  /* every opening starts from the default view and runs the backdrop while the map is up */
+  const prev=toggleGmap;
+  toggleGmap=function(){
+    if(!gmapOpen) GM.k=null;
+    const r=prev.apply(this,arguments);
+    if(gmapOpen&&!GM.raf&&!GM.still) GM.raf=requestAnimationFrame(gmLoop);
+    return r;
+  };
+})();
 $("closegmap").onclick=toggleGmap;
 $("closesmap").onclick=toggleSmap;
 $("npcclose").onclick=closeNpcChat;
@@ -10261,7 +10849,7 @@ function tryInteract(){
         rewardCr:400+hops*250+sec.danger*120,
         desc:"RESCUE "+gv.survivor.toUpperCase()};
       openNpcChat(gv.giver.name, "DISTRESS CALL · "+sec.name.toUpperCase(),
-        gv.survivor+" went down out there. Find the crash site — my scanner marks it — and bring them somewhere safe.",
+        ndRescueStory(gv),
         {color:"#ff9a4d",
          offer:{kind:"RESCUE", objective:"Find "+gv.survivor+" at the crash site, then dock at any station",
            location:"Crash site in "+sec.name+(sec.station?"":" · nearest station: "+SECTOR_NAMES[tgt]),
@@ -10356,14 +10944,15 @@ function jumpGate(g){
 let hailNpc=null, hailQuest=null, hailFromStation=false;
 function hailEnvoy(envoy){
   hailNpc=envoy; hailFromStation=false; hailQuest=null;
-  const nm="✦ "+envoy.name, role="INDEPENDENT ENVOY · "+sectors[ship.sector].name.toUpperCase();
+  const pe=ndPersona(envoy.name);
+  const nm="✦ "+envoy.name, role=pe.title+" · "+sectors[ship.sector].name.toUpperCase();
   if(ship.quests.length>=QUEST_MAX){
-    openNpcChat(nm, role, "Your mission log looks full, captain. Wrap something up and find me again — there's always work out here.",
+    openNpcChat(nm, role, pe.hello+"\n\nYour mission log looks full, captain. Wrap something up and find me again — there's always work out here.",
       {color:"#ffd166"});
     return;
   }
   const q=makeQuest(ship.sector);
-  openNpcChat(nm, role, q.flavor, {color:"#ffd166", offer:ndContractOffer(q),
+  openNpcChat(nm, role, pe.hello+"\n\n"+q.flavor, {color:"#ffd166", offer:ndContractOffer(q),
     onAccept:()=>{
       if(ship.quests.length>=QUEST_MAX){ toast("MISSION LOG FULL","var(--hud-red)"); return; }
       ship.quests.push(q);
