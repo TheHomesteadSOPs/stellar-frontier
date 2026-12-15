@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.14.2 pre-alpha · build 080</title>
+<title>Stellar Frontier v5.14.3 pre-alpha · build 081</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -852,7 +852,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.14.2-pre-alpha · b080</span></div>
+    <span style="color:#3d525a">BUILD v5.14.3-pre-alpha · b081</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -4499,6 +4499,8 @@ function spawnHordeWave(sec,poi,def){
 }
 function endPoiEvent(success,msg){
   const ev=poiEvent; if(!ev) return;
+  ev.closing=true;
+  if(!success && ev.def.t==="commune") ev.poi.evAt=0;
   const sec=sectors[ev.sec], poi=ev.poi;
   if(ev.def.t==="lode") for(const a of ev.items){
     const ix=sec.asteroids.indexOf(a);
@@ -4535,6 +4537,61 @@ function endPoiEvent(success,msg){
     saveGame(false);
   } else if(msg) toast(msg,"var(--hud-red)");
   poiEvent=null;
+}
+/* ---------- landmark reach (communing fix, v5.14.1) ----------
+   The new art made many landmarks much larger than the distances the game used
+   (poi.r was sized for the old art). Reach and the commune aura now follow the art. */
+function measureArtHalf(pg){
+  let r=0; const v=new THREE.Vector3(), im=new THREE.Matrix4(), mw=new THREE.Matrix4();
+  pg.updateMatrixWorld(true);
+  const cx=pg.position.x, cz=pg.position.z;
+  pg.traverse(m=>{
+    if(!m.isMesh||!m.geometry||!m.geometry.attributes||!m.geometry.attributes.position) return;
+    const g=m.geometry, p=g.attributes.position, n=m.isInstancedMesh?m.count:1;
+    /* exact vertices for ordinary parts; box corners for big instanced sets */
+    const exact=p.count*n<=60000;
+    if(!exact && !g.boundingBox) g.computeBoundingBox();
+    const bb=g.boundingBox, cnt=exact?p.count:8;
+    for(let j=0;j<n;j++){
+      if(m.isInstancedMesh){ m.getMatrixAt(j,im); mw.multiplyMatrices(m.matrixWorld,im); } else mw.copy(m.matrixWorld);
+      for(let i=0;i<cnt;i++){
+        if(exact) v.fromBufferAttribute(p,i);
+        else v.set(i&1?bb.max.x:bb.min.x, i&2?bb.max.y:bb.min.y, i&4?bb.max.z:bb.min.z);
+        v.applyMatrix4(mw);
+        const d=Math.hypot(v.x-cx,v.z-cz); if(d>r) r=d;
+      }
+    }
+  });
+  return r;
+}
+function poiArtHalf(poi){
+  let w=0; try{ const t=SFR.sizeOf(poi.name); if(t&&t.w) w=t.w/2; }catch(e){}
+  return Math.max(poi.artHalf||0, w);
+}
+/* where a commune counts as "at the site" */
+function communeAuraR(poi){ return Math.max(poi.r*.7, Math.min(poiArtHalf(poi)+150, 2600)); }
+/* how close you must be to discover a landmark, see its prompt or press [E] there */
+function poiReach(poi){
+  const ev=POI_EVENTS[poi.name];
+  return Math.max(poi.r, Math.min(poiArtHalf(poi)+150, 2600)+250, ev&&ev.t==="commune"?communeAuraR(poi)+250:0);
+}
+function communeThrusting(){
+  return !!(keys.KeyW||keys.KeyS||ship.warping||touch.mag>0.18);
+}
+/* prompt for a landmark whose event can't start right now (instead of no prompt at all) */
+function poiWaitPrompt(poi){
+  const def=POI_EVENTS[poi.name]; if(!def||!poi.found) return "";
+  if(poiEvent && poiEvent.poi===poi){
+    if(def.t!=="commune") return "";
+    const d=dist(ship.x,ship.y,poi.x,poi.y), spd=Math.hypot(ship.vx,ship.vy);
+    if(d>=communeAuraR(poi)) return def.label+" — DRIFT CLOSER TO THE HEART OF "+poi.name.toUpperCase();
+    if(spd>=20) return def.label+" — EASE OFF THE THRUSTERS AND BE STILL";
+    return def.label+" — HOLDING STILL · "+Math.floor((poiEvent.prog||0)*100)+"%";
+  }
+  if(poiEvent) return def.label+" — FINISH "+poiEvent.def.label+" FIRST";
+  const left=poi.evAt+POI_EVENT_CD-Date.now();
+  if(left>0) return def.label+" — THE SITE IS QUIET · READY IN "+Math.max(1,Math.ceil(left/60000))+" MIN";
+  return "";
 }
 function updatePoiEvent(dt,sec,playerSafe){
   const ev=poiEvent; if(!ev) return;
@@ -4592,16 +4649,21 @@ function updatePoiEvent(dt,sec,playerSafe){
     }
     /* no time limit: the Sovereign fights until destroyed or you leave */
   } else if(def.t==="commune"){
-    const spd=Math.hypot(ship.vx,ship.vy);
+    /* communing fix (v5.14.1): the site steadies a ship that isn't thrusting, so
+       coasting, gravity wells and bumps don't count as moving. Moving only pauses the
+       vigil; flying off at speed or leaving the site breaks it. */
     if(ev.grace===undefined) ev.grace=2.2;
     ev.grace-=dt;
-    const inside=dist(ship.x,ship.y,poi.x,poi.y)<poi.r*.7;
-    if(ev.grace<=0 && spd>26){
+    if(!communeThrusting()){ const k=Math.pow(.02,dt); ship.vx*=k; ship.vy*=k; }
+    const spd=Math.hypot(ship.vx,ship.vy);
+    const d=dist(ship.x,ship.y,poi.x,poi.y);
+    const inside=d<communeAuraR(poi);
+    if(ev.grace<=0 && (spd>120 || d>poiReach(poi)+800)){
       poi.evAt=0;
       endPoiEvent(false,def.label+" BROKEN — BE STILL. PRESS [E] TO BEGIN AGAIN");
       return;
     }
-    if(inside && spd<12) ev.prog=(ev.prog||0)+dt/ev.need;
+    if(inside && spd<20) ev.prog=(ev.prog||0)+dt/ev.need;
     if(inside && Math.random()<dt*3)
       spawnParticles(sec,ship.x+rand(-40,40),ship.y+rand(-40,40),0,"#cfe8ff",2);
     if(ev.prog>=1) endPoiEvent(true,def.label+" COMPLETE — THE SITE ANSWERS");
@@ -9106,6 +9168,7 @@ function buildSectorGroup(sec){
     marker.scale.set(120,120,1); marker.position.y=(pg.userData.sfrLabelY!=null?pg.userData.sfrLabelY-60:poi.size*.78+30);
     pg.add(marker); pg.userData.marker=marker;
     pg.position.copy(w2s(poi.x,poi.y,poi.h));
+    try{ poi.artHalf=measureArtHalf(pg); }catch(e){ console.warn("landmark reach skipped",e); }
     poi.mesh=pg; grp.add(pg);
   }
   /* gravity wells */
@@ -9975,7 +10038,7 @@ function tryInteract(){
     }
   }
   for(const poi of (sec.pois||[])){
-    if(dist(ship.x,ship.y,poi.x,poi.y)>=poi.r) continue;
+    if(dist(ship.x,ship.y,poi.x,poi.y)>=poiReach(poi)) continue;
     if(poi.name==="Shadow Gate" && shadowGateOpen){ enterSecretSector(); return; }
     if(poi.found && !poiEvent && POI_EVENTS[poi.name] &&
        Date.now()>poi.evAt+POI_EVENT_CD){
@@ -11171,7 +11234,7 @@ async function saveGame(showToast){
     visited:sectors.map(sc=>sc.visited?1:0),
     bought:[...bought],
     wrecks:sectors.map(sc=>sc.wrecks?sc.wrecks.map(w=>({a:w.alive?1:0,t:w.respawnAt})):[]),
-    pois:sectors.map(sc=>(sc.pois||[]).map(pp=>({f:pp.found?1:0,e:pp.evAt||0}))),
+    pois:sectors.map(sc=>(sc.pois||[]).map(pp=>({f:pp.found?1:0,e:(poiEvent&&poiEvent.poi===pp&&!poiEvent.closing)?0:(pp.evAt||0)}))),
     navs:sectors.map(sc=>(sc.navpoints||[]).map(n=>n.found?1:0)),
     surveyed:sectors.map(sc=>sc.surveyed?1:0),
     vaults:sectors.map(sc=>sc.vault&&sc.vault.done?1:0),
@@ -11875,7 +11938,7 @@ function update(dt){
 
   /* POI discovery */
   for(const poi of (sec.pois||[])){
-    if(!poi.found && dist(ship.x,ship.y,poi.x,poi.y)<poi.r){
+    if(!poi.found && dist(ship.x,ship.y,poi.x,poi.y)<poiReach(poi)){
       poi.found=true;
       addXp("explore",60+sec.danger*15);
       SND.hail();
@@ -12542,7 +12605,7 @@ function update(dt){
     if(gv) pr="PRESS [E] — RESPOND TO "+gv.giver.name.toUpperCase()+"'S DISTRESS HAIL";
   }
   if(!pr) for(const poi of (sec.pois||[])){
-    if(dist(ship.x,ship.y,poi.x,poi.y)>=poi.r) continue;
+    if(dist(ship.x,ship.y,poi.x,poi.y)>=poiReach(poi)) continue;
     if(poi.name==="Shadow Gate" && shadowGateOpen){
       pr="PRESS [E] — CROSS THE SHADOW GATE"; break;
     }
@@ -12551,6 +12614,7 @@ function update(dt){
       pr="PRESS [E] — "+POI_EVENTS[poi.name].label+" ("+POI_EVENTS[poi.name].t.toUpperCase()+" EVENT)";
       break;
     }
+    { const wp=poiWaitPrompt(poi); if(wp){ pr=wp; break; } }
   }
   if(sec.station && dist(ship.x,ship.y,sec.station.x,sec.station.y)<dockRange(sec.station))
     pr="PRESS [E] TO DOCK AT "+sec.station.name.toUpperCase();
