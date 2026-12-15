@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.22.0 pre-alpha · build 093</title>
+<title>Stellar Frontier v5.22.1 pre-alpha · build 094</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.22.0-pre-alpha · b093</span></div>
+    <span style="color:#3d525a">BUILD v5.22.1-pre-alpha · b094</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -8231,12 +8231,47 @@ function sagaProspectTick(sec,q){
       "var(--hud-amber)",4);
   } else if(d>2500) sagaOreHinted=false;
 }
+/* saga marker fix: a saga marker never sits inside or close to a station's safe zone.
+   Hostiles are locked out of the shield and weapons hold inside it, so a fight there
+   cannot happen. Markers stay SAGA_STATION_CLEAR from the station; ambush ships appear
+   500-1100 from the marker, so they arrive well clear of the bubble. */
+const SAGA_STATION_CLEAR=STATION_SHIELD_R+2200;
+function sagaClearOfStation(sec,x,y){
+  const st=sec&&sec.station;
+  if(!st) return {x,y,moved:false};
+  const d=dist(x,y,st.x,st.y);
+  if(d>=SAGA_STATION_CLEAR) return {x,y,moved:false};
+  const lo=2000, hi=SEC_SIZE-2000, a0=d>1?Math.atan2(y-st.y,x-st.x):0;
+  /* push straight out from the station; if that leaves the sector, turn 30 degrees at a time */
+  for(let k=0;k<12;k++){
+    const a=a0+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/6;
+    const nx=st.x+Math.cos(a)*SAGA_STATION_CLEAR, ny=st.y+Math.sin(a)*SAGA_STATION_CLEAR;
+    if(nx>=lo&&nx<=hi&&ny>=lo&&ny<=hi) return {x:nx,y:ny,moved:true};
+  }
+  return {x,y,moved:false};
+}
+/* each frame in the step's sector: an old save's marker inside the safe zone moves out */
+function sagaStationTick(sec,q){
+  if(q.type==="escort"&&q.started) return;          /* convoy already under way: leave it */
+  const c=sagaClearOfStation(sec,q.x,q.y);
+  if(!c.moved) return;
+  q.x=c.x; q.y=c.y;
+  if(q.started){
+    /* an ambush already called in at the old spot: clear it, it starts again at the new marker */
+    q.started=false; q.t=0;
+    for(let i=sec.enemies.length-1;i>=0;i--) if(sec.enemies[i].sagaTag) sec.enemies.splice(i,1);
+  }
+  toast("SAGA MARKER MOVED CLEAR OF THE STATION","var(--hud-amber)",4);
+}
 function placeRaceBeacon(step){
   const rng=mulberry((step.n*7919+step.sector*131)>>>0);
   let x=2000+rng()*(SEC_SIZE-4000), y=2000+rng()*(SEC_SIZE-4000);
   if(step.type==="prospect"){
     const sp=sagaOreSpot(sectors[step.sector],step.ore);
     if(sp){ x=sp.x; y=sp.y; }
+  }
+  if(step.type!=="prospect"&&step.type!=="craft"){
+    const c=sagaClearOfStation(sectors[step.sector],x,y); x=c.x; y=c.y;
   }
   ship.raceQuest={step:step.n, type:step.type, sector:step.sector,
     x, y, have:0, need:step.need, ore:step.ore, comp:step.comp, started:false};
@@ -14410,6 +14445,7 @@ function update(dt){
     const q=ship.raceQuest;
     if(q && q.sector===sec.idx && q.type!=="shadowgate"){
       if(q.type==="prospect") sagaProspectTick(sec,q);
+      else if(q.type!=="craft") sagaStationTick(sec,q);
       ensureSagaBeacon();
       sagaBeacon.visible=true;
       sagaBeacon.position.copy(w2s(q.x,q.y,0));

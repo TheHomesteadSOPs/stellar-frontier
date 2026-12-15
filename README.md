@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.22.0 pre-alpha, build 093**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.22.1 pre-alpha, build 094**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.22.1 pre-alpha, build 094:
+
+- v5.22.1 build 094: saga fights no longer start inside a station's safe zone (Kahn 15, Syndicate 12, Concord 25 and Syndicate 22 markers moved out; old saves fixed on load)
 
 v5.22.0 pre-alpha, build 093:
 
