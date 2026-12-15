@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.17.1 pre-alpha, build 087**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.18.0 pre-alpha, build 088**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.18.0 pre-alpha, build 088:
+
+- Sapphire Drift redesigned: new layout with roads and named buoys, Caldera Station rebuilt as a hollow sapphire geode, and seven new crystal landmarks.
 
 v5.17.1 pre-alpha, build 087:
 

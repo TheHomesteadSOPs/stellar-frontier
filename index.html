@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.17.1 pre-alpha · build 087</title>
+<title>Stellar Frontier v5.18.0 pre-alpha · build 088</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.17.1-pre-alpha · b087</span></div>
+    <span style="color:#3d525a">BUILD v5.18.0-pre-alpha · b088</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -2912,6 +2912,167 @@
     gas:[[13600,6400],[21000,11600],[8200,11800],[22000,25200],[12000,30400],[27600,12000],[25200,31600],[3600,26400]],
     fieldMax:2600, accent:"teal"
   };
+  /* ================= Sapphire Drift (sector 5): a slow river of blue crystal drifting past a hollowed geode ================= */
+  function sapphireKit(){
+    if(SFR.cache.sapphire) return SFR.cache.sapphire;
+    const gem=(c,e,o)=>{ const m=new THREE.MeshStandardMaterial({color:c,metalness:.2,roughness:.08,emissive:e,emissiveIntensity:.55,transparent:true,opacity:o,flatShading:true}); return m; };
+    return SFR.cache.sapphire={ gem:gem(0x2a6cff,0x1238a8,.82), pale:gem(0x8ec8ff,0x3a78d8,.7), violet:gem(0x7a5cff,0x3a20b0,.8), prism:gem(0xbfe6ff,0x6aa8ff,.55),
+      rock:Mt(0x2a3048,{m:.15,r:.85}), steel:Mt(0x9aa6bc,{m:.85,r:.3}), ink:Mt(0x161c2c,{m:.6,r:.5}),
+      blue:Mt(0x3a7cff,{m:.5,r:.3,e:0x123a9a,ei:.6}), glowB:Mt(0x9ad0ff,{e:0x4aa0ff,ei:1.5}), white:Mt(0xe8f0ff,{e:0xc0d8ff,ei:1.2}) };
+  }
+  /* one hexagonal crystal: a prism with a pointed tip, standing on its base at (x,y,z) */
+  function sCrystal(g,x,y,z,r,h,mat,rx,rz){
+    const c=new THREE.Group(); c.position.set(x,y,z); c.rotation.set(rx||0,0,rz||0); g.add(c);
+    add(c,new THREE.CylinderGeometry(r,r*1.05,h*.72,6),mat,0,h*.36,0);
+    add(c,new THREE.ConeGeometry(r,h*.28,6),mat,0,h*.86,0);
+    return c;
+  }
+  /* Caldera Station (station): a hollowed sapphire geode cut in half, a steel dock ring inside and crystal spikes round the rim */
+  function buildCalderaStation(sz){
+    const K=kit(), S=sapphireKit(), g=new THREE.Group(), s=sz, R=rng(505);
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(s*.42,20,12,0,TAU2,Math.PI*.42,Math.PI*.58),S.rock); shell.material.side=THREE.DoubleSide; g.add(shell);
+    add(g,new THREE.SphereGeometry(s*.4,24,10,0,TAU2,Math.PI*.44,Math.PI*.5),S.gem,0,s*.01,0).material=S.gem.clone(); g.children[g.children.length-1].material.side=THREE.BackSide;
+    add(g,new THREE.TorusGeometry(s*.4,s*.03,8,48),S.steel,0,s*.1,0,Math.PI/2);
+    for(let i=0;i<16;i++){ const a=i/16*TAU2, rr=s*(.38+R()*.04); sCrystal(g,Math.cos(a)*rr,s*.08,Math.sin(a)*rr,s*.03,s*(.14+R()*.14),i%3?S.gem:S.pale,Math.sin(a)*.5,-Math.cos(a)*.5); }
+    add(g,new THREE.CylinderGeometry(s*.22,s*.22,s*.05,32),S.ink,0,-s*.06,0);
+    add(g,new THREE.TorusGeometry(s*.22,s*.02,8,40),S.blue,0,-s*.03,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.08,s*.42,12),S.steel,0,s*.12,0);
+    add(g,new THREE.SphereGeometry(s*.07,16,10),S.prism,0,s*.36,0);
+    add(g,new THREE.SphereGeometry(s*.03,10,8),S.white,0,s*.36,0); glow(g,0x6aa8ff,s*.4,.35,s*.36);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4, x=Math.cos(a), z=Math.sin(a);
+      add(g,new THREE.BoxGeometry(s*.24,s*.03,s*.05),S.steel,x*s*.14,-s*.02,z*s*.14,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.03,s*.03,s*.03),K.lamp,x*s*.25,s*.0,z*s*.25); }
+    for(let i=0;i<5;i++){ const c=new THREE.Mesh(new THREE.OctahedronGeometry(s*(.03+R()*.03),0),S.pale), a=R()*TAU2; c.position.set(Math.cos(a)*s*.6,s*(R()-.5)*.3,Math.sin(a)*s*.6); c.scale.y=2; c.rotation.set(R()*3,R()*3,R()*3); g.add(c); }
+    return g;
+  }
+  /* an arch of crystal blocks; broken leaves a gap at the top and sends the missing pieces drifting off */
+  function prismArch(s,mat,broken,seed){
+    const g=new THREE.Group(), R=rng(seed), n=13;
+    for(let i=0;i<n;i++){ const a=Math.PI*i/(n-1);
+      if(broken&&i>=5&&i<=7) continue;
+      const b=add(g,new THREE.BoxGeometry(s*.12,s*.09,s*.14),mat,Math.cos(a)*s*.4,Math.sin(a)*s*.4-s*.15,0,0,0,a);
+      b.rotation.x=(R()-.5)*.2; }
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(s*.18,s*.06,s*.2),sapphireKit().rock,d*s*.4,-s*.2,0);
+    return g;
+  }
+  /* Shattered Prism Gate: an ancient crystal arch blown open at the keystone, its blocks drifting away in a fan */
+  function buildShatteredPrism(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz*1.4, R=rng(511);
+    g.add(prismArch(s,S.gem,true,512));
+    for(let i=0;i<7;i++){ const b=add(g,new THREE.BoxGeometry(s*.1,s*.08,s*.12),i%2?S.gem:S.pale,s*(-.2+R()*.4),s*(.32+i*.06),s*(R()-.5)*.4,R()*3,R()*3,R()*3); b.scale.setScalar(1-i*.08); }
+    add(g,new THREE.PlaneGeometry(s*.62,s*.5),new THREE.MeshBasicMaterial({color:0x6aa8ff,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),0,-s*.02,0);
+    glow(g,0x5a8aff,s*.5,.22,0);
+    return g;
+  }
+  /* Fractured Prism Gate: the sister arch, still whole but split down its length and twisted, violet light leaking from the crack */
+  function buildFracturedPrism(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz*1.4;
+    const a=prismArch(s,S.violet,false,513); a.position.z=-s*.03; a.rotation.y=-.08; g.add(a);
+    const b=prismArch(s,S.gem,false,514); b.position.z=s*.05; b.rotation.y=.12; b.scale.set(.96,.96,.5); g.add(b);
+    add(g,new THREE.TorusGeometry(s*.4,s*.008,6,40,Math.PI),S.white,0,-s*.15,s*.01);
+    glow(g,0x9a6aff,s*.5,.25,s*.1);
+    return g;
+  }
+  /* Crystal Nursery: a lattice cradle of steel struts holding dozens of young crystals around a glowing seed */
+  function buildCrystalNursery(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz*1.3, R=rng(517);
+    for(const [rx,ry] of [[Math.PI/2,0],[0,0],[0,Math.PI/2]]) add(g,new THREE.TorusGeometry(s*.34,s*.008,6,48),S.steel,0,0,0,rx,ry,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.BoxGeometry(s*.24,s*.006,s*.006),S.steel,Math.cos(a)*s*.21,0,Math.sin(a)*s*.21,0,-a,0); }
+    add(g,new THREE.SphereGeometry(s*.08,16,12),S.white,0,0,0); glow(g,0x8ac8ff,s*.45,.4,0);
+    for(let i=0;i<26;i++){ const u=R()*2-1, a=R()*TAU2, q=Math.sqrt(1-u*u), x=q*Math.cos(a), y=u, z=q*Math.sin(a);
+      const c=sCrystal(g,x*s*.1,y*s*.1,z*s*.1,s*(.012+R()*.012),s*(.1+R()*.16),[S.gem,S.pale,S.violet][i%3],0,0);
+      c.lookAt(x*s,y*s,z*s); c.rotateX(Math.PI/2); }
+    return g;
+  }
+  /* Prismatic Crystal Spire: the sector's landmark, a towering cluster of blue crystals with a clear prism at the top splitting light */
+  function buildPrismaticSpire(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz, R=rng(521);
+    const base=new THREE.Mesh(rockGeo(522),S.rock); base.scale.set(s*.18,s*.08,s*.18); base.position.y=-s*.42; g.add(base);
+    sCrystal(g,0,-s*.42,0,s*.07,s*.8,S.gem);
+    for(let i=0;i<9;i++){ const a=i/9*TAU2+R()*.3, t=.25+R()*.3; sCrystal(g,Math.cos(a)*s*.06,-s*.42,Math.sin(a)*s*.06,s*(.025+R()*.025),s*(.25+R()*.35),i%3===0?S.violet:i%2?S.pale:S.gem,Math.sin(a)*t,-Math.cos(a)*t); }
+    const t=spinner(g,s*.46);
+    const p=add(t,new THREE.OctahedronGeometry(s*.07,0),S.prism,0,0,0); p.scale.y=1.5;
+    const cols=[0xff5a6a,0xffb24a,0xffe95a,0x6aff8a,0x5ab8ff,0xa86aff];
+    cols.forEach((c,i)=>{ const a=i/6*TAU2; add(t,new THREE.BoxGeometry(s*.006,s*.006,s*.3),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}),Math.cos(a)*s*.16,0,Math.sin(a)*s*.16,0,-a+Math.PI/2,0); });
+    glow(g,0x7ab8ff,s*.45,.3,s*.46);
+    return g;
+  }
+  /* Deepblue Research Lab: a giant sapphire held in the air by a ring of lab modules, tractor beams locking it in place and a scanner arm sweeping it */
+  function buildDeepblueLab(sz){
+    const K=kit(), S=sapphireKit(), g=new THREE.Group(), s=sz*1.5, R=rng(531);
+    const core=new THREE.Group(); g.add(core);
+    sCrystal(core,0,-s*.24,0,s*.11,s*.5,S.gem); sCrystal(core,0,s*.0,0,s*.11,s*.3,S.gem,Math.PI,0);
+    for(let i=0;i<5;i++){ const a=i/5*TAU2; sCrystal(core,Math.cos(a)*s*.06,-s*.16,Math.sin(a)*s*.06,s*.035,s*.22,i%2?S.pale:S.violet,Math.sin(a)*.6,-Math.cos(a)*.6); }
+    add(g,new THREE.TorusGeometry(s*.42,s*.035,10,64),S.steel,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.42,s*.012,6,64),S.blue,0,s*.04,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2, x=Math.cos(a), z=Math.sin(a);
+      const pod=new THREE.Group(); pod.position.set(x*s*.42,0,z*s*.42); pod.rotation.y=-a; g.add(pod);
+      add(pod,new THREE.BoxGeometry(s*.1,s*.09,s*.13),i%2?S.steel:S.ink,0,s*.02,0);
+      add(pod,new THREE.BoxGeometry(s*.102,s*.015,s*.132),S.blue,0,s*.05,0);
+      for(let w=0;w<3;w++) add(pod,new THREE.BoxGeometry(s*.012,s*.02,s*.02),K.lamp,-s*.051,s*.02,-s*.04+w*s*.04);
+      const beam=add(g,new THREE.CylinderGeometry(s*.008,s*.02,s*.36,8),new THREE.MeshBasicMaterial({color:0x6ab8ff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),x*s*.24,0,z*s*.24,0,0,Math.PI/2);
+      beam.rotation.set(0,-a,Math.PI/2); }
+    add(g,new THREE.TorusGeometry(s*.36,s*.008,6,64),S.steel,0,-s*.06,0,Math.PI/2);
+    const t=spinner(g,0);
+    add(t,new THREE.BoxGeometry(s*.03,s*.03,s*.34),K.gold,s*.0,s*.28,s*.17);
+    add(t,new THREE.BoxGeometry(s*.03,s*.3,s*.03),K.gold,0,s*.14,s*.34);
+    add(t,new THREE.ConeGeometry(s*.05,s*.08,10),S.white,0,s*.26,s*.0,Math.PI);
+    add(t,new THREE.ConeGeometry(s*.18,s*.4,20,1,true),new THREE.MeshBasicMaterial({color:0x8ad0ff,transparent:true,opacity:.12,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),0,s*.06,0);
+    for(let i=0;i<10;i++){ const c=new THREE.Mesh(new THREE.OctahedronGeometry(s*(.012+R()*.012),0),S.pale), a=R()*TAU2, r=s*(.18+R()*.1); c.position.set(Math.cos(a)*r,s*(R()-.5)*.3,Math.sin(a)*r); c.scale.y=2; g.add(c); }
+    glow(g,0x5a9aff,s*.55,.3,-s*.1);
+    return g;
+  }
+  /* Resonance Observatory: three huge curved crystal tines rising from a dish, a lens of light hanging between them and sound-rings rippling out */
+  function buildResonanceObs(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz*3.6;
+    add(g,new THREE.CylinderGeometry(s*.22,s*.12,s*.06,32),S.steel,0,-s*.42,0);
+    add(g,new THREE.CylinderGeometry(s*.2,s*.2,s*.012,32),S.blue,0,-s*.385,0);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.09,s*.12,12),S.ink,0,-s*.33,0);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2, tine=new THREE.Group(); tine.rotation.y=-a; g.add(tine);
+      for(let k=0;k<6;k++){ const y=-s*.36+k*s*.13, r=s*(.12+.0045*k*k), bend=-(.05+k*.06);
+        add(tine,new THREE.BoxGeometry(s*.05,s*.14,s*.035),k%2?S.pale:S.gem,r,y,0,0,0,bend); }
+      sCrystal(tine,s*.29,s*.36,0,s*.022,s*.14,S.white,0,-.45);
+      add(tine,new THREE.BoxGeometry(s*.07,s*.04,s*.06),S.steel,s*.18,-s*.38,0); }
+    const lens=add(g,new THREE.SphereGeometry(s*.07,20,14),S.prism,0,s*.12,0); lens.scale.set(1,.5,1);
+    add(g,new THREE.SphereGeometry(s*.03,12,8),S.white,0,s*.12,0);
+    const t=spinner(g,s*.12);
+    for(let i=0;i<3;i++){ const r=add(t,new THREE.TorusGeometry(s*(.1+i*.06),s*.004,6,48),new THREE.MeshBasicMaterial({color:i%2?0x9a7aff:0x7ac8ff,transparent:true,opacity:.5-i*.12,blending:THREE.AdditiveBlending,depthWrite:false}),0,(i-1)*s*.03,0,Math.PI/2); r.rotation.y=i*.3; }
+    glow(g,0x8ac8ff,s*.45,.35,s*.12);
+    return g;
+  }
+  /* Shardfield Mining Beacon: a lattice mast on a mining skid, crates of cut sapphire at its foot and a turning searchlight head */
+  function buildShardBeacon(sz){
+    const K=kit(), S=sapphireKit(), g=new THREE.Group(), s=sz*2.4, R=rng(541);
+    add(g,new THREE.BoxGeometry(s*.34,s*.05,s*.26),S.ink,0,-s*.42,0);
+    for(let i=0;i<7;i++) add(g,new THREE.BoxGeometry(s*.045,s*.052,s*.01),i%2?K.lamp:S.ink,-s*.15+i*s*.05,-s*.42,s*.131);
+    for(let i=0;i<4;i++){ const x=(i%2?1:-1)*s*.11, z=(i<2?1:-1)*s*.07;
+      add(g,new THREE.BoxGeometry(s*.08,s*.06,s*.07),S.steel,x,-s*.365,z);
+      for(let k=0;k<3;k++) sCrystal(g,x+(R()-.5)*s*.04,-s*.335,z+(R()-.5)*s*.03,s*.012,s*(.05+R()*.05),k%2?S.pale:S.gem,(R()-.5)*.6,(R()-.5)*.6); }
+    const h=s*.62;
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; add(g,new THREE.CylinderGeometry(s*.006,s*.01,h,6),S.steel,Math.cos(a)*s*.035,-s*.4+h/2,Math.sin(a)*s*.035); }
+    for(let k=0;k<6;k++) add(g,new THREE.TorusGeometry(s*.037,s*.004,4,12),k%2?K.gold:S.steel,0,-s*.34+k*s*.1,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.06,s*.02,16),S.ink,0,s*.23,0);
+    const t=spinner(g,s*.27);
+    add(t,new THREE.BoxGeometry(s*.12,s*.06,s*.08),S.steel,0,0,0);
+    add(t,new THREE.CylinderGeometry(s*.035,s*.035,s*.02,16),S.white,s*.065,0,0,0,0,Math.PI/2);
+    add(t,new THREE.ConeGeometry(s*.12,s*.5,16,1,true),new THREE.MeshBasicMaterial({color:0x9ad8ff,transparent:true,opacity:.14,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),s*.32,0,0,0,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.03,10,8),S.glowB,0,s*.33,0); glow(g,0x8ac8ff,s*.3,.45,s*.33);
+    for(const d of [1,-1]) add(g,new THREE.SphereGeometry(s*.014,8,6),K.red,d*s*.17,-s*.39,s*.12);
+    return g;
+  }
+  const SAPPHIRE_POI={"Shattered Prism Gate":buildShatteredPrism,"Fractured Prism Gate":buildFracturedPrism,"Crystal Nursery":buildCrystalNursery,
+    "Prismatic Crystal Spire":buildPrismaticSpire,"Deepblue Research Lab":buildDeepblueLab,"Resonance Observatory":buildResonanceObs,"Shardfield Mining Beacon":buildShardBeacon};
+  const LAYOUT5={
+    gates:{0:[4150,24800], 12:[30150,14200], 18:[19600,30150]}, station:[17000,17000],
+    pois:{"Prismatic Crystal Spire":[17000,4400],"Shardfield Mining Beacon":[9600,7600],"Deepblue Research Lab":[23600,6000],"Shattered Prism Gate":[30000,6200],
+      "Resonance Observatory":[29600,21800],"Fractured Prism Gate":[27200,28600],"Crystal Nursery":[10400,29800]},
+    buoys:{DR:["Drift Road",9800,21400],PR:["Prism Road",24400,16000],SR:["Deepwater Road",18200,23800],NR:["Shard Way",16400,10200]},
+    lanes:[["g0","DR"],["DR","ST"],["ST","PR"],["PR","g12"],["ST","SR"],["SR","g18"],["ST","NR"],["NR","Shardfield Mining Beacon"],["NR","Prismatic Crystal Spire"],
+      ["NR","Deepblue Research Lab"],["Deepblue Research Lab","Shattered Prism Gate"],["PR","Resonance Observatory"],["SR","Fractured Prism Gate"],["DR","Crystal Nursery"]],
+    ore:[[4600,4600],[4400,15600],[10800,14200],[30200,30400],[4200,31000],[22400,11200],[23400,23400],[13800,31200],[29600,10600]],
+    gas:[[8800,3600],[3400,10000],[12600,19800],[21800,20400],[24400,31600],[31000,25600],[2800,20200],[12400,2400],[6200,27000],[7800,12000]],
+    fieldMax:2600, accent:"sapphire", leadOre:"cry"
+  };
   /*@@OUTER@@*/
   const LAYOUT={ leadOre:"cup", /* gold districts get Cuprite since Aurelium left Syndicate Reach (v5.12.1) */
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -2943,7 +3104,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -3116,6 +3277,7 @@
     if(a==="red") return [kahnKit().blood,kahnKit().ember];
     if(a==="jade") return [concordKit().jade,concordKit().glowJ];
     if(a==="teal"&&typeof veilKit==="function") return [veilKit().teal,veilKit().glowT];
+    if(a==="sapphire"&&typeof sapphireKit==="function") return [sapphireKit().blue,sapphireKit().glowB];
     return [K.gold,K.lamp]; }
   function addBuoys(sec){
     if(sec._sfrBuoys||!sec.group||!sec.navpoints) return; sec._sfrBuoys=1;
@@ -3171,7 +3333,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -3238,6 +3400,10 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Deepblue Research Lab":1700,
+    "Crystal Nursery":1400,
+    "Fractured Prism Gate":1700,
+    "Shattered Prism Gate":1700,
     "Sunken Chapel Wreck":1300,
     "Pilgrim's Rest Hub":1600,
     "Rift Observatory":1400,
@@ -3277,6 +3443,9 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Shardfield Mining Beacon":1100,
+    "Resonance Observatory":1800,
+    "Prismatic Crystal Spire":2000,
     "Tranquil Ore Beacon":800,
     "Aurora Listening Relay":1000,
     "Bargain Ore Beacon":800,
@@ -3345,8 +3514,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const POI_SETS={5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -3718,7 +3887,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
