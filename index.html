@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.20.0 pre-alpha · build 090</title>
+<title>Stellar Frontier v5.20.1 pre-alpha · build 091</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.20.0-pre-alpha · b090</span></div>
+    <span style="color:#3d525a">BUILD v5.20.1-pre-alpha · b091</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6915,7 +6915,7 @@ function onDockQuestHook(idx){
 }
 
 /* ---------- player ---------- */
-const HOLD_BASE=24, ORE_STACK=20;
+const HOLD_BASE=24, ORE_STACK=20, RES_STACK=99;   /* ORE_STACK now = parts; ore and gas use RES_STACK */
 /* ore flavor lines for tooltips */
 const ORE_FLAVOR={
   fer:"Workhorse structural metal, smelted into hull plate.",
@@ -7666,12 +7666,12 @@ function oreQty(id){let n=0;for(const e of ship.hold) if(e.kind==="ore"&&e.ore==
 function addOre(id,n){
   n=n||1;
   while(n>0){
-    let st2=ship.hold.find(e=>e.kind==="ore"&&e.ore===id&&e.qty<ORE_STACK);
+    let st2=ship.hold.find(e=>e.kind==="ore"&&e.ore===id&&e.qty<RES_STACK);
     if(!st2){
       if(holdFree()<=0) return false;
       st2={kind:"ore",ore:id,qty:0}; ship.hold.push(st2);
     }
-    const take=Math.min(n,ORE_STACK-st2.qty);
+    const take=Math.min(n,RES_STACK-st2.qty);
     st2.qty+=take; n-=take;
   }
   return true;
@@ -7698,15 +7698,30 @@ function gasQty(id){let n=0;for(const e of ship.hold) if(e.kind==="gas"&&e.gas==
 function addGas(id,n){
   n=n||1;
   while(n>0){
-    let st2=ship.hold.find(e=>e.kind==="gas"&&e.gas===id&&e.qty<ORE_STACK);
+    let st2=ship.hold.find(e=>e.kind==="gas"&&e.gas===id&&e.qty<RES_STACK);
     if(!st2){
       if(holdFree()<=0) return false;
       st2={kind:"gas",gas:id,qty:0}; ship.hold.push(st2);
     }
-    const take=Math.min(n,ORE_STACK-st2.qty);
+    const take=Math.min(n,RES_STACK-st2.qty);
     st2.qty+=take; n-=take;
   }
   return true;
+}
+/* fold ore and gas into as few stacks as RES_STACK allows, each kind kept where it first sat */
+function foldResourceStacks(){
+  const tot=new Map(), out=[];
+  for(const e of ship.hold){
+    if(e.kind!=="ore"&&e.kind!=="gas"){ out.push(e); continue; }
+    const k=e.kind+":"+(e.kind==="ore"?e.ore:e.gas);
+    if(!tot.has(k)){ tot.set(k,{e,n:0,at:out.length}); out.push(null); }
+    tot.get(k).n+=Math.max(0,e.qty||0);
+  }
+  const res=[];
+  out.forEach((e,i)=>{ if(e){ res.push(e); return; }
+    for(const t of tot.values()) if(t.at===i){ let n=t.n;
+      while(n>0){ const q=Math.min(n,RES_STACK); res.push(Object.assign({},t.e,{qty:q})); n-=q; } } });
+  ship.hold=res;
 }
 function addItemToHold(item){
   if(holdFree()<=0) return false;
@@ -12408,8 +12423,8 @@ function renderInv(){
   $("holdhdr").textContent="CARGO HOLD ("+ship.hold.length+"/"+ship.holdMax+" SLOTS)";
   {
     const ov=overallLvl(), nx=HOLD_TIERS.find(t=>ov<t.lv);
-    const base="ORE · GAS · COMPONENTS · EQUIPMENT SHARE ONE HOLD — ORE STACKS TO "+
-      ORE_STACK+" PER SLOT"+(docked?"":" — DOCK TO SELL");
+    const base="ORE · GAS · COMPONENTS · EQUIPMENT SHARE ONE HOLD — ORE AND GAS STACK TO "+
+      RES_STACK+" PER SLOT, PARTS TO "+ORE_STACK+(docked?"":" — DOCK TO SELL");
     $("holdhint").innerHTML=base+"<br><span style=\"color:var(--hud-amber)\">"+
       (nx? "CAPACITY GROWS WITH OVERALL LEVEL — NEXT +"+nx.slots+" SLOTS AT LEVEL "+nx.lv+
            " (YOU ARE "+ov+")"
@@ -13052,6 +13067,7 @@ function loadGame(data){
       if(holdFree()>0) ship.hold.push({kind:"item",item:it});
     }
   }
+  foldResourceStacks();   /* older saves: ore and gas into 99 stacks */
   ship.hull=data.hull; ship.hullMax=data.hullMax||100;
   ship.sector=data.sector||0; ship.x=data.x; ship.y=data.y;
   ship.angle=data.angle||0;
@@ -13822,7 +13838,7 @@ function update(dt){
   /* mining & wreck salvage */
   miningTarget=null;
   if(keys.KeyF && ship.minerS){
-    const cargoFull=holdFree()<=0 && !ship.hold.some(e=>e.kind==="ore"&&e.qty<ORE_STACK);
+    const cargoFull=holdFree()<=0 && !ship.hold.some(e=>(e.kind==="ore"||e.kind==="gas")&&e.qty<RES_STACK);
     let best=null,bd=ship.minerS.range;
     if(!cargoFull) for(const a of sec.asteroids){
       const d=dist(ship.x,ship.y,a.x,a.y)-a.r;
