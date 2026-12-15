@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.22.1 pre-alpha · build 094</title>
+<title>Stellar Frontier v5.22.2 pre-alpha · build 095</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.22.1-pre-alpha · b094</span></div>
+    <span style="color:#3d525a">BUILD v5.22.2-pre-alpha · b095</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -4901,11 +4901,13 @@
         c.fillStyle=g; c.beginPath(); c.moveTo(R,R); c.arc(R,R,L,a-w,a+w); c.closePath(); c.fill(); }
       c.save(); c.translate(R,R); c.rotate(ship.angle+phi); c.fillStyle="#ffffff"; c.strokeStyle="#0a1a22"; c.lineWidth=1.2*k;
       c.beginPath(); c.moveTo(8*k,0); c.lineTo(-5*k,-5.5*k); c.lineTo(-2.5*k,0); c.lineTo(-5*k,5.5*k); c.closePath(); c.fill(); c.stroke(); c.restore();
-      /* readout */
+      /* range readout (v5.22.2): only for a moment after the zoom changes */
+      if(SFR._mtZ!==RS.z){ if(SFR._mtZ!=null) SFR._mtZt=now; SFR._mtZ=RS.z; }
+      if(SFR._mtZt&&now-SFR._mtZt<1500){
       c.font=`${Math.round(7.5*k)}px monospace`; c.textAlign="center"; c.textBaseline="middle";
-      const lab=fmtK(range);
+      const lab="RANGE "+(range>=10000?Math.round(range/1000)+"k":(range/1000).toFixed(range%1000?1:0)+"k");
       const ty=R+Ri*.7; c.fillStyle="rgba(1,10,14,.6)"; const tw=c.measureText(lab).width+8*k;
-      c.fillRect(R-tw/2,ty-6*k,tw,12*k); c.fillStyle="#8fd3e2"; c.fillText(lab,R,ty+.5*k);
+      c.fillRect(R-tw/2,ty-6*k,tw,12*k); c.fillStyle="#8fd3e2"; c.fillText(lab,R,ty+.5*k); }
       return true;
     }catch(e){ console.warn("art: minimap fell back",e); return false; }
   };
