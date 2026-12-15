@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.14.0 pre-alpha · build 078</title>
+<title>Stellar Frontier v5.14.1 pre-alpha · build 079</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -426,6 +426,48 @@
     background:#06141a;border:1px solid #2a6f7a;color:#7fa7b2;border-radius:3px;cursor:pointer}
   #mlogbody .mtrk.on{border-color:var(--mc);color:var(--mc);box-shadow:0 0 8px color-mix(in srgb,var(--mc) 35%,transparent)}
   @media (max-width:560px){ #mlogbody .mrow.mtrow{padding-right:10px;padding-bottom:34px} #mlogbody .mtrk{top:auto;bottom:6px} }
+
+  /* ---------- HUD polish (v5.14.1): sector line centred, one font ---------- */
+  #toolbar #row-top{justify-content:center;gap:0;padding:4px 14px 3px;min-width:0;overflow:hidden}
+  #toolbar #row-top #sectorname,#toolbar #row-top #sectortier,#toolbar #row-top #sectortier span{
+    font-family:inherit;font-size:10px;line-height:14px;letter-spacing:2.5px;font-weight:normal;
+    text-transform:uppercase;white-space:nowrap}
+  #toolbar #row-top #sectorname{color:var(--hud-cyan);text-shadow:0 0 8px #5fd8e84d;
+    flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #toolbar #row-top #sectortier{display:flex;align-items:center;flex:0 0 auto}
+  #toolbar #row-top .hpthreat b{font-weight:normal;letter-spacing:1px;margin-right:7px}
+  #toolbar #row-top .hptier{color:#7fa7b2}
+  #toolbar #row-top .hpsep{display:inline-block;width:4px;height:4px;margin:0 12px;
+    transform:rotate(45deg);background:#2a6f7a;box-shadow:0 0 4px #5fd8e855;flex:0 0 auto}
+  @media (max-width:700px){
+    #toolbar #row-top #sectorname,#toolbar #row-top #sectortier,#toolbar #row-top #sectortier span{font-size:9px;letter-spacing:1.5px}
+    #toolbar #row-top .hpsep{margin:0 7px}
+    #toolbar #row-top .hpthreat b{margin-right:5px}
+  }
+
+  /* HUD polish extra: steady numbers, one label spacing */
+  #toolbar .barval,#toolbar #credits,#toolbar .xprow .lv,#toolbar #overall,#toolbar #cargolist,
+  #toolbar #cargocap,#skillbox .sktime{font-variant-numeric:tabular-nums}
+  #toolbar .tlabel,#toolbar .barrow label,#toolbar .xprow .tag,#toolbar #overall,#toolbar #cargocap{letter-spacing:1.5px}
+
+  /* HUD polish extra: soft rule under the sector line */
+  #toolbar #row-top{border-bottom:0;position:relative}
+  #toolbar #row-top::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:1px;
+    background:linear-gradient(90deg,transparent,#1d4550,#2a6f7acc,#1d4550,transparent);pointer-events:none}
+
+  /* HUD polish extra: minimap edge matches the bar */
+  #radarwrap{border:1px solid #1d4550aa;box-shadow:0 6px 24px #000b,0 0 0 3px #060f1499,0 0 0 4px #1d455066,
+    inset 0 0 26px #0e2a3133,inset 0 1px 0 #5fd8e840}
+
+  /* HUD polish extra: target readout and prompt in the bar's style */
+  #target{padding:5px 14px 7px;border-radius:8px;letter-spacing:2px;font-size:10px;
+    background:linear-gradient(180deg,#1a0d0dcc,#0c0607e0);border:1px solid #5e2a2a88;
+    box-shadow:0 6px 20px #000a,inset 0 1px 0 #ff6b5e26;text-shadow:0 0 8px #ff3a2a55}
+  #target .tbar{height:4px;border:0;border-radius:2px;background:#2a1010;box-shadow:inset 0 0 0 1px #5e2a2a99;overflow:hidden;margin-top:5px}
+  #target .tbar i{border-radius:2px;box-shadow:0 0 6px #ff6b5e88}
+  #prompt{border-radius:8px;font-size:11px;letter-spacing:2px;padding:6px 16px;
+    background:linear-gradient(180deg,#1a160bcc,#0c0a06e0);border:1px solid #5a4a2088;
+    box-shadow:0 6px 20px #000a,inset 0 1px 0 #ffb84d26}
 </style>
 </head>
 <body>
@@ -810,7 +852,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.14.0-pre-alpha · b078</span></div>
+    <span style="color:#3d525a">BUILD v5.14.1-pre-alpha · b079</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -12632,9 +12674,10 @@ function updateHud(force){
     const T=sec.tier!==undefined?sec.tier:sec.danger;
     const col=DANGER_COLORS[clamp(sec.danger,0,DANGER_COLORS.length-1)];
     const marks=sec.danger?"◆".repeat(sec.danger):"◇";
-    $("sectortier").innerHTML='<span style="color:'+col+'">'+marks+' '+
+    const hpHtml='<i class="hpsep"></i><span class="hpthreat" style="color:'+col+'"><b>'+marks+'</b>'+
       (sec.danger?"DANGER "+sec.danger:"SAFE HAVEN")+'</span>'+
-      '<span style="color:var(--hud-cyan-dim)"> · TIER '+T+'</span>';
+      '<i class="hpsep"></i><span class="hptier">TIER '+T+'</span>';
+    const hpEl=$("sectortier"); if(hpEl.dataset.hp!==hpHtml){ hpEl.dataset.hp=hpHtml; hpEl.innerHTML=hpHtml; }
   }
   for(const [track,lvEl,xpEl] of [["combat","clv","cxp"],["trade","tlv","txp"],["explore","elv","exp"]]){
     const xp=ship.xp[track], lv=lvlOf(xp);
