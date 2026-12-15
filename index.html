@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.14.3 pre-alpha · build 081</title>
+<title>Stellar Frontier v5.15.0 pre-alpha · build 082</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -468,6 +468,71 @@
   #prompt{border-radius:8px;font-size:11px;letter-spacing:2px;padding:6px 16px;
     background:linear-gradient(180deg,#1a160bcc,#0c0a06e0);border:1px solid #5a4a2088;
     box-shadow:0 6px 20px #000a,inset 0 1px 0 #ffb84d26}
+
+  /* ---------- NPC comm panel (npc dialog patch): no dim layer, glass panel above the HUD bar ---------- */
+  #npcchat.overlay{background:none;pointer-events:none;align-items:flex-end;justify-content:center;padding:0 10px 104px}
+  #npcchat .npcwin{--ndc:#5fd8e8;position:relative;pointer-events:auto;width:min(520px,calc(100vw - 20px));
+    max-height:calc(100vh - 124px);display:flex;flex-direction:column;overflow:hidden;padding:12px 14px 12px;
+    background:linear-gradient(180deg,#0b1a21eb 0%,#060f14f5 100%);border:1px solid #1d4550aa;border-radius:10px;
+    box-shadow:0 10px 34px #000c,inset 0 1px 0 #5fd8e826;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    animation:ndin .16s ease-out}
+  #npcchat .npcwin::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--ndc),transparent);opacity:.75;pointer-events:none}
+  @keyframes ndin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #npcchat .ndhead{display:flex;align-items:center;gap:11px;padding-bottom:9px;margin-bottom:9px;
+    border-bottom:1px solid #1d455066;flex:0 0 auto}
+  #npcchat .ndbadge{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:12px;letter-spacing:1px;color:var(--ndc);border:1px solid var(--ndc);
+    background:radial-gradient(circle at 50% 35%,#ffffff14,#06141a 70%);box-shadow:0 0 10px -2px var(--ndc),inset 0 0 8px #0008}
+  #npcchat .ndwho{flex:1 1 auto;min-width:0}
+  #npcchat .npcwin h2{font-size:13px;letter-spacing:2.5px;color:var(--ndc);margin:0 0 2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px #0008}
+  #npcchat #npcrole{font-size:9px;letter-spacing:1.5px;color:#7fa7b2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #npcchat .ndlive{flex:0 0 auto;font-size:8px;letter-spacing:2px;color:#7fa7b2;display:flex;align-items:center;gap:5px}
+  #npcchat .ndlive i{width:6px;height:6px;border-radius:50%;background:var(--hud-green);box-shadow:0 0 6px var(--hud-green);
+    animation:ndblink 1.6s ease-in-out infinite}
+  @keyframes ndblink{50%{opacity:.35}}
+  #npcchat .ndbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px}
+  #npcchat #npctext{font-size:12px;line-height:1.65;color:#d6ebf1;max-height:none;overflow:visible;
+    background:none;border:0;border-left:2px solid var(--ndc);border-radius:0;padding:1px 0 1px 11px;margin:0 0 10px}
+  #npcchat #npctext p{margin:0}
+  #npcchat #npctext p+p{margin-top:7px}
+  #npcchat #ndoffer{display:none;border:1px solid #2c5a3a;border-radius:7px;margin:0 0 4px;
+    background:linear-gradient(180deg,#0a1d14d9,#07130ee6);box-shadow:inset 0 1px 0 #7be07b1f;padding:0 11px 8px}
+  #npcchat .ndofhead{display:flex;justify-content:space-between;gap:10px;align-items:center;
+    font-size:9px;letter-spacing:2px;color:var(--hud-green);padding:7px 0 6px;margin-bottom:5px;border-bottom:1px solid #2c5a3a88}
+  #npcchat .ndkind{color:#b9e6c0;text-align:right}
+  #npcchat .ndrow{display:flex;gap:10px;font-size:11px;line-height:1.5;padding:3px 0}
+  #npcchat .ndk{flex:0 0 76px;font-size:8px;letter-spacing:1.5px;color:#6f9a7a;padding-top:2px}
+  #npcchat .ndv{flex:1 1 auto;min-width:0;color:#d6ebf1;overflow-wrap:break-word}
+  #npcchat .ndobj{color:#eafbe9}
+  #npcchat .ndcr,#npcchat .ndxp{font-weight:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #npcchat .ndcr{color:var(--hud-amber)}
+  #npcchat .ndxp{color:var(--hud-green)}
+  #npcchat .ndsep{display:inline-block;width:4px;height:4px;margin:0 9px 2px;transform:rotate(45deg);background:#2c5a3a}
+  #npcchat .ndnote{font-size:8px;letter-spacing:1.5px;color:#5f8a6a;text-align:right;margin-top:3px}
+  #npcchat .ndbtns{display:flex;gap:8px;flex:0 0 auto;margin-top:10px}
+  #npcchat .ndbtn{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;
+    font-family:inherit;font-size:11px;letter-spacing:2.5px;cursor:pointer;border-radius:6px;padding:8px 10px;
+    background:#0b1d24;border:1px solid #1d4550;color:#9ec7cf}
+  #npcchat .ndbtn:hover{background:#10303a;color:var(--hud-cyan)}
+  #npcchat .ndbtn.ndok{background:#0d2a19;border-color:#2f7a48;color:var(--hud-green);box-shadow:0 0 12px -4px #7be07b88}
+  #npcchat .ndbtn.ndok:hover{background:#134027}
+  #npcchat .ndbtn:focus-visible{outline:2px solid var(--hud-cyan);outline-offset:1px}
+  #npcchat .ndbtn kbd{font-family:inherit;font-size:9px;letter-spacing:0;padding:1px 5px;border-radius:3px;
+    border:1px solid currentColor;opacity:.7}
+  body.touch #npcchat.overlay{padding-bottom:150px}
+  body.touch #npcchat .ndbtn kbd{display:none}
+  body.touch #npcchat .ndbtn{min-height:42px}
+  /* phones and short screens: the HUD bar is taller there, so the panel sits at the top */
+  @media (max-width:700px),(max-height:560px){
+    #npcchat.overlay{align-items:flex-start;padding:8px 8px 0}
+    #npcchat .npcwin{width:min(500px,calc(100vw - 16px));max-height:calc(100vh - 150px);padding:10px 12px}
+    #npcchat #npctext{font-size:11px;line-height:1.55}
+    #npcchat .ndk{flex-basis:64px}
+    #npcchat .ndbadge{width:30px;height:30px;font-size:11px}
+  }
+  @media (max-height:420px){ #npcchat .npcwin{max-height:calc(100vh - 110px)} }
 </style>
 </head>
 <body>
@@ -841,18 +906,24 @@
 </div>
 
 <div class="overlay" id="npcchat" style="z-index:36">
-  <div class="window npcwin">
-    <h2 id="npcname">TRANSMISSION</h2>
-    <div class="sub" id="npcrole"></div>
-    <div id="npctext"></div>
-    <button class="bigbtn" id="npcclose">CLOSE CHANNEL [ E ]</button>
+  <div class="window npcwin" role="dialog" aria-labelledby="npcname">
+    <div class="ndhead">
+      <div class="ndbadge" id="ndbadge"></div>
+      <div class="ndwho"><h2 id="npcname">TRANSMISSION</h2><div class="sub" id="npcrole"></div></div>
+      <div class="ndlive"><i></i>COMM</div>
+    </div>
+    <div class="ndbody"><div id="npctext"></div><div id="ndoffer"></div></div>
+    <div class="ndbtns">
+      <button class="ndbtn ndok" id="ndaccept">ACCEPT<kbd>Y</kbd></button>
+      <button class="ndbtn" id="npcclose">CLOSE CHANNEL<kbd>E</kbd></button>
+    </div>
   </div>
 </div>
 
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.14.3-pre-alpha · b081</span></div>
+    <span style="color:#3d525a">BUILD v5.15.0-pre-alpha · b082</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6694,6 +6765,24 @@ function sagaBriefFor(step){
   const body=pool[step.type]||"See it done, and report back when it is.";
   return body+"\n\nOBJECTIVE — "+step.desc;
 }
+function sagaBriefBody(step){
+  const r=raceDef(); const pool=(r&&SAGA_BRIEF[r.id])||{};
+  return pool[step.type]||"See it done, and report back when it is.";
+}
+function ndRaceColor(r){ return r?"hsl("+r.hue+",80%,64%)":"#ffd166"; }
+function offerRaceQuest(npc){
+  ensureRaceChain();
+  const step=raceChainStep();
+  if(!step){ toast("YOUR RACE'S SAGA IS COMPLETE, CAPTAIN","var(--hud-green)",4); return; }
+  if(ship.raceQuest && ship.raceQuest.step===step.n){
+    toast("THAT TASK IS ALREADY UNDERWAY","var(--hud-amber)"); return; }
+  const r=raceDef();
+  openNpcChat(npc&&npc.name?npc.name:r.name, r.name.toUpperCase()+" SAGA-GIVER", sagaBriefBody(step),
+    {color:ndRaceColor(r),
+     offer:{kind:"SAGA · STEP "+step.n+" OF 30", objective:step.desc,
+       location:SECTOR_NAMES[step.sector], cr:step.rewardCr, xp:step.rewardXp},
+     onAccept:()=>acceptRaceQuest()});
+}
 function acceptRaceQuest(){
   ensureRaceChain();
   const step=raceChainStep();
@@ -6704,8 +6793,8 @@ function acceptRaceQuest(){
   const r=raceDef();
   const sec2=sectors[ship.sector];
   const giver=(sec2.raceNpc&&sec2.raceNpc.npcs[0])?sec2.raceNpc.npcs[0].name:r.name;
-  openNpcChat(giver, r.name.toUpperCase()+" SAGA · STEP "+step.n+" OF 30",
-    sagaBriefFor(step));
+  void giver; SND.questAccept();
+  toast("SAGA STEP "+step.n+" ACCEPTED: "+step.desc.toUpperCase(),"var(--hud-green)",5);
   saveGame(false); renderQuestHud();
 }
 function completeRaceStep(){
@@ -6977,7 +7066,7 @@ function buildTouchSkills(){
 addEventListener("keydown",e=>{
   if(["KeyW","KeyA","KeyS","KeyD","Space","ShiftLeft","ShiftRight","KeyF","KeyE","KeyC","KeyI","KeyM","KeyG","KeyU","KeyQ","KeyB","KeyL","KeyO","KeyH","Digit1","Digit2","Digit3","Digit4"].includes(e.code)) e.preventDefault();
   keys[e.code]=true;
-  if(e.code==="KeyE"){ if(npcChatOpen){ closeNpcChat(); } else tryInteract(); }
+  if(e.code==="KeyE"&&!e.repeat){ if(npcChatOpen){ closeNpcChat(); } else tryInteract(); }
   if(e.code==="Escape"){
     if(menuOpen){ closeMainMenu(); }
     else if(setOpen){ toggleSettings(); }
@@ -9712,17 +9801,86 @@ function renderSettings(){
     '<b>B</b> bloom · <b>U</b> mute · <b>ESC</b> ship terminal / close window<br>'+
     '<b>RIGHT-DRAG</b> steer · <b>LEFT-DRAG</b> orbit camera · <b>WHEEL</b> zoom</div></div>');
 }
-function openNpcChat(name,role,text){
+/* ---------- NPC comm panel (npc dialog patch): no screen dimming, clear offers ----------
+   openNpcChat(name, role, text, opts)
+     opts.color   speaker colour (badge, name rule, quote bar)
+     opts.offer   {kind, objective, location, cr, xp:{track,amt}, note}: shows the
+                  mission card and ACCEPT / DECLINE
+     opts.onAccept / opts.onDecline  run after the panel closes
+   E, Esc and the touch E button close the panel; with an offer that is a decline. */
+let ndOffer=null;
+function ndEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]); }
+function ndInitials(name){
+  const w=String(name||"").replace(/[^A-Za-z0-9' -]/g," ").trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return "?";
+  return (w[0][0]+(w.length>1?w[w.length-1][0]:"")).toUpperCase();
+}
+function ndXpText(xp){ return xp&&xp.amt?"+"+xp.amt+" "+String(xp.track||"").toUpperCase()+" XP":""; }
+/* fills the panel; touches only the panel's own elements */
+function ndFill(o){
+  const win=$("npcchat").querySelector(".npcwin");
+  const col=o.color||"#5fd8e8";
+  win.style.setProperty("--ndc",col);
+  win.classList.toggle("ndhasoffer",!!o.offer);
+  $("ndbadge").textContent=ndInitials(o.name);
+  $("npcname").textContent=String(o.name||"").toUpperCase();
+  $("npcrole").textContent=o.role||"";
+  const paras=String(o.text||"").replace(/^[\s“"]+|[\s”"]+$/g,"").split(/\n\s*\n/).filter(p=>p.trim());
+  $("npctext").innerHTML=paras.map(p=>"<p>"+ndEsc(p.trim())+"</p>").join("");
+  const of=$("ndoffer");
+  if(o.offer){
+    const f=o.offer, rows=[];
+    rows.push('<div class="ndrow"><span class="ndk">OBJECTIVE</span><span class="ndv ndobj">'+ndEsc(f.objective)+'</span></div>');
+    if(f.location) rows.push('<div class="ndrow"><span class="ndk">LOCATION</span><span class="ndv">'+ndEsc(f.location)+'</span></div>');
+    const rw=[];
+    if(f.cr) rw.push('<b class="ndcr">⌬ '+Number(f.cr).toLocaleString()+'</b>');
+    if(f.xp&&f.xp.amt) rw.push('<b class="ndxp">'+ndEsc(ndXpText(f.xp))+'</b>');
+    if(rw.length) rows.push('<div class="ndrow"><span class="ndk">REWARD</span><span class="ndv">'+rw.join('<i class="ndsep"></i>')+'</span></div>');
+    of.innerHTML='<div class="ndofhead"><span>MISSION OFFER</span><span class="ndkind">'+ndEsc(f.kind||"")+'</span></div>'+
+      rows.join("")+(f.note?'<div class="ndnote">'+ndEsc(f.note)+'</div>':"");
+    of.style.display="block";
+    $("ndaccept").style.display="";
+    $("npcclose").innerHTML='DECLINE<kbd>E</kbd>';
+  } else {
+    of.innerHTML=""; of.style.display="none";
+    $("ndaccept").style.display="none";
+    $("npcclose").innerHTML='CLOSE CHANNEL<kbd>E</kbd>';
+  }
+  $("npctext").scrollTop=0;
+}
+function openNpcChat(name,role,text,opts){
+  opts=opts||{};
   npcChatOpen=true;
-  $("npcname").textContent=name.toUpperCase();
-  $("npcrole").textContent=role||"";
-  $("npctext").textContent=text;
+  ndOffer=opts.offer?{accept:opts.onAccept||null,decline:opts.onDecline||null}:null;
+  ndFill({name,role,text,color:opts.color,offer:opts.offer});
   $("npcchat").style.display="flex";
   SND.hail();
 }
+function ndHide(){ npcChatOpen=false; $("npcchat").style.display="none"; }
 function closeNpcChat(){
-  npcChatOpen=false;
-  $("npcchat").style.display="none";
+  const o=ndOffer; ndOffer=null; ndHide();
+  if(o&&o.decline){ try{ o.decline(); }catch(e){ console.warn(e); } }
+}
+function acceptNpcOffer(){
+  const o=ndOffer; if(!o) return;
+  ndOffer=null; ndHide();
+  if(o.accept) o.accept();
+}
+if($("ndaccept")) $("ndaccept").onclick=acceptNpcOffer;
+addEventListener("keydown",e=>{
+  if(!npcChatOpen||!ndOffer) return;
+  if(e.code==="KeyY"||e.code==="Enter"||e.code==="NumpadEnter"){ e.preventDefault(); if(!e.repeat) acceptNpcOffer(); }
+});
+const ND_KIND={bounty:"BOUNTY",supply:"SUPPLY RUN",survey:"SURVEY",courier:"COURIER",rescue:"RESCUE"};
+function ndContractOffer(q){
+  let loc="";
+  if(q.type==="bounty") loc="Any sector";
+  else if(q.type==="supply") loc=(q.station||"the station")+", "+SECTOR_NAMES[q.origin];
+  else if(q.type==="courier") loc=q.station+", "+SECTOR_NAMES[q.target];
+  else if(q.type==="survey") loc=SECTOR_NAMES[q.target];
+  return {kind:"CONTRACT · "+(ND_KIND[q.type]||String(q.type).toUpperCase()),
+    objective:q.desc, location:loc, cr:q.rewardCr, xp:q.rewardXp,
+    note:"MISSION LOG "+ship.quests.length+" / "+QUEST_MAX};
 }
 function toggleGmap(){
   if(ship.dead||hailOpen||invOpen||smapOpen||!started) return;
@@ -10054,7 +10212,8 @@ function tryInteract(){
     const np=sec.loreNpcs.find(n=>dist(ship.x,ship.y,n.x,n.y)<300);
     if(np){
       const line=loreLineFor(sec,np).replace(/^\u201C|\u201D$/g,"");
-      openNpcChat(np.name, sec.name.toUpperCase()+" \u00B7 LOCAL LORE-KEEPER", line);
+      openNpcChat(np.name, sec.name.toUpperCase()+" \u00B7 LOCAL LORE-KEEPER", line,
+        {color:"hsl("+(((THEMES[sec.idx]||{}).hue)||190)+",70%,68%)"});
       if(!np.met){ np.met=true; addXp("explore",12); }
       return;
     }
@@ -10067,10 +10226,11 @@ function tryInteract(){
       if(sec.raceNpc.race!==ship.race){
         const owner=RACES.find(r=>r.id===sec.raceNpc.race);
         openNpcChat(npc.name, owner.name.toUpperCase()+" SAGA-GIVER",
-          "This is "+owner.name+" business, and you fly no colours of ours. Move along.");
+          "This is "+owner.name+" business, and you fly no colours of ours. Move along.",
+          {color:ndRaceColor(owner)});
         return;
       }
-      acceptRaceQuest();
+      offerRaceQuest(npc);
       return;
     }
   }
@@ -10090,16 +10250,26 @@ function tryInteract(){
           if(d2>=0&&d2<bd2){bd2=d2;tgt=j;} }});
         hops=bd2===1e9?1:bd2;
       }
-      gv.state=1;
-      ship.quests.push({type:"rescue", id:gv.id, origin:ship.sector,
+      const rq={type:"rescue", id:gv.id, origin:ship.sector,
         target:tgt, stage:1, survivor:gv.survivor,
         rewardCr:400+hops*250+sec.danger*120,
-        desc:"RESCUE "+gv.survivor.toUpperCase()});
-      SND.hail();
-      toast(gv.giver.name.toUpperCase()+": \u201C"+gv.survivor+
-        " went down out there. Find the crash site — my scanner marks it — and bring them somewhere safe.\u201D",
-        "var(--hud-amber)",7);
-      renderQuestHud(); saveGame(false);
+        desc:"RESCUE "+gv.survivor.toUpperCase()};
+      openNpcChat(gv.giver.name, "DISTRESS CALL · "+sec.name.toUpperCase(),
+        gv.survivor+" went down out there. Find the crash site — my scanner marks it — and bring them somewhere safe.",
+        {color:"#ff9a4d",
+         offer:{kind:"RESCUE", objective:"Find "+gv.survivor+" at the crash site, then dock at any station",
+           location:"Crash site in "+sec.name+(sec.station?"":" · nearest station: "+SECTOR_NAMES[tgt]),
+           cr:rq.rewardCr, note:"MISSION LOG "+ship.quests.length+" / "+QUEST_MAX},
+         onAccept:()=>{
+           if(gv.state!==0) return;
+           if(ship.quests.some(q=>q.type==="rescue")){ toast("YOU ALREADY HAVE A RESCUE UNDERWAY","var(--hud-red)"); return; }
+           if(ship.quests.length>=4){ toast("MISSION LOG FULL","var(--hud-red)"); return; }
+           gv.state=1;
+           ship.quests.push(rq);
+           SND.questAccept();
+           toast("RESCUE ACCEPTED: "+gv.survivor.toUpperCase()+" — FIND THE CRASH SITE","var(--hud-green)",5);
+           renderQuestHud(); saveGame(false);
+         }});
       return;
     }
   }
@@ -10179,26 +10349,22 @@ function jumpGate(g){
 /* ---------- envoy hail dialog ---------- */
 let hailNpc=null, hailQuest=null, hailFromStation=false;
 function hailEnvoy(envoy){
-  hailOpen=true; hailNpc=envoy; hailFromStation=false;
-  SND.hail();
-  $("hailname").textContent="✦ "+envoy.name.toUpperCase();
-  $("hailrole").textContent="INDEPENDENT ENVOY — "+sectors[ship.sector].name.toUpperCase();
+  hailNpc=envoy; hailFromStation=false; hailQuest=null;
+  const nm="✦ "+envoy.name, role="INDEPENDENT ENVOY · "+sectors[ship.sector].name.toUpperCase();
   if(ship.quests.length>=QUEST_MAX){
-    hailQuest=null;
-    $("hailtext").textContent="\"Your mission log looks full, captain. Wrap something up and find me again — there's always work out here.\"";
-    $("hailquest").style.display="none"; $("hailreward").style.display="none";
-    $("hailaccept").style.display="none";
-  } else {
-    hailQuest=makeQuest(ship.sector);
-    $("hailtext").textContent="\""+hailQuest.flavor+"\"";
-    $("hailquest").style.display="block";
-    $("hailquest").textContent="CONTRACT: "+hailQuest.desc;
-    $("hailreward").style.display="block";
-    $("hailreward").textContent="REWARD: ⌬"+hailQuest.rewardCr.toLocaleString()+
-      " + "+hailQuest.rewardXp.amt+" "+hailQuest.rewardXp.track.toUpperCase()+" XP";
-    $("hailaccept").style.display="block";
+    openNpcChat(nm, role, "Your mission log looks full, captain. Wrap something up and find me again — there's always work out here.",
+      {color:"#ffd166"});
+    return;
   }
-  $("hail").style.display="flex";
+  const q=makeQuest(ship.sector);
+  openNpcChat(nm, role, q.flavor, {color:"#ffd166", offer:ndContractOffer(q),
+    onAccept:()=>{
+      if(ship.quests.length>=QUEST_MAX){ toast("MISSION LOG FULL","var(--hud-red)"); return; }
+      ship.quests.push(q);
+      SND.questAccept();
+      toast("CONTRACT ACCEPTED: "+q.desc.toUpperCase(),"var(--hud-green)");
+      renderQuestHud();
+    }});
 }
 $("hailaccept").onclick=()=>{
   if(hailQuest){
