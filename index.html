@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.13.1 pre-alpha · build 077</title>
+<title>Stellar Frontier v5.14.0 pre-alpha · build 078</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -403,6 +403,29 @@
 #gmaptip .gtname{color:var(--hud-cyan);font-size:12px;letter-spacing:2px;margin-bottom:3px}
 #gmaptip .gtrow b{color:#ffffff}
 #gmaptip .dim{color:#7aa3ad}
+
+  /* ---------- mission tracker (v5.14): small window on the left ---------- */
+  #toolbar #misslabel,#toolbar #questlist,#row-top .vdiv{display:none!important}
+  #mtrack{position:absolute;left:12px;top:128px;z-index:3;width:236px;display:none;pointer-events:none;
+    padding:6px 9px 4px;border-radius:7px;background:linear-gradient(180deg,#0b1a21b3,#060f14bf);
+    border:1px solid #1d455066;box-shadow:0 4px 16px #0008;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  #mtrack .mthead{font-size:8px;letter-spacing:2px;color:var(--hud-cyan-dim);margin-bottom:3px;display:flex;justify-content:space-between}
+  #mtrack .mtq{padding:3px 0 4px;border-top:1px solid #1d455055}
+  #mtrack .mthead+.mtq{border-top:0}
+  #mtrack .mtt{font-size:10px;letter-spacing:1px;color:var(--mc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+  #mtrack .mtt i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mc);
+    box-shadow:0 0 6px var(--mc);margin-right:6px;vertical-align:1px}
+  #mtrack .mts{font-size:8px;letter-spacing:1px;color:#7fa7b2;margin:1px 0 1px 12px;display:flex;justify-content:space-between}
+  #mtrack .mts b{font-weight:normal;color:#9ec7cf}
+  #mtrack .mto{font-size:9px;line-height:1.35;color:#b9d6de;margin-left:12px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 3px #000}
+  body.touch #mtrack{top:66px;left:12px;width:190px}
+  @media (max-width:700px){ #mtrack{width:180px;top:66px} #mtrack .mto{-webkit-line-clamp:1} }
+  #mlogbody .mrow.mtrow{position:relative;padding-right:118px}
+  #mlogbody .mtrk{position:absolute;top:8px;right:8px;font-size:9px;letter-spacing:1px;padding:4px 9px;
+    background:#06141a;border:1px solid #2a6f7a;color:#7fa7b2;border-radius:3px;cursor:pointer}
+  #mlogbody .mtrk.on{border-color:var(--mc);color:var(--mc);box-shadow:0 0 8px color-mix(in srgb,var(--mc) 35%,transparent)}
+  @media (max-width:560px){ #mlogbody .mrow.mtrow{padding-right:10px;padding-bottom:34px} #mlogbody .mtrk{top:auto;bottom:6px} }
 </style>
 </head>
 <body>
@@ -431,6 +454,7 @@
 <div id="saveind"><span id="savedot"></span><span id="savetxt"></span></div>
 <div id="tutorial"></div>
 <div id="objptr"><div id="objarrow">➤</div><div id="objdist"></div></div>
+<div id="mtrack"></div>
 <div id="radarwrap"><canvas id="radar" width="170" height="170"></canvas></div>
 
 <!-- unified bottom toolbar: sector row / mission row / widget row -->
@@ -786,7 +810,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.13.1-pre-alpha · b077</span></div>
+    <span style="color:#3d525a">BUILD v5.14.0-pre-alpha · b078</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3347,8 +3371,10 @@
       }
       /* objective */
       let ox=null,oy=null;
+      const mtW=(typeof trackWaypointsHere==="function")?trackWaypointsHere(sec):null;   /* mission tracker */
       const q=ship.raceQuest;
-      if(q&&q.sector===sec.idx&&q.type!=="shadowgate"){ ox=q.x; oy=q.y; }
+      if(mtW){}
+      else if(q&&q.sector===sec.idx&&q.type!=="shadowgate"){ ox=q.x; oy=q.y; }
       else if(sec.rescue) for(const gv of sec.rescue.givers){ if(gv.state===1){ ox=gv.site.x; oy=gv.site.y; break; } }
       /* contacts */
       const blip=(x,y,col,s,lim)=>{ const ddx=x-ship.x, ddy=y-ship.y; if(lim&&ddx*ddx+ddy*ddy>lim*lim) return;
@@ -3395,6 +3421,12 @@
         c.fillStyle=col; c.fillText(t,x,y+.5*k); });
       /* pinned places and objective */
       for(const [x,y,col,img] of pins) rimPin(x,y,col,img,Math.hypot(x-ship.x,y-ship.y));
+      if(mtW) for(const w of mtW){ const p=P(w.x,w.y), dd=Math.hypot(w.x-ship.x,w.y-ship.y);
+        if(inside(p,6*k)){ c.strokeStyle=w.col; c.lineWidth=1.6*k; const s=(5+Math.sin(now/200))*k;
+          if(w.via) c.setLineDash([2*k,2*k]);
+          c.beginPath(); c.moveTo(p[0],p[1]-s); c.lineTo(p[0]+s,p[1]); c.lineTo(p[0],p[1]+s); c.lineTo(p[0]-s,p[1]); c.closePath(); c.stroke();
+          c.setLineDash([]); }
+        else rimPin(w.x,w.y,w.col,null,dd); }
       if(ox!=null){ const p=P(ox,oy), dd=Math.hypot(ox-ship.x,oy-ship.y);
         if(inside(p,6*k)){ c.strokeStyle="#ffe066"; c.lineWidth=1.6*k; const s=(5+Math.sin(now/200))*k;
           c.beginPath(); c.moveTo(p[0],p[1]-s); c.lineTo(p[0]+s,p[1]); c.lineTo(p[0],p[1]+s); c.lineTo(p[0]-s,p[1]); c.closePath(); c.stroke(); }
@@ -5631,7 +5663,222 @@ function renderBuffs(){
     if(bars[i]) bars[i].style.width=clamp(b.t/BUFF_DURATION*100,0,100)+"%";
   });
 }
+
+/* ---------- mission tracker (v5.14): left window, up to 5 tracked missions, waypoints on every map ----------
+   Tracking is a flag on each mission: ship.sagaUntracked for the saga, q.untracked on a contract.
+   Both live in the save slot. New missions start tracked while there is room for them. */
+const TRACK_MAX=5;
+const TRACK_SAGA_COL="#ffd166";
+const TRACK_COLS=["#5fd8e8","#ff8ad8","#9be36a","#ff9f4a","#b48cff"];
+const TRACK_TITLES={bounty:"BOUNTY",supply:"SUPPLY RUN",survey:"SURVEY",courier:"COURIER RUN",rescue:"RESCUE"};
+function mtEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function mtPlain(h){ return String(h==null?"":h).replace(/<[^>]*>/g,""); }
+/* jumps between two sectors; the Umbral Reach is only reached through the Shadow Gate in sector 16 */
+function mtDist(a,b){
+  if(a==null||b==null||!SECTOR_DIST[a]&&a!==SECRET_SECTOR) return -1;
+  if(a===b) return 0;
+  if(a===SECRET_SECTOR){ const d=SECTOR_DIST[16]?SECTOR_DIST[16][b]:-1; return d<0?-1:d+1; }
+  if(b===SECRET_SECTOR){ const d=SECTOR_DIST[a]?SECTOR_DIST[a][16]:-1; return d<0?-1:d+1; }
+  const d=SECTOR_DIST[a][b]; return d==null?-1:d;
+}
+/* the nearest sector with a station, counting from the ship's sector */
+function mtNearestStation(){
+  let best=null, bd=1e9;
+  sectors.forEach((s,j)=>{ if(!s.station) return; const d=mtDist(ship.sector,j); if(d>=0&&d<bd){ bd=d; best=j; } });
+  return best;
+}
+/* where the player's own saga-givers stand: the nearest of the race's sectors */
+function mtGiver(){
+  let best=null, bd=1e9;
+  sectors.forEach((s,j)=>{
+    if(!s.raceNpc||s.raceNpc.race!==ship.race||!s.raceNpc.npcs.length) return;
+    const d=mtDist(ship.sector,j); if(d>=0&&d<bd){ bd=d; best={sector:j,x:s.raceNpc.npcs[0].x,y:s.raceNpc.npcs[0].y,name:s.raceNpc.npcs[0].name}; }
+  });
+  return best;
+}
+/* the best rock of an ore: this sector first, then the nearest sector that has some */
+function mtOreSpot(ore,first){
+  const order=sectors.map((s,j)=>j).filter(j=>j!==SECRET_SECTOR||ship.sector===SECRET_SECTOR)
+    .sort((a,b)=>(a===first?-1:b===first?1:0)||((mtDist(ship.sector,a)+1||99)-(mtDist(ship.sector,b)+1||99)));
+  for(const j of order){ const sp=sagaOreSpot(sectors[j],ore); if(sp) return {sector:j,x:sp.x,y:sp.y}; }
+  return null;
+}
+function mtStationAt(j){ const s=sectors[j]; return s&&s.station?{sector:j,x:s.station.x,y:s.station.y}:{sector:j,x:null,y:null}; }
+function mtSaga(){
+  if(!ship.race) return null;
+  ensureRaceChain();
+  const c=RACE_CHAINS[ship.race], idx=ship.raceStep||0;
+  if(!c||idx>=c.length) return null;
+  const st=c[idx], r=raceDef(), q=ship.raceQuest;
+  const m={key:"saga", kind:"saga", col:TRACK_SAGA_COL,
+    title:(r?r.name.toUpperCase():"RACE")+" SAGA", step:st.n, steps:30,
+    tracked:!ship.sagaUntracked, sector:null, x:null, y:null, obj:""};
+  if(!q){
+    const g=mtGiver();
+    m.obj="Find your saga-giver"+(g?" ("+g.name+") in "+SECTOR_NAMES[g.sector]:"")+" to take this step";
+    if(g){ m.sector=g.sector; m.x=g.x; m.y=g.y; }
+    return m;
+  }
+  const prog=(st.type==="prospect"||st.type==="craft")?" ("+(q.have||0)+"/"+q.need+")":"";
+  if(st.type==="shadowgate"){
+    m.obj=st.desc; m.sector=16;
+    const sg=(sectors[16].pois||[]).find(p=>p.name==="Shadow Gate"); if(sg){ m.x=sg.x; m.y=sg.y; }
+  } else if(st.type==="craft"){
+    m.obj=st.desc+prog+" at any station forge";
+    const n=mtNearestStation(); if(n!=null) Object.assign(m,mtStationAt(n));
+  } else if(st.type==="escort"&&ship.sagaEscort){
+    m.obj="Escort the convoy and dock at any station";
+    const n=mtNearestStation(); if(n!=null) Object.assign(m,mtStationAt(n));
+  } else {
+    m.obj=st.desc+prog; m.sector=q.sector; m.x=q.x; m.y=q.y;
+  }
+  return m;
+}
+function mtQuest(q,ci){
+  const t=q.type||"contract";
+  const m={key:"q"+t+":"+q.id, kind:t, q, col:TRACK_COLS[ci%TRACK_COLS.length],
+    title:TRACK_TITLES[t]||t.toUpperCase(), step:1, steps:1,
+    tracked:!q.untracked, sector:null, x:null, y:null, obj:mtPlain(questProgressText(q))};
+  if(t==="bounty"){
+    const ok=e=>e&&!e.dead&&(q.species==="any"||e.species===q.species);
+    const nearIn=j=>{ let b=null,bd=1e18; for(const e of (sectors[j].enemies||[])) if(ok(e)){ const d=(e.x-ship.x)**2+(e.y-ship.y)**2; if(d<bd){ bd=d; b=e; } } return b; };
+    m.title+=" \u00b7 "+(SECTOR_NAMES[q.origin]||"").toUpperCase();
+    m.obj=q.desc+" ("+q.have+"/"+q.need+")";
+    const here=nearIn(ship.sector);
+    if(here){ m.sector=ship.sector; m.x=here.x; m.y=here.y; }
+    else { const there=sectors[q.origin]?nearIn(q.origin):null;
+      if(there){ m.sector=q.origin; m.x=there.x; m.y=there.y; } else if(sectors[q.origin]) Object.assign(m,mtStationAt(q.origin)); }
+  } else if(t==="supply"){
+    const carry=Math.min(oreQty(q.ore),q.need), ore=oreById(q.ore);
+    m.title+=" \u00b7 "+String(q.station||"").toUpperCase(); m.steps=2;
+    if(carry<q.need){
+      m.step=1; m.obj="Mine "+(q.need-carry)+" more "+(ore?ore.name:"ore")+" ("+carry+"/"+q.need+" aboard)";
+      const sp=mtOreSpot(q.ore,ship.sector); if(sp) Object.assign(m,sp);
+    } else {
+      m.step=2; m.obj="Dock at "+(q.station||"the station")+" and turn in "+q.need+"\u00d7 "+(ore?ore.name:"ore");
+      Object.assign(m,mtStationAt(q.origin));
+    }
+  } else if(t==="survey"){
+    m.title+=" \u00b7 "+(SECTOR_NAMES[q.target]||"").toUpperCase();
+    m.obj="Jump into "+SECTOR_NAMES[q.target]; m.sector=q.target;
+  } else if(t==="courier"){
+    m.title+=" \u00b7 "+(SECTOR_NAMES[q.target]||"").toUpperCase();
+    m.obj="Dock at "+q.station+" in "+SECTOR_NAMES[q.target]; Object.assign(m,mtStationAt(q.target));
+  } else if(t==="rescue"){
+    m.title+=" \u00b7 "+String(q.survivor||"").toUpperCase(); m.steps=2;
+    if(q.stage===1){
+      m.step=1; m.obj="Reach the crash site in "+SECTOR_NAMES[q.origin];
+      const os=sectors[q.origin], gv=os&&os.rescue&&os.rescue.givers.find(g=>g.id===q.id);
+      m.sector=q.origin; if(gv){ m.x=gv.site.x; m.y=gv.site.y; }
+    } else {
+      m.step=2; m.obj="Dock at any station with the pod ("+Math.max(0,Math.round(ship.escortHull||0))+"% hull)";
+      const n=mtNearestStation(); Object.assign(m,mtStationAt(n!=null?n:q.target));
+    }
+  } else if(q.target!==undefined&&sectors[q.target]) Object.assign(m,mtStationAt(q.target));
+  return m;
+}
+/* every active mission, saga first; enforces the limit of 5 tracked */
+let mtCache=null;
+function trackList(force){
+  const now=performance.now();
+  if(!force&&mtCache&&now-mtCache.t<250) return mtCache.list;
+  const list=[]; const s=mtSaga(); if(s) list.push(s);
+  (ship.quests||[]).forEach((q,i)=>list.push(mtQuest(q,i)));
+  let n=0;
+  for(const m of list) if(m.tracked){ if(n<TRACK_MAX) n++; else { m.tracked=false; if(m.q) m.q.untracked=true; else ship.sagaUntracked=true; } }
+  mtCache={t:now,list}; return list;
+}
+function trackedMissions(force){ return trackList(force).filter(m=>m.tracked); }
+function setTracked(key,on){
+  const list=trackList(true), m=list.find(x=>x.key===key); if(!m) return false;
+  if(on&&!m.tracked&&list.filter(x=>x.tracked).length>=TRACK_MAX){
+    toast("YOU CAN TRACK UP TO "+TRACK_MAX+" MISSIONS","var(--hud-amber)",3); return false; }
+  if(m.q) m.q.untracked=!on; else ship.sagaUntracked=!on;
+  mtCache=null; renderTracker(true);
+  try{ saveGame(false); }catch(e){}
+  return true;
+}
+/* the gate (or the Shadow Gate) to take from sector `from` toward sector `to` */
+function mtNextGate(from,to){
+  const sec=sectors[from]; if(!sec) return null;
+  const d=mtDist(from,to); if(d<=0) return null;
+  if(to===SECRET_SECTOR&&from===16){ const sg=(sec.pois||[]).find(p=>p.name==="Shadow Gate"); return sg?{x:sg.x,y:sg.y,to:SECRET_SECTOR}:null; }
+  let best=null, bd=1e18;
+  for(const g of (sec.gates||[])){
+    if(g.to===undefined||mtDist(g.to,to)!==d-1) continue;
+    const dd=(g.x-ship.x)**2+(g.y-ship.y)**2; if(dd<bd){ bd=dd; best=g; }
+  }
+  return best;
+}
+/* sectors on the way, from `from` to `to` (both included) */
+function mtRoute(from,to){
+  const out=[from]; let cur=from, guard=0;
+  while(cur!==to&&guard++<40){
+    const d=mtDist(cur,to); if(d<=0) break;
+    let nx=null;
+    if(cur===16&&to===SECRET_SECTOR) nx=SECRET_SECTOR;
+    else for(const g of (sectors[cur].gates||[])) if(g.to!==undefined&&mtDist(g.to,to)===d-1){ nx=g.to; break; }
+    if(nx==null) break; out.push(nx); cur=nx;
+  }
+  return out;
+}
+/* waypoints to draw in one sector: the mission's own spot when it is here,
+   otherwise the gate to take next */
+function trackWaypointsHere(sec){
+  const out=[];
+  for(const m of trackedMissions()){
+    if(m.sector==null) continue;
+    if(m.sector===sec.idx){ if(m.x!=null) out.push({x:m.x,y:m.y,col:m.col,label:m.title,m,via:false}); continue; }
+    if(sec.idx!==ship.sector) continue;
+    const g=mtNextGate(sec.idx,m.sector);
+    if(g) out.push({x:g.x,y:g.y,col:m.col,label:"\u2192 "+m.title,m,via:true,jumps:mtDist(sec.idx,m.sector)});
+  }
+  return out;
+}
+let mtKey="", mtT=0;
+function renderTracker(force){
+  const el=$("mtrack"); if(!el) return;
+  const now=performance.now();
+  if(!force&&now-mtT<300) return; mtT=now;
+  if(!started||ship.dead){ if(el.style.display!=="none") el.style.display="none"; mtKey=""; return; }
+  const list=trackedMissions(force);
+  if(!list.length){ if(el.style.display!=="none") el.style.display="none"; mtKey=""; return; }
+  let h='<div class="mthead">MISSIONS <span>'+list.length+'/'+TRACK_MAX+'</span></div>';
+  for(const m of list){
+    let where="";
+    if(m.sector!=null){
+      if(m.sector===ship.sector){ if(m.x!=null){ const d=Math.hypot(m.x-ship.x,m.y-ship.y); where=d>=1000?(d/1000).toFixed(1)+"k":Math.round(d)+"u"; } }
+      else { const j=mtDist(ship.sector,m.sector); if(j>0) where=j+(j===1?" JUMP":" JUMPS"); }
+    }
+    h+='<div class="mtq" style="--mc:'+m.col+'"><div class="mtt"><i></i>'+mtEsc(m.title)+'</div>'+
+      '<div class="mts">STEP '+m.step+' / '+m.steps+(where?'<b>'+where+'</b>':'')+'</div>'+
+      '<div class="mto">'+mtEsc(m.obj)+'</div></div>';
+  }
+  if(h!==mtKey){ mtKey=h; el.innerHTML=h; }
+  if(el.style.display!=="block") el.style.display="block";
+}
+/* mission log: a TRACK toggle on each row (rows follow the log's own order: saga, then contracts) */
+function mtLogToggles(body){
+  const rows=body.querySelectorAll(".mrow"); if(!rows.length) return;
+  const list=trackList(true), saga=list.find(m=>m.key==="saga"), cons=list.filter(m=>m.key!=="saga");
+  let i=0;
+  const add=(row,m)=>{
+    if(!row||!m) return;
+    const b=document.createElement("button");
+    b.className="mtrk"+(m.tracked?" on":"");
+    b.textContent=m.tracked?"\u25C9 TRACKED":"\u25CB TRACK";
+    b.title=m.tracked?"Stop tracking this mission":"Track this mission (up to "+TRACK_MAX+")";
+    b.style.setProperty("--mc",m.col);
+    b.onclick=ev=>{ ev.stopPropagation(); if(setTracked(m.key,!m.tracked)){ SND.click(); renderMlog(); } };
+    row.classList.add("mtrow"); row.appendChild(b);
+  };
+  if(ship.race){ if(saga) add(rows[0],saga); i=1; }
+  cons.forEach((m,j)=>add(rows[i+j],m));
+  const sub=$("mlogsub");
+  if(sub) sub.textContent+=" \u00b7 TRACKING "+list.filter(m=>m.tracked).length+" / "+TRACK_MAX;
+}
 function renderQuestHud(){
+  mtCache=null; renderTracker(true);
   const el=$("questlist");
   let html="";
   if(ship.race){
@@ -9227,6 +9474,7 @@ function renderMlog(){
   if(!n) body.innerHTML='<div class="mnone">No active missions. Hail distress beacons, '+
     'visit station MISSION desks, or seek your race\u2019s saga-giver.</div>';
   $("mlogsub").textContent=n+" ACTIVE "+(n===1?"ENTRY":"ENTRIES");
+  mtLogToggles(body);
 }
 /* ---------- settings ---------- */
 const SETTINGS={music:.16, sfx:.34, showFeed:true, tutorial:true};
@@ -9426,19 +9674,22 @@ function renderSmap(){
       g+=`<text x="${x}" y="${y+SFR.labelDy(sec,nv)}" text-anchor="middle" font-size="8"
         font-family="monospace" fill="#9fc4d4" opacity=".85">${nv.name.toUpperCase()}</text>`;
   }
-  /* active mission destinations in this sector */
-  for(const md of missionDestinations()){
-    if(md.sector!==ship.sector || md.x===null) continue;
-    const mx=sx(md.x), my=sy(md.y);
-    g+=`<circle cx="${mx}" cy="${my}" r="13" fill="none" stroke="#ffd166"
-      stroke-width="2" opacity=".9"/>`;
-    g+=`<circle cx="${mx}" cy="${my}" r="19" fill="none" stroke="#ffd166"
-      stroke-width="1" opacity=".45"/>`;
-    g+=`<text x="${mx}" y="${my+4.5}" text-anchor="middle" font-size="13"
-      font-family="monospace" fill="#ffd166">!</text>`;
-    g+=`<text x="${mx}" y="${my-24}" text-anchor="middle" font-size="8"
-      font-family="monospace" fill="#ffd166">${md.label}</text>`;
-  }
+  /* tracked mission waypoints (mission tracker): the spot itself, or the gate to take next */
+  { const seen={};
+  for(const md of trackWaypointsHere(sec)){
+    const mx=sx(md.x), my=sy(md.y), k=Math.round(mx)+","+Math.round(my), n=seen[k]=(seen[k]||0)+1, c=md.col;
+    const r=13+(n-1)*6;
+    g+=`<circle cx="${mx}" cy="${my}" r="${r}" fill="none" stroke="${c}"
+      stroke-width="2" opacity=".9" ${md.via?'stroke-dasharray="4 3"':''}/>`;
+    if(n===1){
+      g+=`<circle cx="${mx}" cy="${my}" r="19" fill="none" stroke="${c}" stroke-width="1" opacity=".45"/>`;
+      g+=`<text x="${mx}" y="${my+4.5}" text-anchor="middle" font-size="13"
+        font-family="monospace" fill="${c}">${md.via?'\u2192':'!'}</text>`;
+    }
+    const lab=md.label+(md.via?" ("+md.jumps+(md.jumps===1?" JUMP)":" JUMPS)"):"");
+    g+=`<text x="${mx}" y="${my-24-(n-1)*11}" text-anchor="middle" font-size="8"
+      font-family="monospace" fill="${c}" stroke="#05101a" stroke-width="3" paint-order="stroke">${mtEsc(lab)}</text>`;
+  } }
   /* the player — a solid arrowhead that points where the ship is actually
      heading. Same convention as the radar marker: nose toward +X, rotated by
      ship.angle (map screen space is x-right / y-down). */
@@ -9492,6 +9743,17 @@ function renderGmap(){
     s+=`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
       stroke="#9b4aff" stroke-width="2" stroke-dasharray="3 6" opacity=".8"/>`;
   }
+  /* tracked mission routes (mission tracker): dashed line in the mission's colour along the jumps */
+  trackedMissions().forEach((m,k)=>{
+    if(m.sector==null||m.sector===ship.sector) return;
+    const rt=mtRoute(ship.sector,m.sector), off=(k-2)*2.2;
+    for(let r=0;r+1<rt.length;r++){
+      if(rt[r+1]===SECRET_SECTOR&&!secretKnown) break;
+      const pa=P(rt[r]), pb=P(rt[r+1]);
+      s+=`<line x1="${pa.x+off}" y1="${pa.y+off}" x2="${pb.x+off}" y2="${pb.y+off}" stroke="${m.col}"
+        stroke-width="2.2" stroke-dasharray="7 5" opacity=".85" stroke-linecap="round"/>`;
+    }
+  });
   /* sector nodes: every node, charted or not, shows its tier colour and level band */
   const shown=i=>!(i===SECRET_SECTOR && !secretKnown);
   /* label placement: under the node, else above, right or left, whichever
@@ -9527,18 +9789,19 @@ function renderGmap(){
     s+=`<g class="gmnode" data-sec="${i}">`;
     s+=`<circle cx="${p.x}" cy="${p.y}" r="30" fill="#000" opacity="0"/>`;   /* hover target */
     /* any active business in this sector — contracts, rescues, or the saga */
-    const dests=missionDestinations().filter(d=>d.sector===i);
+    /* tracked missions in this sector (mission tracker): one diamond per mission, in its colour */
+    const dests=trackedMissions().filter(m=>m.sector===i);
     const isQuestTarget=dests.length>0;
     if(i===ship.sector)
       s+=`<circle cx="${p.x}" cy="${p.y}" r="21" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`;
     if(isQuestTarget){
-      const hasSaga=dests.some(d=>d.kind==="saga");
-      const mcol=hasSaga?"#ffd166":"#ffb84d";
-      s+=`<rect x="${p.x-26}" y="${p.y-26}" width="52" height="52" fill="none"
-        stroke="${mcol}" stroke-width="1.6" transform="rotate(45 ${p.x} ${p.y})"/>`;
+      dests.forEach((d,k)=>{ const hw=26+k*4;
+        s+=`<rect x="${p.x-hw}" y="${p.y-hw}" width="${hw*2}" height="${hw*2}" fill="none"
+          stroke="${d.col}" stroke-width="1.6" transform="rotate(45 ${p.x} ${p.y})"/>`; });
+      const mcol=dests[0].col;
       s+=`<circle cx="${p.x+24}" cy="${p.y-24}" r="8" fill="#0a1c22" stroke="${mcol}" stroke-width="1.4"/>`;
       s+=`<text x="${p.x+24}" y="${p.y-20}" text-anchor="middle" font-size="11"
-        font-family="monospace" fill="${mcol}">!</text>`;
+        font-family="monospace" fill="${mcol}">${dests.length>1?dests.length:'!'}</text>`;
     }
     if(sec.visited){
       s+=`<circle cx="${p.x}" cy="${p.y}" r="14" fill="#0a1c22" stroke="${tc}" stroke-width="2.6"/>`;
@@ -10836,7 +11099,7 @@ async function saveGame(showToast){
     hull:ship.hull, hullMax:ship.hullMax, shield:ship.shield, energy:ship.energy,
     sector:ship.sector, x:ship.x, y:ship.y, angle:ship.angle,
     registered:ship.registered, sortMode:ship.sortMode||null, race:ship.race||null,
-    raceStep:ship.raceStep||0, raceQuest:ship.raceQuest||null, sagaEscort:ship.sagaEscort||false,
+    raceStep:ship.raceStep||0, sagaUntracked:!!ship.sagaUntracked, raceQuest:ship.raceQuest||null, sagaEscort:ship.sagaEscort||false,
     escort:ship.escort||null, escortHull:ship.escortHull||0,
     buffs:ship.buffs||[],
     rescues:sectors.map(sc=>sc.rescue?sc.rescue.givers.map(g=>g.state):null),
@@ -10898,6 +11161,8 @@ function loadGame(data){
   ship.captainName=cleanName(data.captainName); ship.shipName=cleanName(data.shipName);
   ensureNames();   /* older saves get names here, kept on the next save */
   ship.raceQuest=data.raceQuest||null;
+  ship.sagaUntracked=!!data.sagaUntracked;
+  mtCache=null; mtKey="";
   ship.sagaEscort=data.sagaEscort||false;
   ship.sortMode=data.sortMode||null;
   ship.escort=data.escort||null;
@@ -11138,6 +11403,7 @@ $("launch").onclick=async ()=>{
   renderSlotList();
 };
 function beginNewGame(raceId){
+  ship.sagaUntracked=false; mtCache=null; mtKey="";
   resetRunState();
   const r=RACES.find(x=>x.id===raceId);
   ship.race=raceId;
@@ -12350,6 +12616,7 @@ function spawnParticles(sec,x,y,h,color,n){
 /* ---------- HUD ---------- */
 let hudTimer=0;
 function updateHud(force){
+  renderTracker(force);
   hudTimer-=1; if(!force && hudTimer>0) return; hudTimer=6;
   { const sn=(ship.shipName||"").toUpperCase(), el=$("shipname"); if(el&&el.textContent!==sn) el.textContent=sn; }
   $("hullbar").firstElementChild.style.width=(ship.hull/ship.hullMax*100)+"%";
@@ -12870,8 +13137,7 @@ function drawRadar(sec){
     const npcCol=(sec.raceNpc.race===ship.race)?"#ffd166":"#6a6a7a";
     for(const npc of sec.raceNpc.npcs) blip(npc.x,npc.y,npcCol,8,RANGE_CLOSE);
   }
-  if(ship.raceQuest && ship.raceQuest.sector===sec.idx)
-    blip(ship.raceQuest.x,ship.raceQuest.y,"#ffe066",7);
+  for(const w of trackWaypointsHere(sec)) blip(w.x,w.y,w.col,7);   /* tracked mission waypoints */
   if(ship.sagaEscort) blip(sagaEscortPos.x,sagaEscortPos.y,"#ffd166",5);
   for(const poi of (sec.pois||[])) blip(poi.x,poi.y, poi.found?"#2a6f7a":"#7be0ff", 5, RANGE_MED, "circle");
   for(const wl of (sec.wells||[])) blip(wl.x,wl.y,"#9b6ee8",6,RANGE_MED);
