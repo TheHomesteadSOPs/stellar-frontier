@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.17.0 pre-alpha · build 086</title>
+<title>Stellar Frontier v5.17.1 pre-alpha · build 087</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.17.0-pre-alpha · b086</span></div>
+    <span style="color:#3d525a">BUILD v5.17.1-pre-alpha · b087</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -4171,11 +4171,37 @@ function itemIconSVG(it,size){
     ${halo}${g}${pips}${qmark}</svg>`;
 }
 
+/* ---------- equipment type in plain words (BEAM WEAPON, MINING LASER, ...) ---------- */
+const ITEM_TYPE_NAMES={shield:"SHIELD",engine:"ENGINE",reactor:"REACTOR",miner:"MINING LASER"};
+const ITEM_TYPE_COLORS={shield:"#9b8cff",engine:"#ffb84d",reactor:"#c58cff",miner:"#ffd166"};
+function slotTypeLabel(slot,wtype){
+  if(slot==="weapon") return (wtype&&WTYPES[wtype]?WTYPES[wtype].label+" ":"")+"WEAPON";
+  return ITEM_TYPE_NAMES[slot]||(SLOT_LABEL[slot]||String(slot||"")).toUpperCase();
+}
+function slotTypeColor(slot,wtype){
+  if(slot==="weapon") return wtype&&WTYPES[wtype]?WTYPES[wtype].color:"#ff6b6b";
+  return ITEM_TYPE_COLORS[slot]||"#9fc4d4";
+}
+function itemTypeLabel(it){ return it?slotTypeLabel(it.slot,it.wtype):""; }
+function itemTypeBadge(slot,wtype){
+  const c=slotTypeColor(slot,wtype);
+  return '<span class="ittype" style="color:'+c+';border-color:'+c+'88">'+slotTypeLabel(slot,wtype)+'</span>';
+}
+(function(){
+  if(typeof document==="undefined"||!document.head||document.getElementById("ittype-css")) return;
+  const s=document.createElement("style"); s.id="ittype-css";
+  s.textContent=".ittype{display:inline-block;font-size:10px;letter-spacing:1.2px;line-height:14px;"+
+    "padding:0 5px;margin:0 0 0 7px;border:1px solid;border-radius:3px;vertical-align:1px;"+
+    "font-weight:600;white-space:nowrap;background:rgba(7,20,26,.55)}"+
+    "#invtip .ittype{margin:2px 0 3px 0}";
+  document.head.appendChild(s);
+})();
+
 function itemTitleHtml(it){
   const R=RARITY[it.rarity];
-  const wt=it.wtype?` · <span style="color:${WTYPES[it.wtype].color}">${WTYPES[it.wtype].label}</span>`:"";
+  const wt="";
   return `<span style="display:flex;gap:9px;align-items:flex-start">${itemIconSVG(it,38)}
-    <span><span style="color:${R.css}">[T${it.tier}] ${it.name}</span>
+    <span><span style="color:${R.css}">[T${it.tier}] ${it.name}</span>${itemTypeBadge(it.slot,it.wtype)}
     <span class="desc">${R.name} · QUALITY ${it.quality}%${wt} · ${statDesc(it)}
     <br>requires ${SLOT_TRACK[it.slot]} level ${it.tier} · slot: ${SLOT_LABEL[it.slot]}</span></span></span>`;
 }
@@ -11675,7 +11701,7 @@ function equipItem(uid){
   ship.equip[it.slot]=it;
   if(old) ship.hold.push({kind:"item",item:old});   /* swap into the freed slot */
   applyEquip(); SND.equip();
-  toast(it.name.toUpperCase()+" FITTED","var(--hud-green)");
+  toast(it.name.toUpperCase()+" ("+itemTypeLabel(it)+") FITTED","var(--hud-green)");
   renderInv(); updateHud(true);
 }
 /* Fitting slots are never left empty: a hull always flies fully fitted.
@@ -11785,7 +11811,8 @@ function tipForEntry(e,mode){
   const isFitted=isSlotView===true;
   const wt=it.wtype?' · '+WTYPES[it.wtype].label:'';
   let html='<h4 style="color:'+R.css+'">[T'+it.tier+'] '+it.name.toUpperCase()+'</h4>'+
-    '<div class="tipfit">'+R.name+' · QUALITY '+it.quality+'%'+wt+' · '+SLOT_LABEL[it.slot]+'</div>';
+    itemTypeBadge(it.slot,it.wtype)+
+    '<div class="tipfit">'+R.name+' · QUALITY '+it.quality+'%</div>';
   html+='<div style="margin-top:5px">'+statLinesHTML(it,!isFitted)+'</div>';
   const vendorView=mode==="vendor";
   if(!isFitted && fitted && fitted.stats)
@@ -12116,6 +12143,7 @@ function buildForge(st){
     const row=document.createElement("div"); row.className="trow";
     row.innerHTML='<span class="nm" style="color:'+RARITY[R].css+'">'+E.name+
       ' <span style="color:var(--hud-cyan-dim)">[T'+CRAFT_TIER[R]+']</span>'+
+      itemTypeBadge(E.slot,E.wtype)+
       '<span class="desc">'+recipeRowHTML(E.need,compQty)+'</span></span>';
     const b=document.createElement("button"); b.textContent="FABRICATE";
     b.style.borderColor=RARITY[R].css; b.style.color=RARITY[R].css;
@@ -12125,7 +12153,7 @@ function buildForge(st){
       const it=craftItem(G.g,R);
       addItemToHold(it);
       SND.equip(); if(R>=3) SND.questDone();
-      toast("FABRICATED: "+it.name.toUpperCase()+" ("+RARITY[R].name+")",RARITY[R].css,5);
+      toast("FABRICATED: "+it.name.toUpperCase()+" — "+itemTypeLabel(it)+" ("+RARITY[R].name+")",RARITY[R].css,5);
       addXp("trade",60+R*90);
       refreshDockUI(); updateHud(true);
     };
@@ -12252,7 +12280,7 @@ function buildOutfit(st){
       addItemToHold(it);
       st.stock.splice(st.stock.indexOf(it),1);
       SND.pickupItem();
-      toast(it.name.toUpperCase()+" PURCHASED — FIT IT VIA [I]","var(--hud-green)");
+      toast(it.name.toUpperCase()+" ("+itemTypeLabel(it)+") PURCHASED — FIT IT VIA [I]","var(--hud-green)");
       refreshDockUI(); updateHud(true);
     };
     row.appendChild(btn);
@@ -13724,7 +13752,7 @@ function update(dt){
         }
         SND.pickupItem();
         const R=RARITY[d.item.rarity];
-        toast(R.name+" SALVAGE: "+d.item.name.toUpperCase()+" [T"+d.item.tier+"]", R.css);
+        toast(R.name+" SALVAGE: "+d.item.name.toUpperCase()+" — "+itemTypeLabel(d.item)+" [T"+d.item.tier+"]", R.css);
       } else if(d.kind==="ore"){
         if(!addOre(d.ore,d.qty||1)){
           if(Math.random()<dt*4) toast("HOLD FULL — MINERAL LEFT ADRIFT","var(--hud-red)");
