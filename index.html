@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.21.0 pre-alpha · build 092</title>
+<title>Stellar Frontier v5.22.0 pre-alpha · build 093</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.21.0-pre-alpha · b092</span></div>
+    <span style="color:#3d525a">BUILD v5.22.0-pre-alpha · b093</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3722,6 +3722,366 @@
     gas:[[9400,2400],[22000,2400],[31600,10600],[31400,23400],[2600,13600],[24200,31600],[13600,27600],[20800,19800]],
     fieldMax:2600, accent:"neon"
   };
+  /* ================= Solaris Crown (sector 1): golden arcs and high commerce under a giant star ================= */
+  function solKit(){
+    if(SFR.cache.sol) return SFR.cache.sol;
+    return SFR.cache.sol={ ivory:Mt(0xf2ead8,{m:.25,r:.35}), gold:Mt(0xe0b050,{m:.9,r:.25}), bronze:Mt(0xa87038,{m:.8,r:.4}), navy:Mt(0x1e2a48,{m:.6,r:.45}),
+      steel:Mt(0x7a7c86,{m:.8,r:.4}), rock:Mt(0x6a5a48,{m:.1,r:.9}), dark:Mt(0x2a2420,{m:.6,r:.6}),
+      sun:Mt(0xfff2c0,{e:0xffc040,ei:2}), amber:Mt(0xffd070,{e:0xffa020,ei:1.6}), glass:Mt(0xfff0c8,{m:.1,r:.1,e:0x805a10,ei:.5}) };
+  }
+  function sArc(g,x,y,z,r,t,mat,ry,arc){ return add(g,new THREE.TorusGeometry(r,t,6,32,arc||Math.PI),mat,x,y,z,0,ry||0,0); }
+  /* Crownport: a crown of gold. Eight tall points rise from a tilted ivory ring around a domed exchange, with berths along the ring */
+  function buildCrownport(sz){
+    const K=kit(), S=solKit(), g=new THREE.Group(), s=sz, R=rng(101);
+    add(g,new THREE.CylinderGeometry(s*.42,s*.44,s*.06,32),S.ivory,0,0,0);
+    add(g,new THREE.TorusGeometry(s*.43,s*.02,8,48),S.gold,0,s*.03,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.38,s*.38,s*.02,32,1,true),K.lamp,0,-s*.03,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2, x=Math.cos(a)*s*.4, z=Math.sin(a)*s*.4, h=i%2?s*.22:s*.32;
+      add(g,new THREE.CylinderGeometry(s*.025,s*.04,h,6),S.gold,x,h/2,z); add(g,new THREE.OctahedronGeometry(s*.03,0),S.amber,x,h+s*.02,z); }
+    for(let i=0;i<8;i++){ const a=(i+.5)/8*TAU2; const m=sArc(g,Math.cos(a)*s*.4,s*.03,Math.sin(a)*s*.4,s*.15,s*.01,S.gold,-a+Math.PI/2); m.scale.set(1,.5,1); }
+    add(g,new THREE.CylinderGeometry(s*.22,s*.26,s*.1,24),S.navy,0,s*.08,0);
+    add(g,new THREE.SphereGeometry(s*.2,24,12,0,TAU2,0,Math.PI/2),S.glass,0,s*.13,0);
+    for(let i=0;i<6;i++) add(g,new THREE.TorusGeometry(s*.2,s*.006,4,24,Math.PI),S.gold,0,s*.13,0,0,i/6*Math.PI,0);
+    add(g,new THREE.CylinderGeometry(s*.015,s*.02,s*.2,6),S.gold,0,s*.4,0); add(g,new THREE.SphereGeometry(s*.04,12,8),S.sun,0,s*.52,0); glow(g,0xffc040,s*.5,.4,s*.52);
+    for(let i=0;i<12;i++){ const a=i/12*TAU2+.13; add(g,new THREE.BoxGeometry(s*.1,s*.03,s*.04),S.ivory,Math.cos(a)*s*.49,-s*.01,Math.sin(a)*s*.49,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.02,s*.01,s*.03),K.lamp,Math.cos(a)*s*.545,s*.01,Math.sin(a)*s*.545,0,-a,0); }
+    add(g,new THREE.CylinderGeometry(s*.12,s*.02,s*.3,12),S.ivory,0,-s*.18,0);
+    return g;
+  }
+  /* Solaris Crown Hub: a tall golden arch over a trading ring, the arch framing the giant star */
+  function buildSolarisHub(sz){
+    const K=kit(), S=solKit(), g=new THREE.Group(), s=sz*2.4;
+    add(g,new THREE.TorusGeometry(s*.26,s*.04,8,36),S.ivory,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.26,s*.042,4,36),S.gold,0,s*.012,0,Math.PI/2).scale.set(1,1,.3);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.BoxGeometry(s*.2,s*.025,s*.025),S.steel,Math.cos(a)*s*.13,0,Math.sin(a)*s*.13,0,-a,0); }
+    add(g,new THREE.CylinderGeometry(s*.07,s*.08,s*.08,12),S.navy,0,0,0);
+    sArc(g,0,0,0,s*.34,s*.022,S.gold,0); sArc(g,0,0,0,s*.3,s*.01,S.amber,0);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2+.2; add(g,new THREE.BoxGeometry(s*.04,s*.02,s*.03),K.lamp,Math.cos(a)*s*.3,0,Math.sin(a)*s*.3,0,-a,0); }
+    return g;
+  }
+  /* Royal Exchange: a stepped ivory ziggurat of trading floors under gold awnings, a ring of berths at its foot */
+  function buildRoyalExchange(sz){
+    const K=kit(), S=solKit(), g=new THREE.Group(), s=sz*2.4, KL=()=>K.lamp;
+    [[.3,0],[.23,.06],[.16,.12],[.09,.18]].forEach(([w,y],i)=>{ add(g,new THREE.BoxGeometry(s*w*2,s*.06,s*w*2),i%2?S.navy:S.ivory,0,s*y,0); for(const [dx,dz,lx,lz] of [[1,0,.012,w*2],[-1,0,.012,w*2],[0,1,w*2,.012],[0,-1,w*2,.012]]) add(g,new THREE.BoxGeometry(s*lx,s*.012,s*lz),S.gold,dx*s*w,s*y+s*.034,dz*s*w);
+      for(let k=0;k<4;k++){ const a=k/4*TAU2; add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.012),KL(),Math.cos(a)*s*(w+.006),s*y,Math.sin(a)*s*(w+.006),0,-a+Math.PI/2,0); } });
+    add(g,new THREE.ConeGeometry(s*.07,s*.14,4),S.gold,0,s*.28,0,0,Math.PI/4,0); add(g,new THREE.SphereGeometry(s*.02,8,6),S.amber,0,s*.36,0);
+    add(g,new THREE.TorusGeometry(s*.42,s*.015,6,4),S.steel,0,-s*.01,0,Math.PI/2,0,Math.PI/4);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4; add(g,new THREE.BoxGeometry(s*.12,s*.02,s*.03),S.steel,Math.cos(a)*s*.36,0,Math.sin(a)*s*.36,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.1),S.ivory,Math.cos(a)*s*.42,0,Math.sin(a)*s*.42,0,-a,0); add(g,new THREE.SphereGeometry(s*.012,6,5),K.lamp,Math.cos(a)*s*.42,s*.03,Math.sin(a)*s*.42); }
+    return g;
+  }
+  /* Goldspar Refinery: crucible towers pouring molten gold into moulds, a long conveyor of ingots out to a dock */
+  function buildGoldspar(sz){
+    const S=solKit(), g=new THREE.Group(), s=sz*2.4;
+    const rk=new THREE.Mesh(rockGeo(111),S.rock); rk.scale.set(s*.22,s*.1,s*.2); rk.position.set(-s*.18,-s*.1,0); g.add(rk);
+    for(const [x,z,h] of [[-.22,-.06,.28],[-.12,.08,.22]]){ add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*h,10),S.dark,s*x,s*h/2-s*.04,s*z);
+      add(g,new THREE.CylinderGeometry(s*.06,s*.05,s*.05,10,1,true),S.bronze,s*x,s*h-s*.02,s*z); add(g,new THREE.CircleGeometry(s*.05,10),S.amber,s*x,s*h-s*.02,s*z,-Math.PI/2); }
+    add(g,new THREE.BoxGeometry(s*.6,s*.02,s*.06),S.steel,s*.12,0,0);
+    for(let i=0;i<7;i++) add(g,new THREE.BoxGeometry(s*.04,s*.02,s*.03),S.gold,-s*.06+i*s*.06,s*.02,0);
+    add(g,new THREE.BoxGeometry(s*.1,s*.08,s*.12),S.navy,s*.44,0,0); add(g,new THREE.SphereGeometry(s*.015,6,5),S.amber,s*.44,s*.05,0);
+    glow(g,0xffa030,s*.35,.35,s*.2);
+    return g;
+  }
+  /* Crownlight Observatory: a gold telescope on a long ivory boom, a sunshade disk shielding it from the giant star */
+  function buildCrownlight(sz){
+    const S=solKit(), g=new THREE.Group(), s=sz*2.6;
+    add(g,new THREE.CylinderGeometry(s*.24,s*.24,s*.01,32),S.gold,-s*.18,s*.05,0,0,0,Math.PI/2.4);
+    add(g,new THREE.TorusGeometry(s*.24,s*.012,4,32),S.bronze,-s*.18,s*.05,0,0,Math.PI/2,Math.PI/2.4-Math.PI/2);
+    add(g,new THREE.BoxGeometry(s*.4,s*.02,s*.02),S.ivory,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.06,s*.26,12),S.ivory,s*.18,s*.04,0,0,0,-1.1);
+    add(g,new THREE.TorusGeometry(s*.055,s*.008,4,16),S.gold,s*.28,s*.09,0,0,Math.PI/2,-1.1+Math.PI/2);
+    add(g,new THREE.CircleGeometry(s*.045,12),S.glass,s*.29,s*.1,0,0,Math.PI/2,0); 
+    add(g,new THREE.BoxGeometry(s*.08,s*.06,s*.08),S.navy,s*.12,-s*.03,0);
+    return g;
+  }
+  /* Bullion Convoy Wreck: an armoured gold carrier split open, ingots spilled in a glittering trail, its escort burnt out nearby */
+  function buildBullionWreck(sz){
+    const S=solKit(), g=new THREE.Group(), s=sz*1.45, R=rng(121);
+    const a=new THREE.Group(); a.position.set(-s*.12,0,0); a.rotation.set(.2,.3,.25); g.add(a);
+    add(a,new THREE.BoxGeometry(s*.3,s*.12,s*.16),S.navy,0,0,0); add(a,new THREE.BoxGeometry(s*.32,s*.02,s*.03),S.gold,0,s*.06,s*.05); add(a,new THREE.BoxGeometry(s*.12,s*.025,s*.1),S.dark,s*.06,s*.06,-s*.02); add(a,new THREE.BoxGeometry(s*.08,s*.03,s*.06),S.amber,s*.06,s*.065,-s*.02);
+    const b=new THREE.Group(); b.position.set(s*.16,-s*.02,s*.04); b.rotation.set(-.3,-.4,-.4); g.add(b);
+    add(b,new THREE.BoxGeometry(s*.22,s*.12,s*.16),S.navy,0,0,0); add(b,new THREE.ConeGeometry(s*.08,s*.12,4),S.steel,s*.16,0,0,0,Math.PI/4,-Math.PI/2);
+    for(let i=0;i<26;i++){ const t=R(); add(g,new THREE.BoxGeometry(s*.03,s*.012,s*.016),S.gold,-s*.05+t*s*.5,(R()-.5)*s*.06,(R()-.5)*s*.12+t*s*.1,R()*3,R()*3,0); }
+    const e=new THREE.Group(); e.position.set(-s*.32,s*.02,-s*.18); e.rotation.set(.6,1.2,0); g.add(e);
+    add(e,new THREE.ConeGeometry(s*.04,s*.18,5),S.dark,0,0,0,Math.PI/2); for(const d of [1,-1]) add(e,new THREE.BoxGeometry(s*.12,s*.008,s*.05),S.dark,d*s*.06,0,-s*.04);
+    glow(g,0xffd070,s*.4,.2,0);
+    return g;
+  }
+  /* Sunward Trade Relay: a tall mast of gold rings with a solar sail fanned out behind its dishes */
+  function buildSunwardRelay(sz){
+    const S=solKit(), K=kit(), g=new THREE.Group(), s=sz*2.6;
+    add(g,new THREE.CylinderGeometry(s*.015,s*.025,s*.6,6),S.ivory,0,0,0);
+    for(let i=0;i<4;i++) add(g,new THREE.TorusGeometry(s*(.06-i*.01),s*.007,4,20),S.gold,0,-s*.2+i*s*.12,0,Math.PI/2);
+    for(let i=0;i<5;i++){ const a=-.8+i*.4; add(g,new THREE.BoxGeometry(s*.012,s*.36,s*.12),i%2?S.gold:S.glass,Math.sin(a)*s*.12,s*.05,-Math.cos(a)*s*.12-s*.04,0,a,0); }
+    for(let i=0;i<2;i++){ const d=new THREE.Group(); d.position.set((i?1:-1)*s*.06,s*.18,s*.04); d.rotation.set(-.4,i?.5:-.5,0); g.add(d);
+      add(d,new THREE.SphereGeometry(s*.08,14,6,0,TAU2,0,Math.PI/3),S.ivory,0,0,0,-Math.PI/2); }
+    add(g,new THREE.SphereGeometry(s*.02,8,6),K.lamp,0,s*.31,0);
+    return g;
+  }
+  /* Embermarket Hideout: a black-market den in a hollow rock, gold-leaf lanterns at the mouth and a smugglers' barge tied up */
+  function buildEmbermarket(sz){
+    const S=solKit(), g=new THREE.Group(), s=sz*2.0, R=rng(131);
+    const rk=new THREE.Mesh(rockGeo(132),S.rock); rk.scale.set(s*.3,s*.18,s*.26); g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.12,s*.06,8),S.dark,s*.22,s*.02,0,0,0,Math.PI/2);
+    add(g,new THREE.CircleGeometry(s*.08,10),S.amber,s*.26,s*.02,0,0,Math.PI/2,0);
+    for(let i=0;i<5;i++){ add(g,new THREE.CylinderGeometry(s*.003,s*.003,s*.06,4),S.dark,s*(.3+i*.04),s*.07,(i-2)*s*.05);
+      add(g,new THREE.SphereGeometry(s*.014,8,6),S.amber,s*(.3+i*.04),s*.03,(i-2)*s*.05); }
+    for(let i=0;i<4;i++){ const a=R()*TAU2; add(g,new THREE.BoxGeometry(s*.1,s*.012,s*.08),S.bronze,Math.cos(a)*s*.22,s*.14,Math.sin(a)*s*.18,R(),R(),R()); }
+    add(g,new THREE.BoxGeometry(s*.22,s*.05,s*.08),S.navy,s*.38,-s*.06,s*.16,0,.3,0); add(g,new THREE.BoxGeometry(s*.08,s*.04,s*.06),S.gold,s*.4,-s*.02,s*.16,0,.3,0);
+    add(g,new THREE.BoxGeometry(s*.04,s*.04,s*.04),S.steel,-s*.12,s*.19,s*.05); add(g,new THREE.BoxGeometry(s*.1,s*.01,s*.01),S.steel,-s*.06,s*.21,s*.05);
+    return g;
+  }
+  const SOL_POI={"Solaris Crown Hub":buildSolarisHub,"Royal Exchange":buildRoyalExchange,"Goldspar Refinery":buildGoldspar,"Crownlight Observatory":buildCrownlight,
+    "Bullion Convoy Wreck":buildBullionWreck,"Sunward Trade Relay":buildSunwardRelay,"Embermarket Hideout":buildEmbermarket};
+  const LAYOUT1={
+    gates:{3:[30150,8800], 15:[4150,15000], 11:[4150,21000]}, station:[17000,17000],
+    pois:{"Solaris Crown Hub":[23600,10600],"Royal Exchange":[10200,10400],"Sunward Trade Relay":[27200,4800],"Crownlight Observatory":[17200,4600],
+      "Goldspar Refinery":[24400,25600],"Bullion Convoy Wreck":[16400,29200],"Embermarket Hideout":[8400,28400]},
+    buoys:{WF:["Sunset Fork",8600,18000],NE:["Crown Way",21800,13200],SR:["Gold Road",17000,24000],NR:["Light Road",17000,10400]},
+    lanes:[["g15","WF"],["g11","WF"],["WF","ST"],["ST","NE"],["NE","g3"],["NE","Solaris Crown Hub"],["NE","Sunward Trade Relay"],["ST","NR"],["NR","Crownlight Observatory"],["NR","Royal Exchange"],
+      ["ST","SR"],["SR","Goldspar Refinery"],["SR","Bullion Convoy Wreck"],["SR","Embermarket Hideout"]],
+    ore:[[4400,4400],[30600,30600],[3600,30600],[11600,4200],[30400,16600],[22000,31400],[12400,32000],[30800,22600],[4400,9800]],
+    gas:[[22600,3200],[31800,3200],[2800,25200],[28800,30600],[8200,1800]],
+    fieldMax:2600, accent:"gold"
+  };
+  /* ================= Ironreach Expanse (sector 3): slag fields and contested Combine mining claims ================= */
+  function ironKit(){
+    if(SFR.cache.iron) return SFR.cache.iron;
+    return SFR.cache.iron={ rust:Mt(0x8a4a2a,{m:.6,r:.7}), iron:Mt(0x4a4c52,{m:.85,r:.45}), dark:Mt(0x22201e,{m:.5,r:.7}), slag:Mt(0x2e2824,{m:.2,r:.95}),
+      haz:Mt(0xe0b020,{m:.4,r:.5}), red:Mt(0xa82a20,{m:.4,r:.5}), rock:Mt(0x5a4a40,{m:.1,r:.9}), steel:Mt(0x7a7c80,{m:.8,r:.4}),
+      melt:Mt(0xff8a30,{e:0xff5a10,ei:1.8}), warn:Mt(0xffd040,{e:0xffb000,ei:1.4}) };
+  }
+  /* Anchorage Nine: a heavy mooring drum with nine arms, ore barges clamped to most of them and a big crane over the top */
+  function buildAnchorageNine(sz){
+    const K=kit(), I=ironKit(), g=new THREE.Group(), s=sz, R=rng(301);
+    add(g,new THREE.CylinderGeometry(s*.16,s*.18,s*.22,9),I.iron,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.19,s*.19,s*.03,9),I.haz,0,s*.06,0);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.12,s*.12,9),I.rust,0,s*.17,0);
+    for(let i=0;i<9;i++){ const a=i/9*TAU2, c=Math.cos(a), z=Math.sin(a);
+      add(g,new THREE.BoxGeometry(s*.3,s*.035,s*.05),I.iron,c*s*.32,0,z*s*.32,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.04,s*.05,s*.09),I.haz,c*s*.47,0,z*s*.47,0,-a,0);
+      add(g,new THREE.SphereGeometry(s*.012,6,5),K.lamp,c*s*.48,s*.035,z*s*.48);
+      if(i%3!==2){ const b=new THREE.Group(); b.position.set(c*s*.36+(-z)*s*.06,0,z*s*.36+c*s*.06); b.rotation.y=-a; g.add(b);
+        add(b,new THREE.BoxGeometry(s*.2,s*.05,s*.06),i%2?I.rust:I.steel,0,0,0); const rk=new THREE.Mesh(rockGeo(302+i),I.slag); rk.scale.set(s*.05,s*.03,s*.025); rk.position.y=s*.04; b.add(rk); } }
+    add(g,new THREE.BoxGeometry(s*.03,s*.4,s*.03),I.haz,s*.04,s*.36,0);
+    add(g,new THREE.BoxGeometry(s*.5,s*.03,s*.03),I.haz,s*.18,s*.56,0);
+    add(g,new THREE.CylinderGeometry(s*.003,s*.003,s*.25,4),I.dark,s*.4,s*.43,0); add(g,new THREE.BoxGeometry(s*.05,s*.03,s*.05),I.iron,s*.4,s*.3,0);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.02,s*.2,9),I.iron,0,-s*.2,0);
+    return g;
+  }
+  /* Ironreach Forge: a blast furnace stack glowing at the mouth, an ore hopper feeding it from a rock */
+  function buildIronForge(sz){
+    const I=ironKit(), g=new THREE.Group(), s=sz*2.4;
+    const rk=new THREE.Mesh(rockGeo(311),I.rock); rk.scale.set(s*.24,s*.1,s*.2); rk.position.y=-s*.14; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.12,s*.36,10),I.iron,0,s*.08,0);
+    for(let i=0;i<3;i++) add(g,new THREE.TorusGeometry(s*(.1-i*.015),s*.01,4,16),I.rust,0,s*(-.02+i*.1),0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.02,10),I.melt,0,s*.27,0); glow(g,0xff6a20,s*.4,.45,s*.27);
+    add(g,new THREE.BoxGeometry(s*.1,s*.04,s*.08),I.melt,s*.12,-s*.02,0); 
+    add(g,new THREE.BoxGeometry(s*.24,s*.025,s*.04),I.haz,-s*.16,s*.18,0,0,0,-.5);
+    add(g,new THREE.ConeGeometry(s*.07,s*.1,4,1,true),I.rust,-s*.28,s*.26,0,Math.PI);
+    for(let i=0;i<4;i++) add(g,new THREE.BoxGeometry(s*.03,s*.03,s*.03),I.slag,s*(.18+i*.05),-s*.04,(i%2-.5)*s*.04);
+    return g;
+  }
+  /* Slagfall Forge: a forge on a cliff of rock pouring a long glowing cascade of slag off its edge into space */
+  function buildSlagfall(sz){
+    const I=ironKit(), g=new THREE.Group(), s=sz*2.4, R=rng(321);
+    const rk=new THREE.Mesh(rockGeo(322),I.rock); rk.scale.set(s*.2,s*.16,s*.18); rk.position.set(-s*.12,0,0); g.add(rk);
+    add(g,new THREE.BoxGeometry(s*.18,s*.08,s*.14),I.iron,-s*.08,s*.16,0); add(g,new THREE.CylinderGeometry(s*.03,s*.04,s*.16,8),I.dark,-s*.14,s*.26,s*.03);
+    add(g,new THREE.BoxGeometry(s*.16,s*.02,s*.05),I.rust,s*.06,s*.14,0,0,0,-.2);
+    for(let i=0;i<18;i++){ const t=i/18; const m=new THREE.Mesh(rockGeo(323+i%6),t<.5?I.melt:I.slag); m.scale.setScalar(s*(.018+R()*.015)); m.position.set(s*(.14+t*.42),s*(.12-t*.34),(R()-.5)*s*.06+t*s*.04); g.add(m); }
+    glow(g,0xff7a30,s*.3,.35,s*.06); add(g,new THREE.BoxGeometry(s*.05,s*.03,s*.12),I.haz,-s*.12,s*.21,0);
+    return g;
+  }
+  function stripRig(g,I,s,col,lit,K){
+    for(const x of [-.18,.18]) for(const z of [-.08,.08]) add(g,new THREE.BoxGeometry(s*.02,s*.2,s*.02),col,s*x,s*.06,s*z);
+    add(g,new THREE.BoxGeometry(s*.42,s*.025,s*.025),col,0,s*.16,-s*.08); add(g,new THREE.BoxGeometry(s*.42,s*.025,s*.025),col,0,s*.16,s*.08);
+    add(g,new THREE.BoxGeometry(s*.06,s*.05,s*.2),I.iron,s*.04,s*.15,0); add(g,new THREE.CylinderGeometry(s*.012,s*.012,s*.12,6),I.steel,s*.04,s*.08,0);
+    add(g,new THREE.ConeGeometry(s*.025,s*.05,6),lit?I.melt:I.dark,s*.04,s*.0,0,Math.PI); if(lit) add(g,new THREE.SphereGeometry(s*.012,6,5),K.lamp,s*.04,s*.19,0); }
+  /* Abandoned Strip Rigs: dark gantries left straddling a half-stripped rock face, one leg buckled, no lights */
+  function buildAbandonedRigs(sz){
+    const I=ironKit(), K=kit(), g=new THREE.Group(), s=sz*2.0;
+    const rk=new THREE.Mesh(rockGeo(331),I.rock); rk.scale.set(s*.34,s*.08,s*.16); rk.position.y=-s*.06; g.add(rk);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.1,s*.012,s*.18),I.slag,-s*.28+i*s*.14,s*.0,0,0,0,(i%2-.5)*.1);
+    const a=new THREE.Group(); a.position.x=-s*.14; a.rotation.z=.15; g.add(a); stripRig(a,I,s*.8,I.rust,false,K);
+    const b=new THREE.Group(); b.position.x=s*.2; b.rotation.set(.35,.2,-.3); g.add(b); stripRig(b,I,s*.8,I.rust,false,K);
+    return g;
+  }
+  /* Contested Strip Rigs: two rival rigs on one rock, Combine yellow against claim-jumper red, a barricade of plates between them */
+  function buildContestedRigs(sz){
+    const I=ironKit(), K=kit(), g=new THREE.Group(), s=sz*2.0;
+    const rk=new THREE.Mesh(rockGeo(341),I.rock); rk.scale.set(s*.36,s*.08,s*.18); rk.position.y=-s*.06; g.add(rk);
+    const a=new THREE.Group(); a.position.x=-s*.2; g.add(a); stripRig(a,I,s*.75,I.haz,true,K);
+    const b=new THREE.Group(); b.position.x=s*.2; b.rotation.y=.4; g.add(b); stripRig(b,I,s*.75,I.red,true,K);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.015,s*.08+i%2*s*.03,s*.06),i%2?I.iron:I.rust,0,s*.05,-s*.14+i*s*.07,0,i*.3,(i%2-.5)*.2);
+    add(g,new THREE.BoxGeometry(s*.02,s*.1,s*.003),I.haz,-s*.06,s*.18,0); add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.003),I.haz,-s*.04,s*.22,0);
+    add(g,new THREE.BoxGeometry(s*.02,s*.1,s*.003),I.red,s*.06,s*.18,0); add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.003),I.red,s*.08,s*.22,0);
+    return g;
+  }
+  /* Tailings Catcher Array: a row of big mesh frames strung between masts, catching a drifting stream of mine tailings */
+  function buildTailings(sz){
+    const I=ironKit(), K=kit(), G=new THREE.Group(), g=new THREE.Group(), s=sz*2.0, R=rng(351); G.add(g); g.rotation.x=-1.05;
+    for(let i=0;i<4;i++){ const x=-s*.3+i*s*.2;
+      add(g,new THREE.BoxGeometry(s*.015,s*.36,s*.015),I.haz,x,0,0);
+      const f=add(g,new THREE.PlaneGeometry(s*.17,s*.26,6,8),new THREE.MeshBasicMaterial({color:0xb0a080,wireframe:true,transparent:true,opacity:.5}),x+s*.1,0,0); 
+      add(g,new THREE.SphereGeometry(s*.01,6,5),K.lamp,x,s*.19,0); }
+    add(g,new THREE.BoxGeometry(s*.015,s*.36,s*.015),I.haz,s*.5,0,0);
+    for(let i=0;i<40;i++){ const m=new THREE.Mesh(rockGeo(352+i%7),I.slag); m.scale.setScalar(s*(.006+R()*.01)); m.position.set((R()-.5)*s*.8,(R()-.5)*s*.24,s*(.02+R()*.2)); g.add(m); }
+    add(g,new THREE.BoxGeometry(s*.82,s*.02,s*.02),I.iron,s*.1,-s*.18,0); add(g,new THREE.BoxGeometry(s*.82,s*.02,s*.02),I.haz,s*.1,s*.18,0);
+    return G;
+  }
+  /* Combine Ore Relay: a squat hazard-striped mast with a big yellow dish and the Combine's claim plates bolted to it */
+  function buildCombineRelay(sz){
+    const I=ironKit(), K=kit(), g=new THREE.Group(), s=sz*2.6;
+    add(g,new THREE.CylinderGeometry(s*.03,s*.05,s*.46,6),I.iron,0,-s*.05,0);
+    for(let i=0;i<4;i++) add(g,new THREE.CylinderGeometry(s*.052-i*.005*s,s*.052-i*.005*s,s*.03,6),i%2?I.haz:I.dark,0,-s*.24+i*s*.08,0);
+    const d=new THREE.Group(); d.position.set(0,s*.2,0); d.rotation.set(-.35,.4,0); g.add(d);
+    add(d,new THREE.SphereGeometry(s*.15,16,6,0,TAU2,0,Math.PI/3.2),I.haz,0,-s*.12,0); add(d,new THREE.TorusGeometry(s*.078,s*.008,4,20),I.dark,0,s*.005,0,Math.PI/2); add(d,new THREE.CylinderGeometry(s*.006,s*.006,s*.12,4),I.steel,0,0,s*.06,Math.PI/2); add(d,new THREE.SphereGeometry(s*.012,6,5),K.lamp,0,0,s*.12);
+    for(const d2 of [1,-1]) add(g,new THREE.BoxGeometry(s*.1,s*.07,s*.006),I.haz,d2*s*.06,-s*.08,s*.05,0,d2*.6,0);
+    return g;
+  }
+  /* Foreman's Wreck: the foreman's heavy mining tug, its crane arm snapped off and its cab cracked open, tools scattered */
+  function buildForemanWreck(sz){
+    const I=ironKit(), g=new THREE.Group(), s=sz*1.45, R=rng(361);
+    const h=new THREE.Group(); h.rotation.set(.25,.4,.3); g.add(h);
+    add(h,new THREE.BoxGeometry(s*.42,s*.12,s*.18),I.haz,0,0,0); add(h,new THREE.BoxGeometry(s*.44,s*.02,s*.19),I.dark,0,-s*.03,0);
+    add(h,new THREE.BoxGeometry(s*.1,s*.08,s*.12),I.iron,s*.17,s*.09,0); add(h,new THREE.BoxGeometry(s*.06,s*.04,s*.002),I.melt,s*.22,s*.1,s*.061);
+    for(const z of [-.1,.1]) add(h,new THREE.CylinderGeometry(s*.04,s*.05,s*.08,8),I.iron,-s*.23,0,s*z,0,0,Math.PI/2);
+    add(h,new THREE.BoxGeometry(s*.26,s*.025,s*.025),I.haz,-s*.02,s*.12,0,0,0,.4);
+    const arm=new THREE.Group(); arm.position.set(s*.22,s*.12,s*.22); arm.rotation.set(.8,1.2,.6); g.add(arm);
+    add(arm,new THREE.BoxGeometry(s*.24,s*.025,s*.025),I.haz,0,0,0); add(arm,new THREE.BoxGeometry(s*.05,s*.04,s*.06),I.iron,s*.12,0,0);
+    for(let i=0;i<10;i++) add(g,new THREE.BoxGeometry(s*(.01+R()*.03),s*.01,s*(.01+R()*.02)),i%2?I.rust:I.steel,(R()-.5)*s*.7,(R()-.5)*s*.1,(R()-.5)*s*.5,R()*3,R()*3,0);
+    return g;
+  }
+  const IRON_POI={"Ironreach Forge":buildIronForge,"Slagfall Forge":buildSlagfall,"Abandoned Strip Rigs":buildAbandonedRigs,"Contested Strip Rigs":buildContestedRigs,
+    "Tailings Catcher Array":buildTailings,"Combine Ore Relay":buildCombineRelay,"Foreman's Wreck":buildForemanWreck};
+  const LAYOUT3={
+    gates:{7:[4150,10600], 1:[4150,23400], 6:[12400,4150]}, station:[17000,17000],
+    pois:{"Ironreach Forge":[26000,9200],"Contested Strip Rigs":[30000,18400],"Combine Ore Relay":[21600,4400],"Abandoned Strip Rigs":[6400,5000],
+      "Slagfall Forge":[25200,27000],"Foreman's Wreck":[16000,30000],"Tailings Catcher Array":[8800,28400]},
+    buoys:{WF:["Claim Fork",9000,17000],NR:["Ore Road",14400,10800],ER:["Claim Line",23400,15600],SR:["Slag Road",17800,23400]},
+    lanes:[["g7","WF"],["g1","WF"],["WF","ST"],["ST","NR"],["NR","g6"],["NR","Abandoned Strip Rigs"],["NR","Combine Ore Relay"],["ST","ER"],["ER","Ironreach Forge"],["ER","Contested Strip Rigs"],
+      ["ST","SR"],["SR","Slagfall Forge"],["SR","Foreman's Wreck"],["SR","Tailings Catcher Array"]],
+    ore:[[30600,4000],[30600,30600],[3800,30600],[29800,12800],[22400,31600],[2600,16800]],
+    gas:[[17000,2400],[26400,2600],[31800,24000],[20600,10400],[11200,32000],[3000,27800],[22800,20800],[11800,22800],[31000,8200],[8000,11200]],
+    fieldMax:2600, accent:"red"
+  };
+  /* ================= Rustspire Frontier (sector 9): lawless derelict megastructures in toxic haze, scrap kings and their courts ================= */
+  function rustKit(){
+    if(SFR.cache.rustk) return SFR.cache.rustk;
+    const ad=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending});
+    return SFR.cache.rustk={ rust:Mt(0x8a4a24,{m:.6,r:.75}), rust2:Mt(0x6a3a22,{m:.5,r:.8}), iron:Mt(0x3e3e3a,{m:.8,r:.5}), dark:Mt(0x1e1c18,{m:.5,r:.7}),
+      plate:Mt(0x7a7262,{m:.6,r:.6}), rock:Mt(0x4e4636,{m:.1,r:.9}), tox:Mt(0x4aa018,{e:0x36901a,ei:.9}), cloth:Mt(0x6a2a20,{m:0,r:.9}),
+      lamp:Mt(0xffc060,{e:0xff9020,ei:1.4}), smoke:Mt(0x585448,{m:0,r:1}), haze:ad(0x80c030,.14) };
+  }
+  function rPlate(g,R,x,y,z,w,mat){ return add(g,new THREE.BoxGeometry(w,w*.06,w*(.5+R()*.5)),mat,x,y,z,(R()-.5)*.8,R()*3,(R()-.5)*.8); }
+  /* Verge Outpost: a shanty town bolted onto a broken arc of an ancient megastructure, a docking tower at its peak and toxic haze pooling under it */
+  function buildVergeOutpost(sz){
+    const K=kit(), U=rustKit(), g=new THREE.Group(), s=sz, R=rng(901);
+    const arc=add(g,new THREE.TorusGeometry(s*.38,s*.06,6,30,Math.PI*1.25),U.rust,0,0,0,Math.PI/2,0,0);
+    add(g,new THREE.TorusGeometry(s*.38,s*.03,4,30,Math.PI*1.25),U.iron,0,s*.06,0,Math.PI/2,0,0);
+    for(const a of [0,Math.PI*1.25]){ const x=Math.cos(a)*s*.38, z=Math.sin(a)*s*.38; for(let i=0;i<4;i++) add(g,new THREE.BoxGeometry(s*.04,s*.03,s*(.06+R()*.08)),U.iron,x+(R()-.5)*s*.06,(R()-.5)*s*.04,z+(R()-.5)*s*.06,R(),R(),R()); }
+    for(let i=0;i<22;i++){ const a=.08+R()*Math.PI*1.17, x=Math.cos(a)*s*.38, z=Math.sin(a)*s*.38, h=s*(.03+R()*.05);
+      add(g,new THREE.BoxGeometry(s*(.04+R()*.04),h,s*(.04+R()*.04)),i%3?U.plate:U.rust2,x+(R()-.5)*s*.06,s*.06+h/2,z+(R()-.5)*s*.06,0,R()*3,0);
+      if(i%3===0) add(g,new THREE.BoxGeometry(s*.012,s*.012,s*.003),U.lamp,x,s*.08+h,z); }
+    add(g,new THREE.CylinderGeometry(s*.12,s*.14,s*.08,8),U.iron,0,0,0); add(g,new THREE.CylinderGeometry(s*.04,s*.06,s*.36,8),U.plate,0,s*.2,0);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.1,s*.03,8),U.rust,0,s*.36,0); add(g,new THREE.TorusGeometry(s*.1,s*.008,4,16),K.lamp,0,s*.38,0,Math.PI/2);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.3; add(g,new THREE.BoxGeometry(s*.3,s*.02,s*.03),U.iron,Math.cos(a)*s*.2,0,Math.sin(a)*s*.2,0,-a,0); }
+    for(let i=0;i<10;i++){ const a=R()*Math.PI*1.25; add(g,new THREE.CylinderGeometry(s*.002,s*.002,s*(.1+R()*.15),3),U.dark,Math.cos(a)*s*.38,-s*.06,Math.sin(a)*s*.38); }
+    add(g,new THREE.SphereGeometry(s*.012,6,5),K.lamp,0,s*.4,0); glow(g,0x90d040,s*1.1,.12,-s*.1);
+    return g;
+  }
+  /* Rustspire Throne: a colossal hull stood on end like a spire, the scrap lord's throne platform at its top under ragged banners */
+  function buildRustspireThrone(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*2.2, R=rng(911);
+    const rk=new THREE.Mesh(rockGeo(912),U.rock); rk.scale.set(s*.22,s*.08,s*.2); rk.position.y=-s*.3; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.1,s*.56,6),U.rust,0,-s*.02,0,0,0,.08);
+    for(let i=0;i<5;i++) add(g,new THREE.TorusGeometry(s*(.09-i*.01),s*.01,4,6),U.iron,0,-s*.24+i*s*.11,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.14,s*.12,s*.025,8),U.plate,s*.02,s*.27,0);
+    add(g,new THREE.BoxGeometry(s*.06,s*.08,s*.012),U.dark,s*.02,s*.32,-s*.03); add(g,new THREE.BoxGeometry(s*.06,s*.02,s*.05),U.dark,s*.02,s*.29,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4, x=s*.02+Math.cos(a)*s*.12, z=Math.sin(a)*s*.12; add(g,new THREE.CylinderGeometry(s*.004,s*.004,s*.14,4),U.iron,x,s*.34,z); add(g,new THREE.PlaneGeometry(s*.04,s*.07),U.cloth,x+s*.022,s*.37,z,0,-a,0); }
+    add(g,new THREE.SphereGeometry(s*.015,6,5),U.lamp,s*.02,s*.31,s*.05);
+    return g;
+  }
+  /* Rusthaze Throne: a giant chair hammered together from hull plates on a broken ring segment, sitting in a pool of green haze */
+  function buildRusthazeThrone(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*2.2, R=rng(921);
+    add(g,new THREE.TorusGeometry(s*.28,s*.05,6,16,Math.PI*.6),U.rust2,0,-s*.12,0,Math.PI/2,0,1.3);
+    add(g,new THREE.BoxGeometry(s*.24,s*.04,s*.2),U.plate,0,-s*.02,0);
+    add(g,new THREE.BoxGeometry(s*.24,s*.3,s*.04),U.rust,0,s*.13,-s*.1); add(g,new THREE.ConeGeometry(s*.03,s*.08,4),U.iron,-s*.09,s*.32,-s*.1); add(g,new THREE.ConeGeometry(s*.03,s*.08,4),U.iron,s*.09,s*.32,-s*.1); add(g,new THREE.ConeGeometry(s*.035,s*.1,4),U.iron,0,s*.33,-s*.1);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(s*.04,s*.08,s*.2),U.rust,d*s*.12,s*.04,0);
+    for(let i=0;i<6;i++) rPlate(g,R,(R()-.5)*s*.4,-s*.08,(R()-.5)*s*.4,s*.06,U.plate);
+    add(g,new THREE.CircleGeometry(s*.32,20),U.haze,0,-s*.16,0,-Math.PI/2); glow(g,0x90e030,s*.7,.25,-s*.1);
+    add(g,new THREE.SphereGeometry(s*.012,6,5),U.tox,0,s*.24,-s*.07);
+    return g;
+  }
+  /* Scrap King's Court: a round walled yard of piled hull plates and crates, a spiked gate and the king's dais in the middle */
+  function buildScrapCourt(sz){
+    const U=rustKit(), K=kit(), g=new THREE.Group(), s=sz*2.2, R=rng(931);
+    const rk=new THREE.Mesh(rockGeo(932),U.rock); rk.scale.set(s*.32,s*.06,s*.3); rk.position.y=-s*.08; g.add(rk);
+    for(let i=0;i<20;i++){ const a=i/20*TAU2; if(i===0||i===19) continue; add(g,new THREE.BoxGeometry(s*.1,s*(.06+R()*.05),s*.03),i%3?U.plate:U.rust,Math.cos(a)*s*.26,s*.01,Math.sin(a)*s*.26,(R()-.5)*.3,-a+Math.PI/2,0); }
+    for(const d of [1,-1]) add(g,new THREE.ConeGeometry(s*.02,s*.12,4),U.iron,s*.27,s*.06,d*s*.05);
+    add(g,new THREE.CylinderGeometry(s*.08,s*.1,s*.04,8),U.iron,0,0,0); add(g,new THREE.BoxGeometry(s*.05,s*.08,s*.02),U.rust,0,s*.06,-s*.03);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.04,s*.04,s*.04),i%2?U.rust2:U.plate,(R()-.5)*s*.3,s*.0,(R()-.5)*s*.3,0,R()*3,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; add(g,new THREE.SphereGeometry(s*.012,6,5),U.lamp,Math.cos(a)*s*.26,s*.08,Math.sin(a)*s*.26); }
+    return g;
+  }
+  /* Toxic Scrap Court: a square barricade of plates around glowing green toxic pools, leaking drums stacked at the corners */
+  function buildToxicCourt(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*2.2, R=rng(941);
+    const rk=new THREE.Mesh(rockGeo(942),U.rock); rk.scale.set(s*.3,s*.06,s*.3); rk.position.y=-s*.08; g.add(rk);
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for(let k=-2;k<=2;k++) add(g,new THREE.BoxGeometry(dz?s*.08:s*.02,s*(.05+R()*.03),dx?s*.08:s*.02),k%2?U.rust:U.plate,dx*s*.22+dz*k*s*.085,s*.01,dz*s*.22+dx*k*s*.085,0,(R()-.5)*.2,0);
+    for(const [x,z,r] of [[-.08,-.06,.08],[.08,.07,.06],[.1,-.1,.04]]) add(g,new THREE.CircleGeometry(s*r,14),U.tox,s*x,-s*.015,s*z,-Math.PI/2);
+    for(const [x,z] of [[1,1],[-1,1],[1,-1],[-1,-1]]) for(let k=0;k<3;k++) add(g,new THREE.CylinderGeometry(s*.018,s*.018,s*.045,8),k===1?U.tox:U.rust2,x*s*.2+(k-1)*s*.025,s*.01,z*s*.2);
+    glow(g,0x90ff30,s*.5,.35,0);
+    return g;
+  }
+  /* Derelict Forge Lab: a dead research forge with a cracked dome and green coolant leaking from burst tanks along its pipes */
+  function buildDerelictLab(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*2.2, R=rng(951);
+    add(g,new THREE.BoxGeometry(s*.3,s*.08,s*.18),U.iron,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.1,14,8,0,TAU2*.8,0,Math.PI/2),U.plate,-s*.06,s*.04,0);
+    add(g,new THREE.SphereGeometry(s*.095,10,6,TAU2*.8,TAU2*.2,0,Math.PI/2),U.tox,-s*.06,s*.04,0);
+    for(let i=0;i<3;i++){ add(g,new THREE.CylinderGeometry(s*.04,s*.04,s*.12,10),U.rust,s*(.08+i*.08),s*.1,s*.12); add(g,new THREE.SphereGeometry(s*.02,6,5),U.tox,s*(.08+i*.08),s*.17,s*.12); }
+    add(g,new THREE.CylinderGeometry(s*.01,s*.01,s*.4,6),U.iron,s*.06,s*.06,s*.06,0,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.025,s*.04,s*.2,8),U.dark,s*.1,s*.12,-s*.05);
+    for(let i=0;i<6;i++){ const m=new THREE.Mesh(rockGeo(952+i),U.tox); m.scale.setScalar(s*(.008+R()*.01)); m.position.set(s*(.1+R()*.3),s*(.1-R()*.2),s*(.12+R()*.1)); g.add(m); }
+    glow(g,0x80e030,s*.4,.25,s*.06);
+    return g;
+  }
+  /* Hazewreck Graveyard: girders and hull sections of a broken megastructure drifting in a bank of green haze */
+  function buildHazewreck(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*1.45, R=rng(961);
+    for(let i=0;i<4;i++){ const h=new THREE.Group(); h.position.set((i-1.5)*s*.2,(R()-.5)*s*.08,(R()-.5)*s*.3); h.rotation.set((R()-.5)*1,R()*3,(R()-.5)*1); g.add(h);
+      add(h,new THREE.BoxGeometry(s*.34,s*.04,s*.04),U.rust,0,0,0); add(h,new THREE.BoxGeometry(s*.34,s*.04,s*.04),U.rust,0,s*.1,0);
+      for(let k=0;k<5;k++) add(h,new THREE.BoxGeometry(s*.012,s*.1,s*.012),U.iron,-s*.15+k*s*.075,s*.05,0,0,0,k%2?.6:-.6); }
+    const ring=add(g,new THREE.TorusGeometry(s*.22,s*.035,6,14,Math.PI*.7),U.rust2,-s*.05,-s*.04,s*.08,1.2,.4,0);
+    for(let i=0;i<5;i++) add(g,new THREE.SphereGeometry(s*(.1+R()*.08),10,8),U.haze,(R()-.5)*s*.7,(R()-.5)*s*.1,(R()-.5)*s*.4);
+    return g;
+  }
+  /* Smog Beacon Hideout: a smugglers' shack stack under a sooty beacon tower, smoke billowing from its stacks to hide who docks there */
+  function buildSmogBeacon(sz){
+    const U=rustKit(), g=new THREE.Group(), s=sz*2.6, R=rng(971);
+    const rk=new THREE.Mesh(rockGeo(972),U.rock); rk.scale.set(s*.16,s*.08,s*.15); rk.position.y=-s*.3; g.add(rk);
+    for(let i=0;i<4;i++) add(g,new THREE.BoxGeometry(s*(.08+R()*.04),s*.06,s*(.07+R()*.04)),i%2?U.plate:U.rust,(R()-.5)*s*.14,-s*.2+i*s*.05,(R()-.5)*s*.1,0,R()*3,0);
+    add(g,new THREE.CylinderGeometry(s*.015,s*.025,s*.36,6),U.iron,0,s*.02,0);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.04,s*.05,8),U.dark,0,s*.2,0); add(g,new THREE.SphereGeometry(s*.035,10,8),U.lamp,0,s*.25,0); glow(g,0xffa040,s*.3,.4,s*.25);
+    for(const [x,z] of [[.07,.04],[-.06,-.05]]){ add(g,new THREE.CylinderGeometry(s*.012,s*.015,s*.1,6),U.dark,s*x,-s*.08,s*z);
+      for(let k=0;k<4;k++){ const m=new THREE.Mesh(rockGeo(973+k),U.smoke); m.scale.setScalar(s*(.03+k*.012)); m.position.set(s*x+k*s*.03,-s*.02+k*s*.05,s*z+k*s*.01); g.add(m); } }
+    return g;
+  }
+  const RUST_POI={"Rustspire Throne":buildRustspireThrone,"Rusthaze Throne":buildRusthazeThrone,"Scrap King's Court":buildScrapCourt,"Toxic Scrap Court":buildToxicCourt,
+    "Derelict Forge Lab":buildDerelictLab,"Hazewreck Graveyard":buildHazewreck,"Smog Beacon Hideout":buildSmogBeacon};
+  const LAYOUT9={
+    gates:{18:[22400,4150], 17:[30150,9400], 11:[30150,21800]}, station:[17000,17000],
+    pois:{"Rustspire Throne":[4800,11600],"Scrap King's Court":[5400,22200],"Rusthaze Throne":[10400,4600],"Smog Beacon Hideout":[16000,3800],
+      "Toxic Scrap Court":[10400,29600],"Hazewreck Graveyard":[20200,30200],"Derelict Forge Lab":[27000,28000]},
+    buoys:{NE:["Rust Fork",23400,11000],ER:["Haze Road",23600,19800],WR:["Kings Road",10600,16600],NR:["Smog Road",13600,10600],SR:["Toxic Road",15800,23600]},
+    lanes:[["ST","NE"],["NE","g18"],["NE","g17"],["ST","ER"],["ER","g11"],["ST","WR"],["WR","Rustspire Throne"],["WR","Scrap King's Court"],["ST","NR"],["NR","Rusthaze Throne"],["NR","Smog Beacon Hideout"],
+      ["ST","SR"],["SR","Toxic Scrap Court"],["SR","Hazewreck Graveyard"],["SR","Derelict Forge Lab"]],
+    ore:[[3800,3800],[30600,30600],[3600,30400],[28400,3600],[31000,15600],[21400,24000],[4000,17000]],
+    gas:[[9200,9600],[23000,15200],[11800,21000],[2600,26800],[15600,31600],[25600,32000],[31400,26400],[20800,8800]],
+    fieldMax:2600, accent:"red"
+  };
   /*@@OUTER@@*/
   const LAYOUT={ leadOre:"cup", /* gold districts get Cuprite since Aurelium left Syndicate Reach (v5.12.1) */
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -3753,7 +4113,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 9:LAYOUT9, 3:LAYOUT3, 1:LAYOUT1, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -3986,7 +4346,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -4053,6 +4413,24 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Hazewreck Graveyard":1600,
+    "Derelict Forge Lab":1600,
+    "Toxic Scrap Court":1600,
+    "Scrap King's Court":1600,
+    "Rusthaze Throne":1500,
+    "Rustspire Throne":1400,
+    "Foreman's Wreck":1400,
+    "Tailings Catcher Array":1600,
+    "Contested Strip Rigs":1500,
+    "Abandoned Strip Rigs":1500,
+    "Slagfall Forge":1800,
+    "Ironreach Forge":1600,
+    "Crownlight Observatory":1500,
+    "Embermarket Hideout":1400,
+    "Bullion Convoy Wreck":1500,
+    "Goldspar Refinery":1700,
+    "Royal Exchange":1600,
+    "Solaris Crown Hub":1700,
     "Wayward Convoy Wreck":1500,
     "Neon Reef Drift":1800,
     "Filament Tangle Core":2000,
@@ -4117,6 +4495,9 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Smog Beacon Hideout":1100,
+    "Combine Ore Relay":1300,
+    "Sunward Trade Relay":1400,
     "Lost Navigator's Relay":1400,
     "Mazelight Beacon":1100,
     "Lost Navigator's Beacon":1000,
@@ -4202,8 +4583,8 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const POI_SETS={9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -4575,7 +4956,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={9:[[.24,.22,.08],[.40,.32,.12],[.14,.20,.10]], 3:[[.30,.14,.08],[.52,.30,.14],[.18,.18,.22]], 1:[[.40,.26,.08],[.66,.48,.18],[.24,.16,.30]], 18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
