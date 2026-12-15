@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.14.1 pre-alpha · build 079</title>
+<title>Stellar Frontier v5.14.2 pre-alpha · build 080</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -852,7 +852,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.14.1-pre-alpha · b079</span></div>
+    <span style="color:#3d525a">BUILD v5.14.2-pre-alpha · b080</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3463,12 +3463,14 @@
         c.fillStyle=col; c.fillText(t,x,y+.5*k); });
       /* pinned places and objective */
       for(const [x,y,col,img] of pins) rimPin(x,y,col,img,Math.hypot(x-ship.x,y-ship.y));
-      if(mtW) for(const w of mtW){ const p=P(w.x,w.y), dd=Math.hypot(w.x-ship.x,w.y-ship.y);
-        if(inside(p,6*k)){ c.strokeStyle=w.col; c.lineWidth=1.6*k; const s=(5+Math.sin(now/200))*k;
-          if(w.via) c.setLineDash([2*k,2*k]);
-          c.beginPath(); c.moveTo(p[0],p[1]-s); c.lineTo(p[0]+s,p[1]); c.lineTo(p[0],p[1]+s); c.lineTo(p[0]-s,p[1]); c.closePath(); c.stroke();
-          c.setLineDash([]); }
-        else rimPin(w.x,w.y,w.col,null,dd); }
+      if(mtW){ const seenG={};
+        for(const w of mtW){ const p=P(w.x,w.y), dd=Math.hypot(w.x-ship.x,w.y-ship.y);
+          if(inside(p,6*k)){
+            if(w.via){ const gk=Math.round(w.x)+","+Math.round(w.y), n=seenG[gk]=(seenG[gk]||0)+1;
+              mtMiniIcon(c,p[0]+(n-1)*11*k,p[1]-14*k,k,w.col,true,now,true); }
+            else mtMiniIcon(c,p[0],p[1],k,w.col,false,now,true);
+          } else { rimPin(w.x,w.y,w.col,MT_BLANK,dd); const a=placed[placed.length-1], rr=Ri-8*k;
+            mtMiniIcon(c,R+Math.cos(a)*rr,R+Math.sin(a)*rr,k,w.col,w.via,now,false); } } }
       if(ox!=null){ const p=P(ox,oy), dd=Math.hypot(ox-ship.x,oy-ship.y);
         if(inside(p,6*k)){ c.strokeStyle="#ffe066"; c.lineWidth=1.6*k; const s=(5+Math.sin(now/200))*k;
           c.beginPath(); c.moveTo(p[0],p[1]-s); c.lineTo(p[0]+s,p[1]); c.lineTo(p[0],p[1]+s); c.lineTo(p[0]-s,p[1]); c.closePath(); c.stroke(); }
@@ -5876,6 +5878,26 @@ function trackWaypointsHere(sec){
     if(g) out.push({x:g.x,y:g.y,col:m.col,label:"\u2192 "+m.title,m,via:true,jumps:mtDist(sec.idx,m.sector)});
   }
   return out;
+}
+/* minimap icons (v5.14.2): a mission here is a solid diamond with "!";
+   a mission through a gate is a hollow ring with an arrow, drawn just above that gate */
+const MT_BLANK=(()=>{ try{ const b=document.createElement("canvas"); b.width=b.height=1; return b; }catch(e){ return null; } })();
+function mtMiniIcon(c,x,y,k,col,via,now,live){
+  c.save(); if(c.setLineDash) c.setLineDash([]);
+  if(!via){
+    const s=5.2*k;
+    if(live){ const r=s+(2.6+Math.sin(now/200)*1.2)*k; c.globalAlpha=.6; c.strokeStyle=col; c.lineWidth=1.2*k;
+      c.beginPath(); c.moveTo(x,y-r); c.lineTo(x+r,y); c.lineTo(x,y+r); c.lineTo(x-r,y); c.closePath(); c.stroke(); c.globalAlpha=1; }
+    c.fillStyle=col; c.strokeStyle="rgba(0,8,12,.9)"; c.lineWidth=1.2*k;
+    c.beginPath(); c.moveTo(x,y-s); c.lineTo(x+s,y); c.lineTo(x,y+s); c.lineTo(x-s,y); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle="#04121a"; c.fillRect(x-.7*k,y-3*k,1.4*k,3.4*k); c.fillRect(x-.7*k,y+1.3*k,1.4*k,1.4*k);
+  } else {
+    const r=4.6*k;
+    c.fillStyle="rgba(0,8,12,.85)"; c.beginPath(); c.arc(x,y,r+1.3*k,0,TAU); c.fill();
+    c.strokeStyle=col; c.lineWidth=1.7*k; c.beginPath(); c.arc(x,y,r,0,TAU); c.stroke();
+    c.fillStyle=col; c.beginPath(); c.moveTo(x+2.9*k,y); c.lineTo(x-1.7*k,y-2.7*k); c.lineTo(x-1.7*k,y+2.7*k); c.closePath(); c.fill();
+  }
+  c.restore();
 }
 let mtKey="", mtT=0;
 function renderTracker(force){
@@ -13180,7 +13202,7 @@ function drawRadar(sec){
     const npcCol=(sec.raceNpc.race===ship.race)?"#ffd166":"#6a6a7a";
     for(const npc of sec.raceNpc.npcs) blip(npc.x,npc.y,npcCol,8,RANGE_CLOSE);
   }
-  for(const w of trackWaypointsHere(sec)) blip(w.x,w.y,w.col,7);   /* tracked mission waypoints */
+  for(const w of trackWaypointsHere(sec)) blip(w.x,w.y,w.col,7,undefined,w.via?"circle":"diamond");   /* tracked mission waypoints */
   if(ship.sagaEscort) blip(sagaEscortPos.x,sagaEscortPos.y,"#ffd166",5);
   for(const poi of (sec.pois||[])) blip(poi.x,poi.y, poi.found?"#2a6f7a":"#7be0ff", 5, RANGE_MED, "circle");
   for(const wl of (sec.wells||[])) blip(wl.x,wl.y,"#9b6ee8",6,RANGE_MED);
