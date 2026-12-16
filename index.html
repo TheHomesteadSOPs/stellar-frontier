@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.25.0 pre-alpha · build 098</title>
+<title>Stellar Frontier v5.26.0 pre-alpha · build 099</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.25.0-pre-alpha · b098</span></div>
+    <span style="color:#3d525a">BUILD v5.26.0-pre-alpha · b099</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -5083,6 +5083,444 @@
     gas:[[3600,19200],[31200,8400],[25600,31200],[10400,20800],[20200,22800],[28600,15200],[13000,27200],[26800,10400]],
     fieldMax:2600, accent:"redline"
   };
+  /* ================= Obsidian Rift (sector 8): a black-glass rift split by glowing magma, citadels grown from obsidian, shard barricades and a molten forge ================= */
+  function obsKit(){
+    if(SFR.cache.obsk) return SFR.cache.obsk;
+    return SFR.cache.obsk={ glass:Mt(0x241c30,{m:.45,r:.06}), glass2:Mt(0x40345a,{m:.45,r:.1}), rock:Mt(0x2e2a2c,{m:.05,r:.95}), basalt:Mt(0x3c3634,{m:.1,r:.85}),
+      iron:Mt(0x4a4a54,{m:.75,r:.45}), cinder:Mt(0x5a4a44,{m:.1,r:.9}), magma:Mt(0xff4a10,{e:0xff3006,ei:1.7}), magma2:Mt(0xffb040,{e:0xff8a20,ei:2.0}),
+      violet:Mt(0xb478ff,{e:0x7a34e8,ei:1.8}), lamp:Mt(0xffe0b0,{e:0xffc070,ei:1.5}), slag:Mt(0x8a2a10,{e:0x601808,ei:.9}), char:Mt(0x1e1a18,{m:.2,r:.95}) };
+  }
+  /* an obsidian crystal: a long six-sided point, slightly tilted */
+  function oShard(g,x,y,z,h,r,mat,tx,tz){ const m=add(g,new THREE.ConeGeometry(r,h,6),mat,x,y+h/2,z,tx||0,0,tz||0); m.scale.set(1,1,.8); return m; }
+  /* a jagged glowing crack, drawn as a tube along a zigzag */
+  function oCrack(g,R,x0,z0,x1,z1,y,w,n,mat){ const p=[]; for(let i=0;i<=n;i++){ const t=i/n; p.push([x0+(x1-x0)*t+(R()-.5)*w*6,y,z0+(z1-z0)*t+(R()-.5)*w*6]); } tFil(g,p,w,mat); return p; }
+  /* Obsidian Citadel: a hexagonal keep of black glass on a split rock, ringed by shard towers, a molten moat, lava falls and a crown of floating shards */
+  function buildObsidianCitadel(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8101);
+    const base=new THREE.Mesh(rockGeo(8102),O.basalt); base.scale.set(s*.36,s*.12,s*.34); base.position.y=-s*.1; g.add(base);
+    for(let k=0;k<3;k++) oCrack(g,R,-s*.3,(k-1)*s*.12,s*.3,(k-1)*s*.1+s*.03,-s*.02,s*.006,8,O.magma);
+    add(g,new THREE.CylinderGeometry(s*.14,s*.18,s*.22,6),O.glass,0,s*.11,0);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.14,s*.16,6),O.glass2,0,s*.3,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.BoxGeometry(s*.012,s*.18,s*.003),O.magma,Math.cos(a)*s*.162,s*.11,Math.sin(a)*s*.162,0,-a+Math.PI/2,0); }
+    oShard(g,0,s*.38,0,s*.3,s*.07,O.glass); oShard(g,0,s*.62,0,s*.06,s*.012,O.violet);
+    for(let i=0;i<7;i++){ const a=i/7*TAU2+.2, d=s*(.27+R()*.03), h=s*(.25+R()*.18);
+      add(g,new THREE.CylinderGeometry(s*.035,s*.05,h*.5,6),O.glass2,Math.cos(a)*d,h*.25-s*.02,Math.sin(a)*d);
+      oShard(g,Math.cos(a)*d,h*.5-s*.02,Math.sin(a)*d,h*.6,s*.035,O.glass,(R()-.5)*.2,(R()-.5)*.2);
+      add(g,new THREE.SphereGeometry(s*.008,6,5),O.violet,Math.cos(a)*d,h*.5+s*.01,Math.sin(a)*d); }
+    for(let i=0;i<7;i++){ const a=i/7*TAU2+.2+Math.PI/7; tFil(g,[[Math.cos(a-.45)*s*.28,s*.12,Math.sin(a-.45)*s*.28],[Math.cos(a)*s*.25,s*.08,Math.sin(a)*s*.25],[Math.cos(a+.45)*s*.28,s*.12,Math.sin(a+.45)*s*.28]],s*.006,O.iron); }
+    add(g,new THREE.TorusGeometry(s*.21,s*.018,6,48),O.magma,0,s*.005,0,Math.PI/2);
+    wRing(g,0,s*.01,0,s*.24,s*.06,0xff6020,.35);
+    for(let i=0;i<5;i++){ const a=i/5*TAU2+.5; wBeam(g,Math.cos(a)*s*.33,-s*.2,Math.sin(a)*s*.33,s*.02,s*.2,0xff7020,.45); }
+    const spin=new THREE.Group(); spin.position.y=s*.5; g.add(spin); g.userData.spin=spin;
+    for(let i=0;i<9;i++){ const a=i/9*TAU2; const m=oShard(spin,Math.cos(a)*s*.2,(i%2)*s*.03,Math.sin(a)*s*.2,s*.08,s*.014,i%3?O.glass:O.violet,.3*Math.cos(a),.3*Math.sin(a)); m.rotation.y=a; }
+    wGlow(g,0xff5010,s*.8,.45,0,s*.05,0); wGlow(g,0xa060ff,s*.35,.6,0,s*.62,0); wBeam(g,0,s*.62,0,s*.02,s*.5,0xa070ff,.3);
+    wMotes(g,R,0,-s*.05,0,s*.36,s*.5,26,s*.005,O.magma2);
+    wSeal(g); return g;
+  }
+  /* Obsidian Watch Citadel: a tall stacked-prism watchtower on buttresses with a turning violet eye at the top */
+  function buildObsidianWatch(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8111);
+    const rk=new THREE.Mesh(rockGeo(8112),O.rock); rk.scale.set(s*.2,s*.08,s*.18); rk.position.y=-s*.05; g.add(rk);
+    oCrack(g,R,-s*.16,-s*.04,s*.16,s*.05,s*.01,s*.005,6,O.magma);
+    for(let i=0;i<4;i++){ const h=s*(.16-i*.025), r=s*(.08-i*.014); add(g,new THREE.CylinderGeometry(r*.8,r,h,6),i%2?O.glass2:O.glass,0,s*.08+i*s*.14,0,0,i*.4,0);
+      add(g,new THREE.TorusGeometry(r*.95,s*.004,4,6),O.magma,0,s*.01+i*s*.14,0,Math.PI/2,0,i*.4); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; tFil(g,[[Math.cos(a)*s*.17,s*.0,Math.sin(a)*s*.17],[Math.cos(a)*s*.13,s*.18,Math.sin(a)*s*.13],[Math.cos(a)*s*.05,s*.36,Math.sin(a)*s*.05]],s*.012,O.glass2);
+      oShard(g,Math.cos(a)*s*.17,s*.0,Math.sin(a)*s*.17,s*.14,s*.02,O.glass,Math.sin(a)*.3,-Math.cos(a)*.3); }
+    const spin=new THREE.Group(); spin.position.y=s*.66; g.add(spin); g.userData.spin=spin;
+    add(spin,new THREE.TorusGeometry(s*.07,s*.008,6,24),O.iron,0,0,0,Math.PI/2);
+    add(spin,new THREE.SphereGeometry(s*.035,14,10),O.violet,s*.05,0,0); add(spin,new THREE.BoxGeometry(s*.1,s*.012,s*.012),O.iron,0,0,0);
+    wBeam(spin,s*.05,0,0,s*.012,s*.5,0xb070ff,.25).rotation.z=-Math.PI/2;
+    oShard(g,0,s*.7,0,s*.16,s*.025,O.glass);
+    wGlow(g,0xa060ff,s*.4,.6,0,s*.66,0); wGlow(g,0xff5010,s*.25,.5,0,s*.0,0);
+    wMotes(g,R,0,s*.2,0,s*.18,s*.5,14,s*.004,O.violet);
+    wSeal(g); return g;
+  }
+  /* a shard wall along an arc, with glowing chains between the points */
+  function oWall(g,R,s,n,arc,O,chain,col){
+    const pts=[];
+    for(let i=0;i<n;i++){ const a=-arc/2+i/(n-1)*arc, x=Math.sin(a)*s*.42, z=s*.42-Math.cos(a)*s*.42-s*.08;
+      const rk=new THREE.Mesh(rockGeo(8120+i),O.rock); rk.scale.set(s*.06,s*.04,s*.05); rk.position.set(x,-s*.03,z); g.add(rk);
+      const h=s*(.14+R()*.1+(i%2?0:.06)); oShard(g,x,-s*.01,z,h,s*.03,i%3?O.glass:O.glass2,(R()-.5)*.25,(R()-.5)*.25);
+      for(let k=0;k<2;k++) oShard(g,x+(R()-.5)*s*.06,-s*.02,z+(R()-.5)*s*.05,h*.5,s*.016,O.glass,(R()-.5)*.7,(R()-.5)*.7);
+      pts.push([x,h*.55,z]); }
+    for(let i=0;i<n-1;i++){ const a=pts[i], b=pts[i+1];
+      tFil(g,[a,[(a[0]+b[0])/2,(a[1]+b[1])/2-s*.04,(a[2]+b[2])/2],b],s*.004,chain);
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(s*.003,s*.003,Math.hypot(b[0]-a[0],b[2]-a[2]),5),wMat(col,.6)); m.position.set((a[0]+b[0])/2,a[1]*.4,(a[2]+b[2])/2); m.rotation.set(0,-Math.atan2(b[2]-a[2],b[0]-a[0]),Math.PI/2); g.add(m); }
+    return pts;
+  }
+  /* Rift Barricade: a curved wall of obsidian spikes over a magma crack, molten chains strung between the points, two turret nests */
+  function buildRiftBarricade(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8131);
+    const pts=oWall(g,R,s,9,1.7,O,O.magma,0xff6020);
+    oCrack(g,R,pts[0][0],pts[0][2]+s*.03,pts[8][0],pts[8][2]+s*.03,-s*.03,s*.007,12,O.magma);
+    for(const i of [2,6]){ const p=pts[i]; add(g,new THREE.CylinderGeometry(s*.03,s*.035,s*.03,8),O.iron,p[0],p[1]+s*.03,p[2]+s*.04);
+      add(g,new THREE.BoxGeometry(s*.07,s*.01,s*.012),O.iron,p[0],p[1]+s*.05,p[2]+s*.06,0,0,.2); add(g,new THREE.SphereGeometry(s*.008,6,5),O.magma2,p[0],p[1]+s*.05,p[2]+s*.1); }
+    for(const p of pts) wGlow(g,0xff5010,s*.1,.5,p[0],p[1]*.5,p[2]);
+    wMotes(g,R,0,-s*.02,s*.05,s*.4,s*.25,20,s*.004,O.magma2);
+    wSeal(g); return g;
+  }
+  /* Blackglass Barricade: polished black-glass slabs on iron pylons, violet laser fences between them and a gate arch in the middle */
+  function buildBlackglassBarricade(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8141), P=[];
+    for(let i=0;i<7;i++){ const a=-.75+i*.25, x=Math.sin(a)*s*.42, z=s*.42-Math.cos(a)*s*.42-s*.06, h=s*(i===3?.34:.2+R()*.06);
+      const p=new THREE.Group(); p.position.set(x,0,z); p.rotation.y=-a; g.add(p); P.push([x,z,h]);
+      if(i===3){ for(const d of [-1,1]) add(p,new THREE.BoxGeometry(s*.03,h,s*.04),O.glass,d*s*.05,h/2,0); add(p,new THREE.BoxGeometry(s*.14,s*.03,s*.045),O.glass2,0,h,0);
+        add(p,new THREE.TorusGeometry(s*.045,s*.004,4,24,Math.PI),O.violet,0,h*.72,0); wGlow(p,0xa060ff,s*.15,.6,0,h*.6,0); continue; }
+      add(p,new THREE.BoxGeometry(s*.05,h,s*.012),O.glass,0,h/2,0,0,0,(R()-.5)*.08); add(p,new THREE.BoxGeometry(s*.054,s*.008,s*.016),O.violet,0,h*.88,0);
+      add(p,new THREE.CylinderGeometry(s*.012,s*.016,h*1.1,6),O.iron,s*.03,h*.55,s*.01); add(p,new THREE.SphereGeometry(s*.009,6,5),O.violet,s*.03,h*1.12,s*.01);
+      const rk=new THREE.Mesh(rockGeo(8142+i),O.rock); rk.scale.set(s*.05,s*.025,s*.04); rk.position.y=-s*.01; p.add(rk); }
+    for(let i=0;i<6;i++){ if(i===2||i===3) continue; const a=P[i], b=P[i+1];
+      for(let k=1;k<4;k++){ const y=Math.min(a[2],b[2])*k/4; const m=new THREE.Mesh(new THREE.CylinderGeometry(s*.0025,s*.0025,Math.hypot(b[0]-a[0],b[1]-a[1]),5),wMat(0xb070ff,.7));
+        m.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2); m.rotation.set(0,-Math.atan2(b[1]-a[1],b[0]-a[0]),Math.PI/2); g.add(m); } }
+    for(const p of P) wGlow(g,0x9050ff,s*.08,.5,p[0],p[2],p[1]);
+    wSeal(g); return g;
+  }
+  /* Magmavein Forge: an asteroid split by glowing veins, a forge tapping the magma with a crucible, pour arm, chimneys and a slag spill */
+  function buildMagmaveinForge(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8151);
+    const rk=new THREE.Mesh(rockGeo(8152),O.basalt); rk.scale.set(s*.26,s*.14,s*.22); rk.position.y=-s*.06; g.add(rk);
+    for(let k=0;k<5;k++){ const a=k/5*TAU2; oCrack(g,R,0,0,Math.cos(a)*s*.26,Math.sin(a)*s*.22,s*.02-k*s*.008,s*.007,7,k%2?O.magma:O.magma2); }
+    add(g,new THREE.BoxGeometry(s*.22,s*.1,s*.14),O.iron,-s*.04,s*.11,0); add(g,new THREE.BoxGeometry(s*.23,s*.012,s*.15),O.char,-s*.04,s*.165,0);
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.002),O.magma2,-s*.12+i*s*.04,s*.12,s*.071);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.045,s*.07,14),O.iron,s*.12,s*.1,s*.02); add(g,new THREE.CircleGeometry(s*.055,14),O.magma2,s*.12,s*.136,s*.02,-Math.PI/2);
+    tFil(g,[[s*.12,s*.14,s*.02],[s*.17,s*.2,s*.02],[s*.22,s*.13,s*.04]],s*.008,O.iron); wBeam(g,s*.22,-s*.02,s*.04,s*.012,s*.14,0xffa030,.6);
+    for(let i=0;i<3;i++){ const x=-s*.12+i*s*.07; add(g,new THREE.CylinderGeometry(s*.016,s*.02,s*.2,8),O.char,x,s*.26,-s*.04);
+      add(g,new THREE.TorusGeometry(s*.02,s*.003,4,12),O.magma,x,s*.35,-s*.04,Math.PI/2); wBeam(g,x,s*.36,-s*.04,s*.03,s*.18,0xff6020,.25); wGlow(g,0xff6a20,s*.08,.6,x,s*.37,-s*.04); }
+    const sl=new THREE.Mesh(new THREE.SphereGeometry(s*.08,14,8),O.slag); sl.scale.set(1,.12,.7); sl.position.set(s*.2,-s*.03,s*.1); g.add(sl);
+    wGlow(g,0xff5010,s*.6,.5,0,s*.05,0); wMotes(g,R,0,s*.15,0,s*.22,s*.3,24,s*.004,O.magma2);
+    wSeal(g); return g;
+  }
+  /* Cinder Observatory: a domed observatory on a tall obsidian pillar, a turning telescope and cinder clouds drifting below */
+  function buildCinderObservatory(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.5, R=rng(8161);
+    const rk=new THREE.Mesh(rockGeo(8162),O.rock); rk.scale.set(s*.14,s*.07,s*.13); rk.position.y=-s*.04; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.04,s*.07,s*.42,6),O.glass,0,s*.21,0); oCrack(g,R,0,s*.03,0,-s*.03,s*.05,s*.004,4,O.magma);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; oShard(g,Math.cos(a)*s*.06,0,Math.sin(a)*s*.06,s*.24,s*.018,O.glass2,Math.sin(a)*.25,-Math.cos(a)*.25); }
+    add(g,new THREE.CylinderGeometry(s*.1,s*.09,s*.05,16),O.iron,0,s*.45,0); add(g,new THREE.TorusGeometry(s*.1,s*.004,4,32),O.magma2,0,s*.475,0,Math.PI/2);
+    const spin=new THREE.Group(); spin.position.y=s*.475; g.add(spin); g.userData.spin=spin;
+    add(spin,new THREE.SphereGeometry(s*.09,18,10,0,TAU2,0,Math.PI/2),O.glass2);
+    add(spin,new THREE.CylinderGeometry(s*.018,s*.025,s*.2,10),O.iron,s*.05,s*.08,0,0,0,-.9); add(spin,new THREE.CircleGeometry(s*.017,10),O.violet,s*.13,s*.14,0,0,Math.PI/2,-.9);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.3; add(g,new THREE.SphereGeometry(s*.012,6,5),O.lamp,Math.cos(a)*s*.1,s*.43,Math.sin(a)*s*.1); }
+    for(let k=0;k<9;k++){ const a=R()*TAU2, d=s*(.08+R()*.1); const c=new THREE.Mesh(rockGeo(8163+k),O.cinder); c.scale.setScalar(s*(.02+R()*.025)); c.position.set(Math.cos(a)*d,s*(.04+R()*.1),Math.sin(a)*d); g.add(c); }
+    wGlow(g,0xa070ff,s*.25,.5,0,s*.52,0); wGlow(g,0xff6020,s*.2,.4,0,s*.02,0); wBeam(g,0,s*.56,0,s*.012,s*.3,0xb080ff,.25);
+    wMotes(g,R,0,s*.05,0,s*.2,s*.2,14,s*.004,O.magma);
+    wSeal(g); return g;
+  }
+  /* Scorched Convoy Graveyard: burned freighters half-melted into a lava crust, a glowing slag pool and embers rising */
+  function oFreighter(g,x,y,z,l,O,ry,broken){
+    const h=new THREE.Group(); h.position.set(x,y,z); h.rotation.set(.15,ry,broken?.3:-.08); g.add(h);
+    add(h,new THREE.BoxGeometry(l,l*.18,l*.22),O.char,0,0,0); add(h,new THREE.BoxGeometry(l*.22,l*.14,l*.16),O.iron,l*.48,l*.05,0);
+    for(let i=0;i<4;i++) add(h,new THREE.BoxGeometry(l*.16,l*.12,l*.24),i%2?O.cinder:O.char,-l*.3+i*l*.19,l*.13,0,0,0,(i-1.5)*.05);
+    for(let i=0;i<3;i++) add(h,new THREE.BoxGeometry(l*.08,l*.02,l*.002),O.magma,-l*.25+i*l*.25,-l*.02,l*.111);
+    add(h,new THREE.CylinderGeometry(l*.06,l*.08,l*.14,8),O.iron,-l*.56,0,0,0,0,Math.PI/2);
+    if(broken){ for(let i=0;i<5;i++) add(h,new THREE.BoxGeometry(l*.02,l*.1,l*.02),O.char,l*.62+i*l*.02,(i%2-.5)*l*.08,(i-2)*l*.04,i,0,i*.7); wGlow(h,0xff6020,l*.4,.6,l*.6,0,0); }
+    return h;
+  }
+  function buildScorchedGraveyard(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz*1.4, R=rng(8171);
+    const cr=new THREE.Mesh(rockGeo(8172),O.basalt); cr.scale.set(s*.38,s*.05,s*.3); cr.position.y=-s*.06; g.add(cr);
+    const pool=new THREE.Mesh(new THREE.SphereGeometry(s*.1,20,8),O.slag); pool.scale.set(1.4,.08,1); pool.position.set(0,-s*.015,s*.02); g.add(pool);
+    add(g,new THREE.CircleGeometry(s*.09,20),O.magma,0,-s*.008,s*.02,-Math.PI/2).scale.set(1.3,1,1);
+    oFreighter(g,-s*.2,s*.0,-s*.1,s*.24,O,.4,false); oFreighter(g,s*.17,s*.01,-s*.08,s*.26,O,-.5,true); oFreighter(g,s*.05,-s*.01,s*.2,s*.2,O,1.4,false);
+    for(let k=0;k<4;k++) oCrack(g,R,0,s*.02,(R()-.5)*s*.7,(R()-.5)*s*.5,-s*.02,s*.005,6,O.magma);
+    for(let k=0;k<10;k++) add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.025),k%2?O.char:O.cinder,(R()-.5)*s*.6,-s*.01,(R()-.5)*s*.45,R(),R()*3,R());
+    for(let k=0;k<3;k++){ const x=(R()-.5)*s*.4, z=(R()-.5)*s*.3; wBeam(g,x,s*.02,z,s*.04,s*.25,0xff7020,.22); wGlow(g,0xff6020,s*.1,.55,x,s*.04,z); }
+    wGlow(g,0xff5010,s*.5,.5,0,0,s*.02); wMotes(g,R,0,s*.02,0,s*.3,s*.3,30,s*.004,O.magma2);
+    wSeal(g); return g;
+  }
+  const OBS_POI={"Obsidian Citadel":buildObsidianCitadel,"Obsidian Watch Citadel":buildObsidianWatch,"Rift Barricade":buildRiftBarricade,"Blackglass Barricade":buildBlackglassBarricade,
+    "Magmavein Forge":buildMagmaveinForge,"Cinder Observatory":buildCinderObservatory,"Scorched Convoy Graveyard":buildScorchedGraveyard};
+  const LAYOUT8={
+    gates:{4:[17000,30150], 12:[26400,4150], 13:[7600,4150]}, station:[17000,17000],
+    pois:{"Obsidian Citadel":[4800,17400],"Obsidian Watch Citadel":[17200,4400],"Rift Barricade":[5600,28400],"Blackglass Barricade":[29600,11200],
+      "Magmavein Forge":[28000,27600],"Cinder Observatory":[29800,20000],"Scorched Convoy Graveyard":[10400,29400]},
+    buoys:{NW:["Glass Road",11200,10800],NE:["Spire Road",22800,10800],ER:["Magma Road",23600,19800],SR:["Cinder Road",17000,23600],WR:["Citadel Road",10400,18400]},
+    lanes:[["ST","NW"],["NW","g13"],["NW","Obsidian Watch Citadel"],["ST","NE"],["NE","g12"],["NE","Blackglass Barricade"],["ST","ER"],["ER","Cinder Observatory"],["ER","Magmavein Forge"],
+      ["ST","SR"],["SR","g4"],["SR","Scorched Convoy Graveyard"],["ST","WR"],["WR","Obsidian Citadel"],["WR","Rift Barricade"]],
+    ore:[[3800,4200],[30600,30600],[3800,10600],[31000,4000],[23200,31000],[12400,23800]],
+    gas:[[12800,3800],[22000,3800],[24000,25000],[30800,15600],[3600,23400],[16000,13000],[8800,13800]],
+    fieldMax:2600, accent:"obsidian"
+  };
+  /* ================= Emberfall Rift (sector 10): the navy's live-fire proving grounds under a rain of embers, target ranges, core labs and erupting vents ================= */
+  function embKit(){
+    if(SFR.cache.embk) return SFR.cache.embk;
+    return SFR.cache.embk={ steel:Mt(0x6c7078,{m:.75,r:.4}), dark:Mt(0x2a2c32,{m:.6,r:.55}), haz:Mt(0xf0b818,{m:.3,r:.5}), orange:Mt(0xd85a18,{m:.4,r:.5}),
+      white:Mt(0xd8d8d0,{m:.3,r:.5}), rock:Mt(0x5a4236,{m:.05,r:.95}), ash:Mt(0x3a302c,{m:.05,r:.95}), lava:Mt(0xff6a1a,{e:0xff4a10,ei:2.3}), ember:Mt(0xffb040,{e:0xff8020,ei:2.0}),
+      plasma:Mt(0x70e8ff,{e:0x20b8ff,ei:2.2}), red:Mt(0xff3030,{e:0xff1010,ei:2.0}), green:Mt(0x80ff90,{e:0x30e050,ei:1.7}), glass:Mt(0xa0d0e0,{m:.1,r:.1,e:0x103040,ei:.5}) };
+  }
+  /* black-and-yellow hazard bands round a box */
+  function eHaz(g,x,y,z,w,h,d,E,n){ add(g,new THREE.BoxGeometry(w,h,d),E.dark,x,y,z); for(let i=0;i<n;i++) add(g,new THREE.BoxGeometry(w/(n*2),h*1.02,d*1.02),E.haz,x-w/2+w/(n*2)*(i*2+.5),y,z,0,0,.5); }
+  /* a standing bullseye target: rings on a post */
+  function eTarget(g,x,y,z,r,E,ry,hit){
+    const t=new THREE.Group(); t.position.set(x,y,z); t.rotation.y=ry||0; g.add(t);
+    add(t,new THREE.CylinderGeometry(r*.06,r*.08,r*1.4,6),E.steel,0,-r*.7,0);
+    add(t,new THREE.CylinderGeometry(r,r,r*.08,24),E.white,0,0,0,Math.PI/2); for(let k=1;k<4;k++) add(t,new THREE.TorusGeometry(r*(1-k*.24),r*.07,4,24),k%2?E.orange:E.dark,0,0,r*.045);
+    add(t,new THREE.CircleGeometry(r*.12,12),E.red,0,0,r*.05);
+    if(hit) for(let k=0;k<4;k++) add(t,new THREE.CircleGeometry(r*.07,6),E.ash,(Math.sin(k*2.3))*r*.6,(Math.cos(k*1.7))*r*.6,r*.05);
+    return t;
+  }
+  /* Emberfall Proving Grounds: a huge test deck with a grid, a control tower, launch rails, standing targets and scorch marks under falling embers */
+  function buildProvingGrounds(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz*1.4, R=rng(10101);
+    const rk=new THREE.Mesh(rockGeo(10102),E.rock); rk.scale.set(s*.3,s*.08,s*.26); rk.position.y=-s*.08; g.add(rk);
+    add(g,new THREE.BoxGeometry(s*.6,s*.02,s*.42),E.dark,0,0,0);
+    for(let i=-4;i<=4;i++){ add(g,new THREE.BoxGeometry(s*.002,s*.001,s*.42),E.haz,i*s*.07,s*.011,0); }
+    for(let i=-3;i<=3;i++){ add(g,new THREE.BoxGeometry(s*.6,s*.001,s*.002),E.haz,0,s*.011,i*s*.06); }
+    for(const [x,z] of [[-.3,-.21],[.3,-.21],[-.3,.21],[.3,.21]]){ add(g,new THREE.CylinderGeometry(s*.01,s*.01,s*.08,6),E.steel,x*s,s*.04,z*s); add(g,new THREE.SphereGeometry(s*.008,6,5),E.red,x*s,s*.085,z*s); }
+    add(g,new THREE.CylinderGeometry(s*.025,s*.035,s*.24,8),E.steel,-s*.24,s*.12,-s*.16);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.045,s*.05,8),E.dark,-s*.24,s*.26,-s*.16); add(g,new THREE.CylinderGeometry(s*.062,s*.062,s*.015,8),E.glass,-s*.24,s*.255,-s*.16);
+    wGlow(g,0x80e0ff,s*.1,.5,-s*.24,s*.26,-s*.16);
+    for(const z of [-.05,.07]){ add(g,new THREE.BoxGeometry(s*.34,s*.012,s*.012),E.steel,-s*.05,s*.03,z*s); add(g,new THREE.BoxGeometry(s*.34,s*.012,s*.012),E.steel,-s*.05,s*.03,z*s+s*.03);
+      const m=add(g,new THREE.ConeGeometry(s*.014,s*.06,8),E.white,s*.06,s*.045,z*s+s*.015,0,0,-Math.PI/2); add(g,new THREE.CircleGeometry(s*.01,8),E.ember,s*.03,s*.045,z*s+s*.015,0,-Math.PI/2,0); }
+    for(let i=0;i<4;i++) eTarget(g,s*.22,s*.09,-s*.15+i*s*.1,s*.04,E,-Math.PI/2,i%2);
+    for(let k=0;k<6;k++){ const sc=new THREE.Mesh(new THREE.CircleGeometry(s*(.02+R()*.03),10),E.ash); sc.rotation.x=-Math.PI/2; sc.position.set((R()-.3)*s*.4,s*.012,(R()-.5)*s*.36); g.add(sc); }
+    for(let k=0;k<3;k++){ const m=new THREE.Mesh(new THREE.CylinderGeometry(s*.002,s*.002,s*.22,5),wMat(0xff7030,.7)); m.position.set(s*.11,s*.09,-s*.12+k*s*.1); m.rotation.z=Math.PI/2; g.add(m); }
+    wGlow(g,0xff7020,s*.5,.35,0,s*.05,0); wMotes(g,R,0,s*.02,0,s*.35,s*.4,30,s*.004,E.ember);
+    wSeal(g); return g;
+  }
+  /* a contained core: a glowing sphere inside cage rings, with feed pipes and cooling fins */
+  function eCoreLab(sz,seed,core,coreHex,spinIt){
+    const E=embKit(), g=new THREE.Group(), s=sz*1.4, R=rng(seed);
+    const rk=new THREE.Mesh(rockGeo(seed+1),E.rock); rk.scale.set(s*.2,s*.08,s*.18); rk.position.y=-s*.06; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.2,s*.22,s*.05,10),E.dark,0,s*.01,0); add(g,new THREE.TorusGeometry(s*.21,s*.005,4,40),E.haz,0,s*.037,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.08,20,14),core,0,s*.17,0);
+    const cage=new THREE.Group(); cage.position.y=s*.17; g.add(cage); if(spinIt) g.userData.spin=cage;
+    for(let k=0;k<3;k++){ const m=add(cage,new THREE.TorusGeometry(s*.11,s*.007,6,32),E.steel,0,0,0,k*Math.PI/3,0,Math.PI/2); }
+    add(cage,new THREE.TorusGeometry(s*.13,s*.006,6,36),E.haz,0,0,0,Math.PI/2);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; add(g,new THREE.CylinderGeometry(s*.012,s*.016,s*.16,6),E.steel,Math.cos(a)*s*.15,s*.11,Math.sin(a)*s*.15);
+      tFil(g,[[Math.cos(a)*s*.15,s*.18,Math.sin(a)*s*.15],[Math.cos(a)*s*.12,s*.22,Math.sin(a)*s*.12],[Math.cos(a)*s*.07,s*.2,Math.sin(a)*s*.07]],s*.007,E.dark); }
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+1; const x=Math.cos(a)*s*.25, z=Math.sin(a)*s*.25; add(g,new THREE.BoxGeometry(s*.07,s*.07,s*.07),E.steel,x,s*.04,z,0,a,0);
+      for(let k=0;k<4;k++) add(g,new THREE.BoxGeometry(s*.075,s*.004,s*.075),E.dark,x,s*.08+k*s*.012,z,0,a,0); add(g,new THREE.BoxGeometry(s*.02,s*.004,s*.074),core,x,s*.035,z+s*.0,0,a,0); }
+    wGlow(g,coreHex,s*.45,.6,0,s*.17,0); wGlow(g,coreHex,s*.18,.8,0,s*.17,0); wBeam(g,0,s*.26,0,s*.03,s*.3,coreHex,.25);
+    wRing(g,0,s*.04,0,s*.24,s*.025,coreHex,.4);
+    return {g,s,R,E};
+  }
+  /* Magma Core Lab: a contained sphere of magma in a turning steel cage, feed pipes and slag-cooling fins */
+  function buildMagmaCoreLab(sz){ const L=eCoreLab(sz,10111,embKit().lava,0xff6020,true); wMotes(L.g,L.R,0,L.s*.1,0,L.s*.2,L.s*.3,16,L.s*.004,L.E.ember); wSeal(L.g); return L.g; }
+  /* Plasma Core Lab: a tokamak ring of blue plasma round a bright core, magnetic coils and a bleed-off beam */
+  function buildPlasmaCoreLab(sz){ const L=eCoreLab(sz,10121,embKit().plasma,0x40c8ff,true), g=L.g, s=L.s, E=L.E;
+    add(g,new THREE.TorusGeometry(s*.17,s*.03,10,48),E.plasma,0,s*.17,0,Math.PI/2); wRing(g,0,s*.17,0,s*.21,s*.08,0x50d0ff,.35);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2; add(g,new THREE.TorusGeometry(s*.045,s*.01,6,14),E.steel,Math.cos(a)*s*.17,s*.17,Math.sin(a)*s*.17,0,-a,0); }
+    wSeal(g); return g; }
+  /* Live-Fire Proving Range: a long gantry rail with sliding targets, a gun turret at one end firing tracer lines down the range */
+  function buildLiveFireRange(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz*1.4, R=rng(10131);
+    for(const z of [-.04,.04]) add(g,new THREE.BoxGeometry(s*.8,s*.02,s*.02),E.steel,0,0,z*s);
+    for(let i=0;i<9;i++){ const x=-s*.4+i*s*.1; add(g,new THREE.BoxGeometry(s*.012,s*.1,s*.012),E.dark,x,-s*.05,-s*.04); add(g,new THREE.BoxGeometry(s*.012,s*.1,s*.012),E.dark,x,-s*.05,s*.04);
+      add(g,new THREE.BoxGeometry(s*.012,s*.012,s*.09),E.haz,x,-s*.1,0); tFil(g,[[x,-s*.1,-s*.04],[x+s*.05,-s*.05,0],[x+s*.1,-s*.1,s*.04]],s*.003,E.steel); }
+    for(let i=0;i<5;i++) eTarget(g,-s*.15+i*s*.12,s*.07,0,s*.04,E,-Math.PI/2,i%2===0);
+    for(const x of [-.42,.42]){ const rk=new THREE.Mesh(rockGeo(10132+(x>0)),E.rock); rk.scale.set(s*.07,s*.06,s*.07); rk.position.set(x*s,-s*.08,0); g.add(rk); }
+    add(g,new THREE.CylinderGeometry(s*.05,s*.06,s*.04,10),E.dark,-s*.36,s*.03,0); add(g,new THREE.SphereGeometry(s*.04,12,8,0,TAU2,0,Math.PI/2),E.steel,-s*.36,s*.05,0);
+    for(const z of [-.012,.012]) add(g,new THREE.CylinderGeometry(s*.006,s*.008,s*.12,8),E.dark,-s*.3,s*.075,z*s,0,0,-Math.PI/2);
+    for(let k=0;k<3;k++){ const m=new THREE.Mesh(new THREE.CylinderGeometry(s*.0025,s*.0025,s*.5,5),wMat(k%2?0xffb040:0xff5020,.75)); m.position.set(-s*.0,s*.075+(k-1)*s*.012,(k-1)*s*.008); m.rotation.z=Math.PI/2; g.add(m); }
+    add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.05),E.dark,s*.36,s*.03,0); for(let k=0;k<3;k++) add(g,new THREE.SphereGeometry(s*.006,6,5),k===1?E.green:E.red,s*.33+k*s*.015,s*.055,s*.026);
+    wGlow(g,0xff7030,s*.12,.7,-s*.24,s*.075,0); wGlow(g,0xff6020,s*.3,.35,0,s*.05,0); wMotes(g,R,0,0,0,s*.4,s*.2,20,s*.003,E.ember);
+    wSeal(g); return g;
+  }
+  /* Ordnance Catcher Array: three giant lattice frames holding catcher nets full of spent shells, with tow drones and warning lights */
+  function buildCatcherArray(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz*1.4, R=rng(10141);
+    for(let f=0;f<3;f++){ const x=(f-1)*s*.26, h=new THREE.Group(); h.position.set(x,0,(f===1?-s*.06:0)); h.rotation.y=(f-1)*.25; g.add(h);
+      const w=s*.2, t=s*.3; for(const d of [-1,1]) add(h,new THREE.BoxGeometry(s*.012,t,s*.012),E.steel,d*w/2,0,0);
+      for(const y of [-1,1]) add(h,new THREE.BoxGeometry(w,s*.012,s*.012),E.haz,0,y*t/2,0);
+      for(let k=0;k<5;k++){ const y=-t/2+k*t/4; add(h,new THREE.BoxGeometry(w,s*.003,s*.003),E.dark,0,y,0); }
+      for(let k=0;k<5;k++){ const x2=-w/2+k*w/4; tFil(h,[[x2,t/2,0],[x2,0,s*.05],[x2,-t/2,0]],s*.0025,E.dark); }
+      for(let k=0;k<6;k++){ const m=add(h,new THREE.CylinderGeometry(s*.008,s*.008,s*.03,8),k%2?E.orange:E.steel,(R()-.5)*w*.8,(R()-.5)*t*.6,s*.04,R()*3,0,R()*3); }
+      for(const y of [-1,1]) for(const d of [-1,1]) add(h,new THREE.SphereGeometry(s*.007,6,5),E.red,d*w/2,y*t/2,0);
+      wGlow(h,0xffa040,s*.12,.3,0,0,s*.04); }
+    const rk=new THREE.Mesh(rockGeo(10142),E.rock); rk.scale.set(s*.12,s*.05,s*.1); rk.position.y=-s*.2; g.add(rk);
+    for(const f of [-1,1]) tFil(g,[[f*s*.26,-s*.15,0],[f*s*.1,-s*.22,0],[0,-s*.18,0]],s*.006,E.steel);
+    for(let k=0;k<2;k++){ const d=new THREE.Group(); d.position.set((k?1:-1)*s*.16,s*.2,s*.08); g.add(d); add(d,new THREE.BoxGeometry(s*.03,s*.012,s*.03),E.white); add(d,new THREE.SphereGeometry(s*.005,6,5),E.green,0,s*.008,0);
+      tFil(g,[[(k?1:-1)*s*.16,s*.19,s*.08],[(k?1:-1)*s*.2,s*.16,s*.05],[(k?1:-1)*s*.26,s*.15,0]],s*.002,E.dark); }
+    wMotes(g,R,0,-s*.1,0,s*.35,s*.35,24,s*.003,E.ember);
+    wSeal(g); return g;
+  }
+  /* Target-Drone Wreck: a heap of shot-up orange-and-white target drones, sparks flying, one still blinking */
+  function eDrone(g,x,y,z,l,E,rx,ry,rz){ const d=new THREE.Group(); d.position.set(x,y,z); d.rotation.set(rx,ry,rz); g.add(d);
+    add(d,new THREE.CylinderGeometry(l*.12,l*.08,l,10),E.white,0,0,0,0,0,Math.PI/2); add(d,new THREE.ConeGeometry(l*.12,l*.25,10),E.orange,l*.62,0,0,0,0,-Math.PI/2);
+    for(const s of [-1,1]) add(d,new THREE.BoxGeometry(l*.3,l*.015,l*.35),E.orange,-l*.15,0,s*l*.25,0,s*.2,0);
+    add(d,new THREE.BoxGeometry(l*.2,l*.25,l*.015),E.orange,-l*.4,l*.13,0);
+    for(let k=0;k<4;k++) add(d,new THREE.CircleGeometry(l*.03,6),E.ash,-l*.3+k*l*.2,l*.1,l*.121*(k%2?1:-1),0,k%2?0:Math.PI,0);
+    return d; }
+  function buildTargetDroneWreck(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz*1.4, R=rng(10151);
+    const rk=new THREE.Mesh(rockGeo(10152),E.ash); rk.scale.set(s*.22,s*.06,s*.18); rk.position.y=-s*.05; g.add(rk);
+    const pos=[[-.1,.02,-.05],[.1,.04,.02],[0,.1,0],[-.16,.06,.1],[.18,.01,-.1],[.04,.03,.14]];
+    pos.forEach((p,i)=>eDrone(g,p[0]*s,p[1]*s,p[2]*s,s*(.14+R()*.05),E,R()*.6,R()*6,R()*.8));
+    add(g,new THREE.SphereGeometry(s*.008,6,5),E.red,0,s*.15,0); wGlow(g,0xff3030,s*.08,.8,0,s*.15,0);
+    for(let k=0;k<4;k++){ const x=(R()-.5)*s*.3, z=(R()-.5)*s*.25; wGlow(g,0xffc060,s*.05,.8,x,s*.06,z); for(let j=0;j<3;j++){ const m=new THREE.Mesh(new THREE.CylinderGeometry(s*.0015,s*.0015,s*.05,4),wMat(0xffd080,.8)); m.position.set(x+(R()-.5)*s*.04,s*.08,z+(R()-.5)*s*.04); m.rotation.set(R()*2,0,R()*2); g.add(m); } }
+    for(let k=0;k<10;k++) add(g,new THREE.BoxGeometry(s*.02,s*.004,s*.015),k%2?E.white:E.orange,(R()-.5)*s*.45,-s*.0,(R()-.5)*s*.35,R(),R()*3,R());
+    wBeam(g,s*.05,s*.04,0,s*.03,s*.3,0xff9040,.15); wMotes(g,R,0,s*.02,0,s*.22,s*.25,16,s*.003,E.ember);
+    wSeal(g); return g;
+  }
+  /* Eruption Watch Beacon: a striped warning pylon on a volcanic rock whose vent is erupting below it, rotating red lamps */
+  function buildEruptionBeacon(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz*2.4, R=rng(10161);
+    const rk=new THREE.Mesh(rockGeo(10162),E.rock); rk.scale.set(s*.14,s*.1,s*.13); rk.position.y=-s*.08; g.add(rk);
+    add(g,new THREE.ConeGeometry(s*.04,s*.05,10,1,true),E.ash,s*.06,-s*.0,s*.03); add(g,new THREE.CircleGeometry(s*.03,10),E.lava,s*.06,s*.02,s*.03,-Math.PI/2);
+    for(let k=0;k<4;k++){ const m=new THREE.Mesh(rockGeo(10163+k),E.lava); m.scale.setScalar(s*(.008+k*.002)); m.position.set(s*.06+(R()-.5)*s*.04,s*(.06+k*.04),s*.03+(R()-.5)*s*.04); g.add(m); }
+    wBeam(g,s*.06,s*.02,s*.03,s*.04,s*.25,0xff6020,.35); wGlow(g,0xff5010,s*.2,.6,s*.06,s*.05,s*.03);
+    for(let i=0;i<6;i++) add(g,new THREE.CylinderGeometry(s*.018-i*s*.0015,s*.02-i*s*.0015,s*.06,8),i%2?E.haz:E.dark,-s*.02,s*.03+i*s*.06,0);
+    const spin=new THREE.Group(); spin.position.set(-s*.02,s*.4,0); g.add(spin); g.userData.spin=spin;
+    add(spin,new THREE.CylinderGeometry(s*.03,s*.03,s*.03,10),E.dark); for(const d of [-1,1]){ add(spin,new THREE.SphereGeometry(s*.012,8,6),E.red,d*s*.03,0,0); }
+    wBeam(spin,s*.03,0,0,s*.01,s*.25,0xff3030,.3).rotation.z=-Math.PI/2;
+    wGlow(g,0xff3030,s*.15,.7,-s*.02,s*.4,0); wMotes(g,R,s*.06,s*.05,s*.03,s*.1,s*.35,16,s*.004,E.ember);
+    wSeal(g); return g;
+  }
+  const EMB_POI={"Emberfall Proving Grounds":buildProvingGrounds,"Magma Core Lab":buildMagmaCoreLab,"Live-Fire Proving Range":buildLiveFireRange,"Plasma Core Lab":buildPlasmaCoreLab,
+    "Ordnance Catcher Array":buildCatcherArray,"Target-Drone Wreck":buildTargetDroneWreck,"Eruption Watch Beacon":buildEruptionBeacon};
+  const LAYOUT10={
+    gates:{2:[4150,21400], 19:[9400,4150], 16:[4150,11800]}, station:[17000,17000],
+    pois:{"Emberfall Proving Grounds":[27400,27800],"Magma Core Lab":[30000,20200],"Live-Fire Proving Range":[22600,4800],"Plasma Core Lab":[29800,10400],
+      "Ordnance Catcher Array":[16600,4400],"Target-Drone Wreck":[19600,29800],"Eruption Watch Beacon":[8800,29400]},
+    buoys:{WR:["Gateway Road",10400,16800],NR:["Range Road",17000,10400],ER:["Core Road",23600,15400],SR:["Ember Road",17200,23800]},
+    lanes:[["ST","WR"],["WR","g2"],["WR","g16"],["ST","NR"],["NR","g19"],["NR","Ordnance Catcher Array"],["NR","Live-Fire Proving Range"],["ST","ER"],["ER","Plasma Core Lab"],["ER","Magma Core Lab"],
+      ["ST","SR"],["SR","Emberfall Proving Grounds"],["SR","Target-Drone Wreck"],["SR","Eruption Watch Beacon"]],
+    ore:[[3800,3800],[30600,4200],[3600,30400],[31000,31000],[24200,22200]],
+    gas:[[4000,28000],[12400,25600],[26800,9600],[29000,15800],[23800,30800],[12400,30800],[31000,24800],[8800,9800],[4200,6800],[30400,3600]],
+    fieldMax:2600, accent:"ember"
+  };
+  /* ================= Nightforge Abyss (sector 16): a lightless deep where the Shadow Gate stands, blacksite forges burning cold blue fire and a jammed relay crackling with static ================= */
+  function nfKit(){
+    if(SFR.cache.nfk) return SFR.cache.nfk;
+    return SFR.cache.nfk={ black:Mt(0x1e1e28,{m:.5,r:.35}), stone:Mt(0x3a3646,{m:.1,r:.75}), rock:Mt(0x2e2c34,{m:.05,r:.95}), iron:Mt(0x383842,{m:.8,r:.4}),
+      matte:Mt(0x30333c,{m:.4,r:.7}), rune:Mt(0xc08cff,{e:0x8a40ff,ei:2.2}), void:Mt(0x05030a,{m:0,r:1}), cyan:Mt(0x70f0ff,{e:0x20c8ff,ei:2.1}),
+      ember:Mt(0xff7a30,{e:0xff5010,ei:2.0}), red:Mt(0xff3040,{e:0xff1020,ei:2.0}), lamp:Mt(0xd0e8ff,{e:0x80b0ff,ei:1.4}) };
+  }
+  /* Shadow Gate: an enormous ring of black stone blocks carved with violet runes round a lightless void, chained to four pylons, with broken shards orbiting it */
+  function buildShadowGate(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*1.3, R=rng(16101), r0=s*.3;
+    for(let k=0;k<3;k++){ add(g,new THREE.CylinderGeometry(s*(.46-k*.06),s*(.47-k*.06),s*.03,8),k%2?N.black:N.stone,0,-s*.3+k*s*.03,0);
+      for(let i=0;i<8;i++){ const a=i/8*TAU2+Math.PI/8; add(g,new THREE.BoxGeometry(s*.05,s*.004,s*.006),N.rune,Math.cos(a)*s*(.44-k*.06),-s*.285+k*s*.03,Math.sin(a)*s*(.44-k*.06),0,-a+Math.PI/2,0); } }
+    wRing(g,0,-s*.21,0,s*.34,s*.02,0x9050ff,.45); wRing(g,0,-s*.21,0,s*.2,s*.01,0xc090ff,.5);
+    const ring=new THREE.Group(); ring.position.y=s*.06; ring.rotation.x=-.32; g.add(ring);
+    for(let i=0;i<16;i++){ const a=i/16*TAU2; const b=add(ring,new THREE.BoxGeometry(s*.1,s*.07,s*.08),i%4?N.stone:N.black,Math.cos(a)*r0,Math.sin(a)*r0,0,0,0,a);
+      add(ring,new THREE.BoxGeometry(s*.05,s*.006,s*.082),N.rune,Math.cos(a)*r0,Math.sin(a)*r0,0,0,0,a+Math.PI/2);
+      if(i%4===0) oShardN(ring,Math.cos(a)*(r0+s*.05),Math.sin(a)*(r0+s*.05),a,s*.12,s*.025,N.black); }
+    add(ring,new THREE.TorusGeometry(r0-s*.045,s*.008,6,64),N.rune,0,0,0); add(ring,new THREE.TorusGeometry(r0+s*.045,s*.006,6,64),N.rune,0,0,0);
+    add(ring,new THREE.CircleGeometry(r0-s*.05,48),N.void,0,0,-s*.005); add(ring,new THREE.CircleGeometry(r0-s*.05,48),N.void,0,0,s*.005,0,Math.PI,0);
+    for(let k=0;k<4;k++) wRing(ring,0,0,0,r0*(.25+k*.17),s*.016,0x9050ff,.55-k*.08,0,0);
+    for(let a2=0;a2<2;a2++){ const p=[]; for(let i=0;i<=24;i++){ const t=i/24, a=a2*Math.PI+t*TAU2*1.2, d=(r0-s*.06)*(1-t*.9); p.push([Math.cos(a)*d,Math.sin(a)*d,s*.008]); } tFil(ring,p,s*.005,wMat(0xb080ff,.7)); }
+    wGlow(ring,0x8040ff,s*.75,.35,0,0,0); wGlow(ring,0xc090ff,s*.2,.5,0,0,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4, px=Math.cos(a)*s*.42, pz=(i%2?1:-1)*s*.14, py=Math.sin(a)*s*.32;
+      const rk=new THREE.Mesh(rockGeo(16102+i),N.rock); rk.scale.set(s*.06,s*.05,s*.06); rk.position.set(px,py,pz); g.add(rk);
+      add(g,new THREE.CylinderGeometry(s*.012,s*.02,s*.12,6),N.iron,px,py+s*.06,pz); oShardN(g,px,py+s*.12,Math.PI/2,s*.08,s*.014,N.black); add(g,new THREE.SphereGeometry(s*.012,8,6),N.rune,px,py+s*.13,pz); wGlow(g,0xa060ff,s*.08,.6,px,py+s*.13,pz);
+      tFil(g,[[px,py+s*.04,pz],[px*.8,py*.8+s*.03,pz*.6],[Math.cos(a)*r0*.7,s*.06+Math.sin(a)*r0*.95,-Math.sin(a)*r0*.3]],s*.006,N.iron); }
+    const spin=new THREE.Group(); spin.position.y=s*.06; g.add(spin); g.userData.spin=spin;
+    for(let i=0;i<10;i++){ const a=i/10*TAU2, d=s*(.4+R()*.05); const m=new THREE.Mesh(rockGeo(16110+i),i%3?N.black:N.stone); m.scale.set(s*.022,s*.035,s*.018); m.position.set(Math.cos(a)*d,(R()-.5)*s*.2,Math.sin(a)*d); m.rotation.set(R()*3,R()*3,R()*3); spin.add(m);
+      if(i%3===0) add(spin,new THREE.SphereGeometry(s*.006,6,5),N.rune,Math.cos(a)*d,s*.03,Math.sin(a)*d); }
+    wMotes(g,R,0,-s*.25,0,s*.4,s*.6,24,s*.004,N.rune);
+    wSeal(g); return g;
+  }
+  function oShardN(g,x,y,a,h,r,mat){ const m=add(g,new THREE.ConeGeometry(r,h,5),mat,x+Math.cos(a)*h*.4,y+Math.sin(a)*h*.4,0,0,0,a-Math.PI/2); return m; }
+  /* Abyss Forge: a black forge hall cut into an asteroid, burning cold blue fire, a giant anvil and a hammer arm on chains */
+  function buildAbyssForge(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*1.4, R=rng(16121);
+    const rk=new THREE.Mesh(rockGeo(16122),N.rock); rk.scale.set(s*.28,s*.14,s*.22); rk.position.y=-s*.06; g.add(rk);
+    add(g,new THREE.BoxGeometry(s*.26,s*.12,s*.16),N.black,0,s*.1,-s*.02); add(g,new THREE.BoxGeometry(s*.28,s*.02,s*.18),N.iron,0,s*.17,-s*.02);
+    for(let i=0;i<5;i++){ add(g,new THREE.BoxGeometry(s*.012,s*.08,s*.002),N.cyan,-s*.1+i*s*.05,s*.1,s*.061); }
+    add(g,new THREE.BoxGeometry(s*.1,s*.05,s*.12),N.matte,-s*.06,s*.25,-s*.02); add(g,new THREE.CircleGeometry(s*.035,12),N.cyan,-s*.06,s*.25,s*.041);
+    add(g,new THREE.BoxGeometry(s*.12,s*.03,s*.05),N.iron,s*.16,s*.08,s*.1); add(g,new THREE.BoxGeometry(s*.06,s*.05,s*.04),N.iron,s*.16,s*.04,s*.1); add(g,new THREE.ConeGeometry(s*.025,s*.06,4),N.iron,s*.245,s*.085,s*.1,0,0,-Math.PI/2);
+    add(g,new THREE.BoxGeometry(s*.05,s*.004,s*.03),N.cyan,s*.16,s*.096,s*.1);
+    for(const d of [-1,1]) tFil(g,[[s*.1+d*s*.04,s*.3,s*.06],[s*.14,s*.24,s*.09],[s*.16,s*.18,s*.1]],s*.004,N.iron);
+    add(g,new THREE.BoxGeometry(s*.05,s*.07,s*.05),N.black,s*.16,s*.16,s*.1); add(g,new THREE.CylinderGeometry(s*.006,s*.006,s*.12,6),N.iron,s*.16,s*.24,s*.1);
+    for(let i=0;i<3;i++){ const x=s*(-.1+i*.08); add(g,new THREE.CylinderGeometry(s*.015,s*.02,s*.16,8),N.black,x,s*.25,-s*.07); wBeam(g,x,s*.33,-s*.07,s*.03,s*.18,0x40c8ff,.3); wGlow(g,0x50d0ff,s*.07,.7,x,s*.34,-s*.07); }
+    wGlow(g,0x40c0ff,s*.45,.45,0,s*.12,s*.06); wMotes(g,R,s*.1,s*.12,s*.08,s*.12,s*.2,16,s*.004,N.cyan);
+    wSeal(g); return g;
+  }
+  /* Blacksite Forge Lab: an angular matte-black lab on struts, thin cyan slits, an antenna crown, a docked stealth shuttle and a sealed crucible pod */
+  function buildBlacksiteLab(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*1.4, R=rng(16131);
+    const rk=new THREE.Mesh(rockGeo(16132),N.rock); rk.scale.set(s*.18,s*.08,s*.16); rk.position.y=-s*.1; g.add(rk);
+    const body=add(g,new THREE.OctahedronGeometry(s*.14,0),N.black,0,s*.08,0); body.scale.set(1.4,.55,1);
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry),new THREE.LineBasicMaterial({color:0x60e8ff})); ed.position.copy(body.position); ed.scale.copy(body.scale); g.add(ed);
+    const top=add(g,new THREE.OctahedronGeometry(s*.06,0),N.matte,0,s*.16,0); top.scale.set(1.3,.7,1);
+    const ed2=new THREE.LineSegments(new THREE.EdgesGeometry(top.geometry),new THREE.LineBasicMaterial({color:0x60e8ff})); ed2.position.copy(top.position); ed2.scale.copy(top.scale); g.add(ed2);
+    add(g,new THREE.TorusGeometry(s*.17,s*.004,4,6),N.cyan,0,s*.08,0,Math.PI/2).scale.set(1.15,.82,1);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.BoxGeometry(s*.06,s*.003,s*.003),N.cyan,Math.cos(a)*s*.14,s*.08,Math.sin(a)*s*.1,0,-a,0); }
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5; tFil(g,[[Math.cos(a)*s*.1,s*.05,Math.sin(a)*s*.08],[Math.cos(a)*s*.16,-s*.02,Math.sin(a)*s*.12],[Math.cos(a)*s*.14,-s*.07,Math.sin(a)*s*.1]],s*.008,N.iron); }
+    for(let i=0;i<4;i++) add(g,new THREE.CylinderGeometry(s*.002,s*.003,s*.1+i*s*.03,4),N.iron,(i-1.5)*s*.025,s*.18+i*s*.015,0);
+    add(g,new THREE.SphereGeometry(s*.006,6,5),N.red,s*.0375,s*.27,0);
+    const sh=new THREE.Group(); sh.position.set(s*.22,s*.06,s*.04); g.add(sh);
+    add(sh,new THREE.ConeGeometry(s*.03,s*.12,3),N.black,0,0,0,0,0,-Math.PI/2).scale.set(1,1,.35); add(sh,new THREE.BoxGeometry(s*.04,s*.002,s*.002),N.cyan,-s*.02,s*.01,0);
+    add(g,new THREE.BoxGeometry(s*.06,s*.01,s*.01),N.iron,s*.17,s*.06,s*.04);
+    add(g,new THREE.SphereGeometry(s*.05,14,10),N.black,-s*.18,s*.06,-s*.04); add(g,new THREE.TorusGeometry(s*.05,s*.004,4,24),N.cyan,-s*.18,s*.06,-s*.04,Math.PI/2);
+    wGlow(g,0x40d0ff,s*.3,.4,0,s*.08,0); wGlow(g,0xff3040,s*.04,.8,s*.0375,s*.27,0); wMotes(g,R,0,0,0,s*.25,s*.2,10,s*.003,N.cyan);
+    wSeal(g); return g;
+  }
+  /* Jammed Relay Outpost: a lattice relay mast with broken dishes, jammer pods clamped to it and violet static crackling round the top */
+  function buildJammedRelay(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*2.6, R=rng(16141);
+    const rk=new THREE.Mesh(rockGeo(16142),N.rock); rk.scale.set(s*.11,s*.06,s*.1); rk.position.y=-s*.04; g.add(rk);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; tFil(g,[[Math.cos(a)*s*.05,0,Math.sin(a)*s*.05],[Math.cos(a)*s*.03,s*.2,Math.sin(a)*s*.03],[Math.cos(a)*s*.01,s*.42,Math.sin(a)*s*.01]],s*.004,N.iron); }
+    for(let k=0;k<7;k++){ const y=s*(.03+k*.055), r=s*(.048-k*.005); add(g,new THREE.TorusGeometry(r,s*.002,3,3),N.iron,0,y,0,Math.PI/2); }
+    for(let k=0;k<3;k++){ const y=s*(.14+k*.1), a=k*2.1; const d=add(g,new THREE.SphereGeometry(s*.045,14,8,0,TAU2,0,Math.PI/3.2),N.iron,Math.cos(a)*s*.05,y,Math.sin(a)*s*.05,Math.PI/2+.4*(k-1),0,a+(k===1?.9:0)); }
+    for(let k=0;k<3;k++){ const a=k*2.1+1; add(g,new THREE.BoxGeometry(s*.03,s*.04,s*.03),N.black,Math.cos(a)*s*.03,s*(.1+k*.09),Math.sin(a)*s*.03); add(g,new THREE.SphereGeometry(s*.006,6,5),N.rune,Math.cos(a)*s*.048,s*(.1+k*.09),Math.sin(a)*s*.048); }
+    add(g,new THREE.SphereGeometry(s*.012,8,6),N.red,0,s*.44,0);
+    for(let k=0;k<12;k++){ const a=R()*TAU2, r=s*(.04+R()*.08), y=s*(.3+R()*.18); const p=[[Math.cos(a)*r,y,Math.sin(a)*r]]; for(let j=0;j<3;j++) p.push([p[j][0]+(R()-.5)*s*.04,p[j][1]+(R()-.5)*s*.04,p[j][2]+(R()-.5)*s*.04]); tFil(g,p,s*.0012,wMat(0xc080ff,.8)); }
+    wGlow(g,0x9050ff,s*.25,.5,0,s*.38,0); wGlow(g,0xff3040,s*.05,.8,0,s*.44,0); wRing(g,0,s*.38,0,s*.14,s*.01,0xa070ff,.3);
+    wSeal(g); return g;
+  }
+  /* Covert Convoy Wreck: three matte-black covert freighters, the middle one torn open with its sealed crates spilled and cold blue fires inside */
+  function nFreighter(g,x,y,z,l,N,ry,torn){
+    const h=new THREE.Group(); h.position.set(x,y,z); h.rotation.set(.1,ry,torn?-.25:.05); g.add(h);
+    add(h,new THREE.BoxGeometry(l,l*.16,l*.24),N.matte,0,0,0); add(h,new THREE.ConeGeometry(l*.14,l*.3,4),N.black,l*.62,0,0,Math.PI/4,0,-Math.PI/2).scale.set(1,1,.7);
+    add(h,new THREE.BoxGeometry(l*.9,l*.005,l*.005),N.cyan,0,l*.08,l*.121);
+    for(const d of [-1,1]) add(h,new THREE.CylinderGeometry(l*.05,l*.06,l*.14,8),N.iron,-l*.56,0,d*l*.07,0,0,Math.PI/2);
+    if(torn){ for(let i=0;i<6;i++) add(h,new THREE.BoxGeometry(l*.015,l*.12,l*.015),N.matte,-l*.05+i*l*.02,(i%2-.5)*l*.08,l*.1,i,0,i*.6); wGlow(h,0x40c8ff,l*.35,.6,0,0,l*.1); }
+    return h;
+  }
+  function buildCovertConvoy(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*1.4, R=rng(16151);
+    nFreighter(g,-s*.22,s*.02,-s*.1,s*.26,N,.3,false); nFreighter(g,0,0,s*.02,s*.3,N,-.2,true); nFreighter(g,s*.24,-s*.02,s*.12,s*.24,N,.6,false);
+    for(let k=0;k<12;k++){ const x=(R()-.3)*s*.3, z=s*.1+(R()-.2)*s*.25; add(g,new THREE.BoxGeometry(s*.03,s*.025,s*.03),k%3?N.black:N.iron,x,(R()-.5)*s*.08,z,R(),R()*3,R());
+      if(k%4===0) add(g,new THREE.BoxGeometry(s*.031,s*.003,s*.031),N.cyan,x,s*.0,z); }
+    for(let k=0;k<3;k++){ const x=(R()-.5)*s*.3, z=(R()-.5)*s*.2; wBeam(g,x,0,z,s*.025,s*.15,0x40c8ff,.25); }
+    const rk=new THREE.Mesh(rockGeo(16152),N.rock); rk.scale.set(s*.08,s*.05,s*.07); rk.position.set(-s*.05,-s*.08,s*.15); g.add(rk);
+    add(g,new THREE.SphereGeometry(s*.007,6,5),N.red,s*.24,s*.04,s*.12); wGlow(g,0xff3040,s*.05,.8,s*.24,s*.04,s*.12);
+    wMotes(g,R,0,-s*.05,0,s*.3,s*.15,16,s*.003,N.cyan);
+    wSeal(g); return g;
+  }
+  /* Emberlit Mining Rigs: drill rigs clamped onto dark rocks, strung with ember lanterns, ore carts on a cable line */
+  function buildEmberlitRigs(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*1.4, R=rng(16161), tops=[];
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.3, d=s*(.18+R()*.08), x=Math.cos(a)*d, z=Math.sin(a)*d*.8;
+      const rk=new THREE.Mesh(rockGeo(16162+i),N.rock); const r=s*(.06+R()*.03); rk.scale.set(r*1.2,r,r); rk.position.set(x,-s*.02,z); g.add(rk);
+      const h=s*(.14+R()*.06); for(let k=0;k<3;k++){ const b=k/3*TAU2; tFil(g,[[x+Math.cos(b)*s*.035,r*.6,z+Math.sin(b)*s*.035],[x,r*.6+h,z]],s*.003,N.iron); }
+      add(g,new THREE.CylinderGeometry(s*.004,s*.012,h*.8,6),N.iron,x,r*.6+h*.4,z); add(g,new THREE.ConeGeometry(s*.014,s*.03,6),N.iron,x,r*.5,z,Math.PI,0,0);
+      add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.03),N.black,x,r*.6+h,z); add(g,new THREE.SphereGeometry(s*.008,6,5),N.ember,x,r*.6+h+s*.015,z);
+      wGlow(g,0xff7030,s*.06,.7,x,r*.6+h+s*.015,z); wGlow(g,0xff6020,s*.05,.6,x,r*.4,z); tops.push([x,r*.6+h,z]); }
+    for(let i=0;i<4;i++){ const a=tops[i], b=tops[(i+1)%4]; const m=[(a[0]+b[0])/2,(a[1]+b[1])/2-s*.04,(a[2]+b[2])/2]; tFil(g,[a,m,b],s*.0025,N.iron);
+      for(let k=1;k<4;k++){ const t=k/4; const p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-s*.04*Math.sin(Math.PI*t),a[2]+(b[2]-a[2])*t]; add(g,new THREE.SphereGeometry(s*.006,6,5),N.ember,p[0],p[1]-s*.006,p[2]);
+        if(k===2) add(g,new THREE.BoxGeometry(s*.02,s*.015,s*.015),N.iron,p[0],p[1]-s*.02,p[2]); } }
+    wGlow(g,0xff6020,s*.4,.3,0,s*.05,0); wMotes(g,R,0,0,0,s*.3,s*.25,18,s*.003,N.ember);
+    wSeal(g); return g;
+  }
+  /* Shadow Watch Beacon: a black spike pylon on a floating stone with a single violet eye and rune bands */
+  function buildShadowBeacon(sz){
+    const N=nfKit(), g=new THREE.Group(), s=sz*2.6, R=rng(16171);
+    const rk=new THREE.Mesh(rockGeo(16172),N.stone); rk.scale.set(s*.1,s*.06,s*.09); rk.position.y=-s*.05; g.add(rk);
+    add(g,new THREE.ConeGeometry(s*.04,s*.45,5),N.black,0,s*.22,0);
+    for(let k=0;k<3;k++) add(g,new THREE.TorusGeometry(s*(.032-k*.008),s*.003,4,5),N.rune,0,s*(.06+k*.09),0,Math.PI/2);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; add(g,new THREE.ConeGeometry(s*.012,s*.14,4),N.black,Math.cos(a)*s*.05,s*.05,Math.sin(a)*s*.05,Math.sin(a)*.4,0,-Math.cos(a)*.4); }
+    const spin=new THREE.Group(); spin.position.y=s*.33; g.add(spin); g.userData.spin=spin;
+    add(spin,new THREE.TorusGeometry(s*.045,s*.004,6,24),N.iron,0,0,0,Math.PI/2); add(spin,new THREE.SphereGeometry(s*.016,10,8),N.rune,s*.045,0,0);
+    wGlow(g,0x9050ff,s*.18,.6,0,s*.33,0); wBeam(g,0,s*.45,0,s*.01,s*.2,0xa070ff,.25); wMotes(g,R,0,s*.05,0,s*.08,s*.4,10,s*.003,N.rune);
+    wSeal(g); return g;
+  }
+  const NF_POI={"Shadow Gate":buildShadowGate,"Abyss Forge":buildAbyssForge,"Blacksite Forge Lab":buildBlacksiteLab,"Jammed Relay Outpost":buildJammedRelay,
+    "Covert Convoy Wreck":buildCovertConvoy,"Emberlit Mining Rigs":buildEmberlitRigs,"Shadow Watch Beacon":buildShadowBeacon};
+  const LAYOUT16={
+    gates:{7:[22000,4150], 10:[30150,20400], 18:[4150,16400]}, station:null,
+    pois:{"Shadow Gate":[17000,17000],"Abyss Forge":[6400,28400],"Blacksite Forge Lab":[28800,8800],"Jammed Relay Outpost":[27400,27800],
+      "Covert Convoy Wreck":[17600,29800],"Emberlit Mining Rigs":[6400,5600],"Shadow Watch Beacon":[14600,4400]},
+    buoys:{WR:["Shade Road",10200,16600],NR:["Watch Road",18600,10400],ER:["Relay Road",23800,19400],SR:["Forge Road",13600,23800]},
+    lanes:[["g18","WR"],["WR","Shadow Gate"],["WR","Emberlit Mining Rigs"],["Shadow Gate","NR"],["NR","g7"],["NR","Shadow Watch Beacon"],["NR","Blacksite Forge Lab"],
+      ["Shadow Gate","ER"],["ER","g10"],["ER","Jammed Relay Outpost"],["Shadow Gate","SR"],["SR","Abyss Forge"],["SR","Covert Convoy Wreck"]],
+    ore:[[3800,10400],[3600,22400],[11200,11200],[23400,12200],[24200,26400],[11000,31000],[31000,3800],[31200,13800],[3800,31000],[31000,31200]],
+    gas:[[3800,3800],[12000,23000],[22600,31000],[24800,4000],[31000,26000]],
+    fieldMax:2600, accent:"void"
+  };
   /*@@OUTER@@*/
   const LAYOUT={ leadOre:"cup", /* gold districts get Cuprite since Aurelium left Syndicate Reach (v5.12.1) */
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -5114,7 +5552,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 7:LAYOUT7, 4:LAYOUT4, 2:LAYOUT2, 13:LAYOUT13, 11:LAYOUT11, 6:LAYOUT6, 9:LAYOUT9, 3:LAYOUT3, 1:LAYOUT1, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 16:LAYOUT16, 10:LAYOUT10, 8:LAYOUT8, 7:LAYOUT7, 4:LAYOUT4, 2:LAYOUT2, 13:LAYOUT13, 11:LAYOUT11, 6:LAYOUT6, 9:LAYOUT9, 3:LAYOUT3, 1:LAYOUT1, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -5297,6 +5735,9 @@
     if(a==="rust"&&typeof wakeKit==="function") return [wakeKit().rust,wakeKit().amber];
     if(a==="ghost"&&typeof phanKit==="function") return [phanKit().pale,phanKit().ghost];
     if(a==="redline"&&typeof redKit==="function") return [redKit().paint,redKit().neon];
+    if(a==="obsidian"&&typeof obsKit==="function") return [obsKit().glass2,obsKit().magma];
+    if(a==="ember"&&typeof embKit==="function") return [embKit().orange,embKit().ember];
+    if(a==="void"&&typeof nfKit==="function") return [nfKit().stone,nfKit().rune];
     return [K.gold,K.lamp]; }
   function addBuoys(sec){
     if(sec._sfrBuoys||!sec.group||!sec.navpoints) return; sec._sfrBuoys=1;
@@ -5352,7 +5793,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={7:[13,3,16], 4:[8,11,2], 2:[15,10,4], 13:[7,8,14], 11:[1,4,9], 6:[3,12,19], 9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={16:[7,10,18], 10:[2,19,16], 8:[4,12,13], 7:[13,3,16], 4:[8,11,2], 2:[15,10,4], 13:[7,8,14], 11:[1,4,9], 6:[3,12,19], 9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -5419,6 +5860,23 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Emberlit Mining Rigs":1400,
+    "Covert Convoy Wreck":1500,
+    "Blacksite Forge Lab":1300,
+    "Abyss Forge":1500,
+    "Shadow Gate":2400,
+    "Target-Drone Wreck":1400,
+    "Ordnance Catcher Array":1500,
+    "Plasma Core Lab":1300,
+    "Live-Fire Proving Range":1500,
+    "Magma Core Lab":1300,
+    "Emberfall Proving Grounds":1800,
+    "Scorched Convoy Graveyard":1500,
+    "Blackglass Barricade":1600,
+    "Magmavein Forge":1400,
+    "Obsidian Watch Citadel":1400,
+    "Rift Barricade":1600,
+    "Obsidian Citadel":2000,
     "Outlaw Spine Barricade":1600,
     "Flarewash Mining Rigs":1400,
     "Backroad Hideout":1300,
@@ -5533,6 +5991,10 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Shadow Watch Beacon":1000,
+    "Jammed Relay Outpost":1200,
+    "Eruption Watch Beacon":1100,
+    "Cinder Observatory":1100,
     "Smoke-Run Relay":1200,
     "Palefield Ore Beacon":1000,
     "Phantom Relay":1300,
@@ -5631,7 +6093,7 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={7:REDL_POI, 4:PHAN_POI, 2:WAKE_POI, 13:ELY_WOW, 11:STAR_WOW, 6:VERD_WOW, 9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const POI_SETS={16:NF_POI, 10:EMB_POI, 8:OBS_POI, 7:REDL_POI, 4:PHAN_POI, 2:WAKE_POI, 13:ELY_WOW, 11:STAR_WOW, 6:VERD_WOW, 9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
   const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
@@ -6006,7 +6468,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={7:[[.24,.06,.08],[.44,.12,.14],[.10,.06,.12]], 4:[[.10,.18,.18],[.26,.36,.34],[.08,.10,.16]], 2:[[.14,.17,.22],[.32,.24,.20],[.08,.10,.16]], 13:[[.26,.20,.36],[.46,.36,.56],[.16,.12,.26]], 11:[[.34,.16,.06],[.56,.30,.12],[.16,.10,.20]], 6:[[.10,.30,.18],[.22,.48,.30],[.08,.20,.22]], 9:[[.24,.22,.08],[.40,.32,.12],[.14,.20,.10]], 3:[[.30,.14,.08],[.52,.30,.14],[.18,.18,.22]], 1:[[.40,.26,.08],[.66,.48,.18],[.24,.16,.30]], 18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={16:[[.08,.06,.14],[.22,.12,.34],[.04,.04,.08]], 10:[[.30,.14,.06],[.50,.24,.10],[.12,.08,.10]], 8:[[.12,.08,.14],[.40,.14,.10],[.10,.06,.14]], 7:[[.24,.06,.08],[.44,.12,.14],[.10,.06,.12]], 4:[[.10,.18,.18],[.26,.36,.34],[.08,.10,.16]], 2:[[.14,.17,.22],[.32,.24,.20],[.08,.10,.16]], 13:[[.26,.20,.36],[.46,.36,.56],[.16,.12,.26]], 11:[[.34,.16,.06],[.56,.30,.12],[.16,.10,.20]], 6:[[.10,.30,.18],[.22,.48,.30],[.08,.20,.22]], 9:[[.24,.22,.08],[.40,.32,.12],[.14,.20,.10]], 3:[[.30,.14,.08],[.52,.30,.14],[.18,.18,.22]], 1:[[.40,.26,.08],[.66,.48,.18],[.24,.16,.30]], 18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
