@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.22.2 pre-alpha · build 095</title>
+<title>Stellar Frontier v5.23.0 pre-alpha · build 096</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.22.2-pre-alpha · b095</span></div>
+    <span style="color:#3d525a">BUILD v5.23.0-pre-alpha · b096</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -4082,6 +4082,596 @@
     gas:[[9200,9600],[23000,15200],[11800,21000],[2600,26800],[15600,31600],[25600,32000],[31400,26400],[20800,8800]],
     fieldMax:2600, accent:"red"
   };
+  /* ================= Verdant Halo (sector 6): living reefs of space coral and the research arks that study them ================= */
+  function verdKit(){
+    if(SFR.cache.verd) return SFR.cache.verd;
+    const ad=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending});
+    return SFR.cache.verd={ coral:Mt(0xe0607a,{m:0,r:.7,e:0x50101e,ei:.4}), coral2:Mt(0xf09a50,{m:0,r:.7,e:0x502008,ei:.35}), teal:Mt(0x40c8b0,{m:0,r:.6,e:0x0a5048,ei:.6}),
+      leaf:Mt(0x4aa040,{m:0,r:.75}), leaf2:Mt(0x2e7a34,{m:0,r:.8}), bark:Mt(0x5a4630,{m:.05,r:.9}), rock:Mt(0x4a5a4a,{m:.1,r:.9}),
+      hull:Mt(0xdfe6e2,{m:.35,r:.4}), steel:Mt(0x5e6a70,{m:.75,r:.4}), glass:Mt(0x9ae8d0,{m:.1,r:.1,e:0x1a6050,ei:.5}),
+      glowG:Mt(0x9aff8a,{e:0x60e050,ei:1.4}), spore:Mt(0xffd860,{e:0xffb020,ei:1.5}), stone:Mt(0xb8b09a,{m:.05,r:.85}),
+      mist:ad(0x7aff9a,.12), gold:ad(0xffd060,.16) };
+  }
+  /* a branching coral: a stem that forks twice, glowing tips */
+  function vCoral(g,R,x,y,z,h,mat,tip){
+    const br=(px,py,pz,len,ax,az,d)=>{ const ex=px+Math.sin(az)*len*.6, ey=py+len*Math.cos(ax)*.9, ez=pz+Math.sin(ax)*len*.6;
+      tFil(g,[[px,py,pz],[(px+ex)/2+(R()-.5)*len*.1,(py+ey)/2,(pz+ez)/2],[ex,ey,ez]],len*.13*(d?1:1.4),mat);
+      if(d<2){ br(ex,ey,ez,len*.7,ax+.5+R()*.3,az+.4,d+1); br(ex,ey,ez,len*.7,ax-.5-R()*.3,az-.4,d+1); }
+      else add(g,new THREE.SphereGeometry(len*.2,7,5),R()<.5?tip:mat,ex,ey,ez); };
+    br(x,y,z,h,(R()-.5)*.4,(R()-.5)*.4,0);
+  }
+  /* The Living Reef: a great rock grown over with branching coral, glowing anemones and kelp, the crossroads of the halo */
+  function buildLivingReef(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*1.5, R=rng(601);
+    const rk=new THREE.Mesh(rockGeo(602),V.rock); rk.scale.set(s*.36,s*.14,s*.32); g.add(rk);
+    for(let i=0;i<14;i++){ const a=R()*TAU2, d=R()*.26; vCoral(g,R,Math.cos(a)*s*d,s*.08,Math.sin(a)*s*d,s*(.12+R()*.1),i%3===0?V.coral2:i%3===1?V.coral:V.teal,V.teal); }
+    for(let i=0;i<7;i++){ const a=R()*TAU2, d=.1+R()*.2; const f=add(g,new THREE.CircleGeometry(s*(.05+R()*.04),14),i%2?V.coral:V.coral2,Math.cos(a)*s*d,s*.14,Math.sin(a)*s*d,-1.2+R()*.6,R()*3,0); f.material=f.material.clone(); f.material.side=THREE.DoubleSide; }
+    for(let i=0;i<10;i++){ const a=R()*TAU2, d=.15+R()*.18; add(g,new THREE.SphereGeometry(s*(.025+R()*.02),10,8),V.teal,Math.cos(a)*s*d,s*.1,Math.sin(a)*s*d); }
+    for(let i=0;i<8;i++){ const a=R()*TAU2, x=Math.cos(a)*s*.3, z=Math.sin(a)*s*.27; tFil(g,[[x,0,z],[x*1.1,-s*.12,z*1.1+s*.02],[x*1.05,-s*.24,z*1.15]],s*.008,V.leaf); }
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.SphereGeometry(s*.012,6,5),V.glowG,Math.cos(a)*s*.48,s*.02,Math.sin(a)*s*.48); }
+    glow(g,0x70ff90,s*1.1,.12,s*.08);
+    return g;
+  }
+  /* Bloomspore Reef: giant mushroom blooms on a reef rock, their caps puffing glowing spores */
+  function buildBloomspore(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*1.5, R=rng(611);
+    const rk=new THREE.Mesh(rockGeo(612),V.rock); rk.scale.set(s*.28,s*.1,s*.26); g.add(rk);
+    for(let i=0;i<9;i++){ const a=R()*TAU2, d=R()*.2, x=Math.cos(a)*s*d, z=Math.sin(a)*s*d, h=s*(.08+R()*.14), r=s*(.04+R()*.05);
+      add(g,new THREE.CylinderGeometry(r*.18,r*.25,h,7),V.hull,x,s*.05+h/2,z);
+      const cap=add(g,new THREE.SphereGeometry(r,12,8,0,TAU2,0,Math.PI/2),i%2?V.coral:V.coral2,x,s*.05+h,z); cap.scale.y=.55;
+      add(g,new THREE.CircleGeometry(r*.92,12),V.glowG,x,s*.05+h-.5,z,Math.PI/2);
+      for(let k=0;k<3;k++) add(g,new THREE.SphereGeometry(s*.008,5,4),V.spore,x+(R()-.5)*r*2,s*.05+h+r*(.6+R()*1.2),z+(R()-.5)*r*2); }
+    glow(g,0xffc060,s*.8,.12,s*.2);
+    return g;
+  }
+  /* Tanglevine Reef: a rock arch strangled by thick living vines, leaves and pods along them */
+  function buildTanglevine(sz){
+    const V=verdKit(), G=new THREE.Group(), g=new THREE.Group(), s=sz*1.5, R=rng(621); G.add(g); g.rotation.x=-1.0; g.position.y=-s*.05;
+    for(const d of [-1,1]){ const p=new THREE.Mesh(rockGeo(622+(d>0?1:0)),V.rock); p.scale.set(s*.09,s*.2,s*.09); p.position.set(d*s*.2,0,0); g.add(p); }
+    add(g,new THREE.TorusGeometry(s*.2,s*.06,8,16,Math.PI),V.rock,0,s*.08,0);
+    for(let v=0;v<6;v++){ const pts=[]; const ph=R()*TAU2; for(let i=0;i<=10;i++){ const t=i/10*Math.PI; pts.push([Math.cos(t)*s*(.2+Math.sin(i*1.7+ph)*.05),s*.08+Math.sin(t)*s*(.2+Math.cos(i*1.3+ph)*.05),Math.sin(i*1.1+ph)*s*.07]); }
+      tFil(g,pts,s*.012,v%2?V.leaf2:V.bark);
+      for(let k=1;k<10;k+=2){ const q=pts[k]; const l=add(g,new THREE.SphereGeometry(s*.022,6,4),V.leaf,q[0],q[1],q[2]+s*.01); l.scale.set(1,.3,.6); }
+      add(g,new THREE.SphereGeometry(s*.014,6,5),V.glowG,pts[5][0],pts[5][1]-s*.02,pts[5][2]); }
+    for(let i=0;i<5;i++){ const x=(R()-.5)*s*.5; tFil(g,[[x,-s*.1,0],[x+s*.03,-s*.2,s*.03],[x,-s*.3,s*.02]],s*.007,V.leaf2); }
+    return G;
+  }
+  /* Halo Research Ark: a long white ark inside a glowing halo ring, greenhouse domes along its spine */
+  function buildHaloArk(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.CylinderGeometry(s*.06,s*.07,s*.6,12),V.hull,0,0,0,0,0,Math.PI/2);
+    add(g,new THREE.ConeGeometry(s*.07,s*.12,12),V.hull,s*.36,0,0,0,0,-Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.08,s*.06,10),V.steel,-s*.33,0,0,0,0,Math.PI/2);
+    for(let i=0;i<4;i++) add(g,new THREE.SphereGeometry(s*.045,12,8,0,TAU2,0,Math.PI/2),V.glass,-s*.18+i*s*.12,s*.05,0);
+    for(let i=0;i<4;i++) add(g,new THREE.CylinderGeometry(s*.04,s*.04,s*.008,12),V.leaf,-s*.18+i*s*.12,s*.052,0);
+    const hr=new THREE.Group(); hr.rotation.z=.75; g.add(hr);
+    add(hr,new THREE.TorusGeometry(s*.26,s*.012,6,40),V.teal,0,0,0,0,Math.PI/2,0);
+    add(hr,new THREE.TorusGeometry(s*.26,s*.004,4,40),V.glowG,0,0,0,0,Math.PI/2,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; add(hr,new THREE.BoxGeometry(s*.006,s*.2,s*.006),V.steel,0,Math.cos(a)*s*.16,Math.sin(a)*s*.16,a,0,0); }
+    glow(g,0x80ffc0,s*.6,.1,0);
+    return g;
+  }
+  /* Verdant Research Ark: a broad ark whose decks are terraced gardens under a long glass canopy */
+  function buildVerdantArk(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*1.5, R=rng(641);
+    add(g,new THREE.BoxGeometry(s*.5,s*.06,s*.2),V.hull,0,-s*.03,0);
+    add(g,new THREE.ConeGeometry(s*.12,s*.16,4),V.hull,s*.32,-s*.03,0,0,Math.PI/4,-Math.PI/2);
+    for(let i=0;i<3;i++) add(g,new THREE.BoxGeometry(s*(.4-i*.1),s*.03,s*(.16-i*.03)),i%2?V.leaf2:V.leaf,-s*.02,s*.015+i*s*.03,0);
+    for(let i=0;i<12;i++) add(g,new THREE.SphereGeometry(s*(.015+R()*.012),6,5),i%3?V.leaf:V.coral,(R()-.5)*s*.34,s*.06+R()*s*.03,(R()-.5)*s*.12);
+    const can=add(g,new THREE.CylinderGeometry(s*.1,s*.1,s*.44,16,1,true,0,Math.PI),V.glass,-s*.02,s*.0,0,0,0,Math.PI/2); can.material=can.material.clone(); can.material.transparent=true; can.material.opacity=.35;
+    for(let i=0;i<5;i++) add(g,new THREE.TorusGeometry(s*.1,s*.004,4,16,Math.PI),V.steel,-s*.2+i*s*.09,0,0,0,Math.PI/2,0);
+    for(const d of [1,-1]) add(g,new THREE.CylinderGeometry(s*.03,s*.04,s*.08,10),V.steel,-s*.28,-s*.03,d*s*.06,0,0,Math.PI/2);
+    return g;
+  }
+  /* Goldspore Gas Beacon: a slim beacon mast standing in a drifting cloud of golden spores */
+  function buildGoldspore(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*3.2, R=rng(651);
+    const rk=new THREE.Mesh(rockGeo(652),V.rock); rk.scale.set(s*.1,s*.05,s*.1); rk.position.y=-s*.28; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.01,s*.02,s*.5,6),V.steel,0,-s*.02,0);
+    for(let i=0;i<3;i++) add(g,new THREE.TorusGeometry(s*.04-i*s*.008,s*.004,4,14),V.teal,0,s*.06+i*s*.06,0,Math.PI/2);
+    add(g,new THREE.SphereGeometry(s*.03,10,8),V.spore,0,s*.24,0); glow(g,0xffc040,s*.3,.4,s*.24);
+    for(let i=0;i<26;i++){ const a=R()*TAU2, d=s*(.06+R()*.22); add(g,new THREE.SphereGeometry(s*(.006+R()*.008),5,4),V.spore,Math.cos(a)*d,(R()-.5)*s*.4,Math.sin(a)*d); }
+    glow(g,0xffc040,s*.9,.22,0);
+    return g;
+  }
+  /* Pollen Drift Shrine: a round stone terrace ringed by tall flowering stalks, a pool of pollen light at its centre */
+  function buildPollenShrine(sz){
+    const V=verdKit(), g=new THREE.Group(), s=sz*3.2, R=rng(661);
+    const rk=new THREE.Mesh(rockGeo(662),V.rock); rk.scale.set(s*.2,s*.08,s*.2); rk.position.y=-s*.08; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.17,s*.18,s*.03,20),V.stone,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.035,16),V.stone,0,s*.01,0);
+    add(g,new THREE.CircleGeometry(s*.06,16),V.spore,0,s*.03,0,-Math.PI/2); glow(g,0xffd060,s*.3,.35,s*.06);
+    for(let i=0;i<8;i++){ const a=i/8*TAU2, x=Math.cos(a)*s*.14, z=Math.sin(a)*s*.14, h=s*(.16+R()*.06);
+      tFil(g,[[x,0,z],[x*1.05,h*.5,z*1.05],[x*1.15,h,z*1.15]],s*.005,V.leaf2);
+      for(let k=0;k<5;k++){ const pa=k/5*TAU2; const p=add(g,new THREE.SphereGeometry(s*.016,6,4),i%2?V.coral:V.coral2,x*1.15+Math.cos(pa)*s*.016,h,z*1.15+Math.sin(pa)*s*.016); p.scale.y=.4; }
+      add(g,new THREE.SphereGeometry(s*.008,5,4),V.spore,x*1.15,h+s*.006,z*1.15); }
+    for(let i=0;i<12;i++) add(g,new THREE.SphereGeometry(s*.004,4,3),V.spore,(R()-.5)*s*.3,s*(.08+R()*.2),(R()-.5)*s*.3);
+    return g;
+  }
+  const VERD_POI={"The Living Reef":buildLivingReef,"Bloomspore Reef":buildBloomspore,"Tanglevine Reef":buildTanglevine,"Halo Research Ark":buildHaloArk,
+    "Verdant Research Ark":buildVerdantArk,"Goldspore Gas Beacon":buildGoldspore,"Pollen Drift Shrine":buildPollenShrine};
+  const LAYOUT6={
+    gates:{12:[4150,12400], 19:[4150,24600], 3:[22400,30150]}, station:null,
+    pois:{"The Living Reef":[17000,17000],"Bloomspore Reef":[9400,5400],"Goldspore Gas Beacon":[17000,4400],"Tanglevine Reef":[27600,9400],
+      "Pollen Drift Shrine":[30000,17600],"Halo Research Ark":[28600,25600],"Verdant Research Ark":[11000,29400]},
+    buoys:{WR:["Bloom Road",10400,16000],NR:["Spore Road",17000,10200],ER:["Pollen Road",23800,17000],SR:["Ark Road",19400,23800]},
+    lanes:[["g12","WR"],["WR","g19"],["WR","The Living Reef"],["The Living Reef","NR"],["NR","Goldspore Gas Beacon"],["NR","Bloomspore Reef"],
+      ["The Living Reef","ER"],["ER","Tanglevine Reef"],["ER","Pollen Drift Shrine"],["The Living Reef","SR"],["SR","g3"],["SR","Halo Research Ark"],["SR","Verdant Research Ark"]],
+    ore:[[3800,3800],[30400,3600],[31200,30800],[12200,10800],[23200,11400],[12600,22600],[24400,21000]],
+    gas:[[24600,3200],[7600,20800],[31600,21600],[15800,31600],[2800,31000]],
+    fieldMax:2600, accent:"jade"
+  };
+  /* ---------- wow pass (Ian, Dec 15: "more of a wow factor"): light, life and motion cues layered on each landmark ---------- */
+  /* glow, beam, ring and other additive effects added by the wow pass stay out of the size fit, so the structure keeps its size */
+  function wMark(g){ g.traverse(o=>{ o.userData.wBase=1; }); }
+  function wSeal(g){ g.traverse(o=>{ if(o.userData.wBase||!o.geometry) return; const m=o.material;
+    if(o.isSprite||(m&&m.blending===THREE.AdditiveBlending)){ o.geometry=o.geometry.clone(); o.geometry.boundingBox=new THREE.Box3(); } }); }
+  function wMat(c,o){ return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}); }
+  function wGlow(g,hex,size,op,x,y,z){ try{ const s=poiGlow(hex,size,op); s.position.set(x,y,z); g.add(s); }catch(e){} }
+  function wBeam(g,x,y,z,r,h,c,o){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.35,r,h,18,1,true),wMat(c,o)); m.position.set(x,y+h/2,z); g.add(m); return m; }
+  function wRing(g,x,y,z,r,w,c,o,rx,ry){ const m=new THREE.Mesh(new THREE.RingGeometry(r-w,r,56),wMat(c,o)); m.position.set(x,y,z); m.rotation.set(rx==null?-Math.PI/2:rx,ry||0,0); g.add(m); return m; }
+  function wMotes(g,R,cx,cy,cz,rad,hgt,n,size,mat){ for(let i=0;i<n;i++){ const a=R()*TAU2, d=Math.sqrt(R())*rad; add(g,new THREE.SphereGeometry(size*(.6+R()*.8),5,4),mat,cx+Math.cos(a)*d,cy+R()*hgt,cz+Math.sin(a)*d); } }
+  /* a drifting space jellyfish: glowing bell and trailing tendrils */
+  function vJelly(g,R,x,y,z,r,col){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(r,14,8,0,TAU2,0,Math.PI/2),wMat(col,.45)); b.position.set(x,y,z); g.add(b);
+    add(g,new THREE.SphereGeometry(r*.35,8,6),verdKit().glowG,x,y+r*.2,z);
+    for(let k=0;k<5;k++){ const a=k/5*TAU2; tFil(g,[[x+Math.cos(a)*r*.7,y,z+Math.sin(a)*r*.7],[x+Math.cos(a)*r*.8+(R()-.5)*r,y-r*1.4,z+Math.sin(a)*r*.8],[x+Math.cos(a)*r*.6,y-r*2.6,z+Math.sin(a)*r*.6+(R()-.5)*r]],r*.05,wMat(col,.5)); }
+  }
+  function wowLivingReef(sz){
+    const g=buildLivingReef(sz), V=verdKit(), s=sz*1.5, R=rng(6601);
+    wMark(g);
+    tFil(g,[[0,s*.06,0],[s*.02,s*.18,-s*.01],[-s*.01,s*.3,s*.01]],s*.035,V.coral);
+    for(let i=0;i<5;i++){ const a=i/5*TAU2; tFil(g,[[0,s*.26,0],[Math.cos(a)*s*.08,s*.33,Math.sin(a)*s*.08],[Math.cos(a)*s*.15,s*.36,Math.sin(a)*s*.15]],s*.016,i%2?V.coral:V.coral2);
+      const f=add(g,new THREE.CircleGeometry(s*.07,16),wMat(i%2?0xff7aa0:0xffb060,.55),Math.cos(a)*s*.16,s*.37,Math.sin(a)*s*.16,-Math.PI/2+.4,a,0);
+      add(g,new THREE.SphereGeometry(s*.014,6,5),V.glowG,Math.cos(a)*s*.16,s*.38,Math.sin(a)*s*.16); }
+    wGlow(g,0xff90c0,s*.5,.35,0,s*.34,0);
+    for(let i=0;i<5;i++){ const a=R()*TAU2, d=s*(.12+R()*.2); vJelly(g,R,Math.cos(a)*d,s*(.24+R()*.16),Math.sin(a)*d,s*(.025+R()*.015),i%2?0x80ffe0:0xd090ff); }
+    wRing(g,0,s*.04,0,s*.4,s*.012,0x70ffb0,.35); wRing(g,0,s*.04,0,s*.34,s*.006,0x70ffb0,.25);
+    wMotes(g,R,0,s*.1,0,s*.36,s*.3,30,s*.005,V.glowG);
+    wSeal(g); return g;
+  }
+  function wowBloomspore(sz){
+    const g=buildBloomspore(sz), V=verdKit(), s=sz*1.5, R=rng(6611);
+    wMark(g);
+    add(g,new THREE.CylinderGeometry(s*.022,s*.036,s*.3,10),V.hull,0,s*.2,0);
+    const cap=add(g,new THREE.SphereGeometry(s*.13,20,10,0,TAU2,0,Math.PI/2),V.coral,0,s*.35,0); cap.scale.y=.5;
+    for(let k=0;k<24;k++){ const a=k/24*TAU2; add(g,new THREE.BoxGeometry(s*.11,s*.002,s*.004),V.glowG,Math.cos(a)*s*.06,s*.348,Math.sin(a)*s*.06,0,-a,0); }
+    for(let k=0;k<10;k++){ const a=k/10*TAU2; add(g,new THREE.SphereGeometry(s*.012,6,5),V.spore,Math.cos(a)*s*.11,s*.37,Math.sin(a)*s*.11); }
+    wGlow(g,0x90ff80,s*.45,.4,0,s*.32,0);
+    for(let i=0;i<40;i++){ const t=i/40, a=t*TAU2*3, r=s*(.03+t*.2); add(g,new THREE.SphereGeometry(s*(.005+R()*.005),5,4),wMat(0xffd860,.95),Math.cos(a)*r,s*(.4+t*.3),Math.sin(a)*r); }
+    wGlow(g,0xffc040,s*.7,.25,0,s*.55,0);
+    wSeal(g); return g;
+  }
+  function wowTanglevine(sz){
+    const G=buildTanglevine(sz), V=verdKit(), s=sz*1.5, R=rng(6621);
+    wMark(G);
+    tFil(G,[[0,s*.11,-s*.23],[s*.01,s*.06,-s*.19],[0,s*.0,-s*.16]],s*.006,V.leaf2);
+    const bulb=add(G,new THREE.SphereGeometry(s*.05,16,12),V.glowG,0,-s*.03,-s*.15); bulb.scale.y=1.3;
+    for(let k=0;k<6;k++){ const a=k/6*TAU2; const p=add(G,new THREE.SphereGeometry(s*.03,8,5),V.coral,Math.cos(a)*s*.045,-s*.005,-s*.15+Math.sin(a)*s*.045); p.scale.set(1,.3,1); }
+    wGlow(G,0x90ff90,s*.5,.45,0,-s*.03,-s*.15);
+    for(let i=0;i<14;i++){ const t=R(); const a=Math.PI*t; add(G,new THREE.SphereGeometry(s*.012,6,4),i%2?V.coral:V.coral2,Math.cos(a)*s*.2,s*.0+Math.sin(a)*s*.1,(R()-.5)*s*.2-s*.08); }
+    wMotes(G,R,0,-s*.05,-s*.05,s*.28,s*.25,26,s*.004,V.spore);
+    wSeal(G); return G;
+  }
+  function wowHaloArk(sz){
+    const g=buildHaloArk(sz), V=verdKit(), s=sz*1.5, R=rng(6631);
+    wMark(g);
+    const h2=new THREE.Group(); h2.rotation.z=-.75; g.add(h2);
+    add(h2,new THREE.TorusGeometry(s*.21,s*.006,4,40),V.glowG,0,0,0,0,Math.PI/2,0);
+    const pl=new THREE.Mesh(new THREE.ConeGeometry(s*.05,s*.14,14,1,true),wMat(0x80ffd0,.5)); pl.rotation.z=-Math.PI/2; pl.position.set(-s*.43,0,0); g.add(pl);
+    wGlow(g,0x80ffd0,s*.25,.6,-s*.37,0,0);
+    for(let i=0;i<4;i++) wGlow(g,0x90ffb0,s*.12,.5,-s*.18+i*s*.12,s*.07,0);
+    for(let i=0;i<10;i++) add(g,new THREE.BoxGeometry(s*.014,s*.006,s*.002),V.glowG,-s*.24+i*s*.05,0,s*.069);
+    for(let i=0;i<3;i++){ const a=R()*TAU2; add(g,new THREE.OctahedronGeometry(s*.012),V.hull,Math.cos(a)*s*.2,(R()-.5)*s*.1,Math.sin(a)*s*.2); }
+    wSeal(g); return g;
+  }
+  function wowVerdantArk(sz){
+    const g=buildVerdantArk(sz), V=verdKit(), s=sz*1.5, R=rng(6641);
+    wMark(g);
+    wGlow(g,0x90ff90,s*.5,.3,0,s*.06,0);
+    add(g,new THREE.PlaneGeometry(s*.42,s*.14),wMat(0x80ffa0,.35),-s*.02,-s*.065,0,Math.PI/2);
+    for(const d of [1,-1]){ const pl=new THREE.Mesh(new THREE.ConeGeometry(s*.03,s*.1,12,1,true),wMat(0x90e0ff,.55)); pl.rotation.z=-Math.PI/2; pl.position.set(-s*.37,-s*.03,d*s*.06); g.add(pl); wGlow(g,0x90e0ff,s*.12,.6,-s*.32,-s*.03,d*s*.06); }
+    for(let i=0;i<6;i++){ const x=-s*.2+i*s*.08; tFil(g,[[x,s*.005,s*.1],[x,-s*.05,s*.11],[x+s*.005,-s*.1,s*.1]],s*.006,wMat(0x9ae8ff,.6)); }
+    wMotes(g,R,0,s*.04,0,s*.2,s*.06,18,s*.004,V.spore);
+    wSeal(g); return g;
+  }
+  function wowGoldspore(sz){
+    const g=buildGoldspore(sz), V=verdKit(), s=sz*3.2, R=rng(6651);
+    wMark(g);
+    for(let arm=0;arm<3;arm++) for(let i=0;i<22;i++){ const t=i/22, a=arm/3*TAU2+t*TAU2*1.2, r=s*(.05+t*.2); add(g,new THREE.SphereGeometry(s*(.004+(1-t)*.006),5,4),V.spore,Math.cos(a)*r,s*(.2-t*.38),Math.sin(a)*r); }
+    wRing(g,0,s*.24,0,s*.09,s*.004,0xffd060,.6); wRing(g,0,s*.24,0,s*.14,s*.003,0xffd060,.35);
+    wGlow(g,0xffe080,s*.18,.7,0,s*.24,0);
+    wSeal(g); return g;
+  }
+  function wowPollenShrine(sz){
+    const g=buildPollenShrine(sz), V=verdKit(), s=sz*3.2, R=rng(6661);
+    wMark(g);
+    tFil(g,[[0,s*.03,0],[s*.01,s*.1,0],[0,s*.17,0]],s*.008,V.leaf);
+    for(let k=0;k<8;k++){ const a=k/8*TAU2; const p=add(g,new THREE.SphereGeometry(s*.04,10,6),k%2?V.coral:V.coral2,Math.cos(a)*s*.045,s*.18,Math.sin(a)*s*.045,0,-a,.6); p.scale.set(1,.25,.5); }
+    add(g,new THREE.SphereGeometry(s*.022,10,8),V.spore,0,s*.19,0); wGlow(g,0xffe080,s*.3,.6,0,s*.19,0);
+    for(let i=0;i<16;i++){ const a=i/16*TAU2, r=s*(.2+(i%3)*.02); const p=add(g,new THREE.SphereGeometry(s*.01,6,4),i%2?V.coral:V.coral2,Math.cos(a)*r,s*(.12+Math.sin(i*1.7)*.05),Math.sin(a)*r); p.scale.set(1,.3,.6); }
+    wRing(g,0,s*.032,0,s*.12,s*.006,0xffd070,.55);
+    wSeal(g); return g;
+  }
+  const VERD_WOW={"The Living Reef":wowLivingReef,"Bloomspore Reef":wowBloomspore,"Tanglevine Reef":wowTanglevine,"Halo Research Ark":wowHaloArk,
+    "Verdant Research Ark":wowVerdantArk,"Goldspore Gas Beacon":wowGoldspore,"Pollen Drift Shrine":wowPollenShrine};
+  /* ================= Starfall Verge (sector 11): an endless meteor shower, caught in nets and smelted into alloy ================= */
+  function starKit(){
+    if(SFR.cache.stark) return SFR.cache.stark;
+    const ad=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    return SFR.cache.stark={ iron:Mt(0x4a4440,{m:.85,r:.45}), metr:Mt(0x3a302a,{m:.5,r:.8}), steel:Mt(0x7a8088,{m:.8,r:.35}), dark:Mt(0x22252c,{m:.6,r:.6}),
+      hull:Mt(0xb8b4aa,{m:.5,r:.5}), ember:Mt(0xc85a24,{m:.3,r:.6,e:0x401000,ei:.5}), fire:Mt(0xffa040,{e:0xff7010,ei:1.7}), hot:Mt(0xffe0a0,{e:0xffc060,ei:2}),
+      glass:Mt(0x9ab8d8,{m:.1,r:.1,e:0x10203a,ei:.4}), net:new THREE.MeshBasicMaterial({color:0x8a9aa8,wireframe:true,transparent:true,opacity:.55}),
+      trail:ad(0xffa050,.35) };
+  }
+  /* a falling meteor: a glowing head with a fading tail streaming back */
+  function sMeteor(g,x,y,z,r,dx,dy,dz){
+    const S=starKit(), len=r*9, d=new THREE.Vector3(dx,dy,dz).normalize();
+    add(g,new THREE.SphereGeometry(r,8,6),S.fire,x,y,z);
+    const t=new THREE.Mesh(new THREE.ConeGeometry(r*.9,len,8,1,true),S.trail); t.position.set(x-d.x*len/2,y-d.y*len/2,z-d.z*len/2);
+    t.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d); g.add(t);
+  }
+  /* Starfall Catcher Array: a vast net strung on a ring, held out by four booms from a collector hub, meteors glowing where they struck */
+  function buildCatcherArray(sz){
+    const S=starKit(), K=kit(), g=new THREE.Group(), s=sz*1.5, R=rng(1101);
+    add(g,new THREE.TorusGeometry(s*.42,s*.014,6,48),S.steel,0,0,0,Math.PI/2);
+    const net=new THREE.Mesh(new THREE.CircleGeometry(s*.42,24,0,TAU2),S.net); net.rotation.x=-Math.PI/2; net.position.y=-s*.02; g.add(net);
+    const net2=new THREE.Mesh(new THREE.RingGeometry(s*.1,s*.42,24,6),S.net); net2.rotation.x=-Math.PI/2; net2.position.y=-s*.03; g.add(net2);
+    add(g,new THREE.CylinderGeometry(s*.08,s*.1,s*.12,10),S.iron,0,0,0); add(g,new THREE.CylinderGeometry(s*.05,s*.06,s*.06,10),S.ember,0,s*.08,0);
+    add(g,new THREE.TorusGeometry(s*.08,s*.006,4,20),S.fire,0,s*.05,0,Math.PI/2);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; add(g,new THREE.BoxGeometry(s*.34,s*.022,s*.03),S.dark,Math.cos(a)*s*.25,0,Math.sin(a)*s*.25,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.04,s*.05,s*.04),S.iron,Math.cos(a)*s*.42,0,Math.sin(a)*s*.42); add(g,new THREE.SphereGeometry(s*.01,6,5),K.lamp,Math.cos(a)*s*.42,s*.03,Math.sin(a)*s*.42); }
+    for(let i=0;i<9;i++){ const a=R()*TAU2, d=s*(.14+R()*.24), m=new THREE.Mesh(rockGeo(1102+i),i%3?S.metr:S.ember); m.scale.setScalar(s*(.012+R()*.016)); m.position.set(Math.cos(a)*d,-s*.025,Math.sin(a)*d); g.add(m);
+      if(i%3===0) glow(g,0xff8030,s*.08,.5,-s*.02); }
+    for(let i=0;i<4;i++){ const a=R()*TAU2, d=s*(.1+R()*.3); sMeteor(g,Math.cos(a)*d,s*(.15+R()*.2),Math.sin(a)*d,s*.01,-.3,-1,.2); }
+    return g;
+  }
+  /* Starfall Catcher Spire: a tall lattice tower crowned with an open funnel that swallows meteors out of the shower */
+  function buildCatcherSpire(sz){
+    const S=starKit(), K=kit(), g=new THREE.Group(), s=sz*1.1, R=rng(1111);
+    const rk=new THREE.Mesh(rockGeo(1112),S.metr); rk.scale.set(s*.14,s*.07,s*.13); rk.position.y=-s*.44; g.add(rk);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; add(g,new THREE.CylinderGeometry(s*.008,s*.014,s*.76,5),S.steel,Math.cos(a)*s*.05,-s*.06,Math.sin(a)*s*.05,Math.sin(a)*.06,0,-Math.cos(a)*.06); }
+    for(let k=0;k<7;k++) add(g,new THREE.TorusGeometry(s*(.06-k*.002),s*.004,4,12),S.dark,0,-s*.38+k*s*.1,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.2,s*.04,s*.16,16,1,true),S.iron,0,s*.38,0);
+    add(g,new THREE.TorusGeometry(s*.2,s*.008,4,24),S.fire,0,s*.46,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.035,s*.035,s*.02,10),S.hot,0,s*.31,0);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5; sMeteor(g,Math.cos(a)*s*.12,s*(.56+i*.06),Math.sin(a)*s*.12,s*.012,-Math.cos(a)*.3,-1,-Math.sin(a)*.3); }
+    add(g,new THREE.SphereGeometry(s*.01,6,5),K.red,0,s*.47,s*.2);
+    return g;
+  }
+  /* Alloyfield Mining Rigs: drill rigs straddling a cratered iron meteorite, cutting out glowing alloy */
+  function buildAlloyRigs(sz){
+    const S=starKit(), K=kit(), g=new THREE.Group(), s=sz*2.0, R=rng(1121);
+    const m=new THREE.Mesh(rockGeo(1122),S.iron); m.scale.set(s*.3,s*.12,s*.24); g.add(m);
+    for(let i=0;i<5;i++){ const a=R()*TAU2, d=s*R()*.18; const c=add(g,new THREE.SphereGeometry(s*(.03+R()*.03),10,6),S.metr,Math.cos(a)*d,s*.105,Math.sin(a)*d); c.scale.y=.25; }
+    for(let i=0;i<3;i++){ const x=-s*.15+i*s*.15, z=(R()-.5)*s*.1;
+      for(const d of [-1,1]) add(g,new THREE.BoxGeometry(s*.012,s*.14,s*.012),S.steel,x+d*s*.05,s*.14,z,0,0,d*.25);
+      add(g,new THREE.BoxGeometry(s*.13,s*.02,s*.03),S.dark,x,s*.21,z); add(g,new THREE.CylinderGeometry(s*.012,s*.004,s*.12,6),S.steel,x,s*.15,z);
+      add(g,new THREE.SphereGeometry(s*.016,6,5),S.fire,x,s*.1,z); add(g,new THREE.SphereGeometry(s*.007,5,4),K.lamp,x,s*.23,z); }
+    for(let i=0;i<6;i++) add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.03),S.ember,(R()-.5)*s*.4,s*.08,(R()-.5)*s*.3,0,R()*3,0);
+    return g;
+  }
+  /* Meteor Forge: a smelter cut into a giant iron meteorite, molten channels glowing across its face and a chimney venting sparks */
+  function buildMeteorForge(sz){
+    const S=starKit(), g=new THREE.Group(), s=sz*2.0, R=rng(1131);
+    const m=new THREE.Mesh(rockGeo(1132),S.iron); m.scale.set(s*.28,s*.18,s*.26); g.add(m);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+R()*.4; tFil(g,[[0,s*.17,0],[Math.cos(a)*s*.12,s*.165,Math.sin(a)*s*.11],[Math.cos(a)*s*.22,s*.1,Math.sin(a)*s*.2]],s*.007,S.fire); }
+    add(g,new THREE.CylinderGeometry(s*.07,s*.08,s*.05,12),S.dark,0,s*.17,0); add(g,new THREE.CircleGeometry(s*.055,12),S.fire,0,s*.2,0,-Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.025,s*.035,s*.22,8),S.dark,s*.12,s*.24,-s*.06);
+    for(let k=0;k<6;k++) add(g,new THREE.SphereGeometry(s*.006,4,3),S.fire,s*.12+(R()-.5)*s*.05,s*(.37+k*.03),-s*.06+(R()-.5)*s*.05);
+    add(g,new THREE.BoxGeometry(s*.14,s*.08,s*.1),S.hull,-s*.16,s*.12,s*.1,0,.4,0);
+    glow(g,0xff8030,s*.5,.25,s*.18);
+    return g;
+  }
+  /* Meteorforge Lab: a ring of lab modules round a captured meteor still burning, held in four clamps */
+  function buildMeteorLab(sz){
+    const S=starKit(), K=kit(), g=new THREE.Group(), s=sz*2.0, R=rng(1141);
+    add(g,new THREE.TorusGeometry(s*.26,s*.04,8,28),S.hull,0,0,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; add(g,new THREE.BoxGeometry(s*.1,s*.07,s*.08),i%2?S.hull:S.steel,Math.cos(a)*s*.26,s*.02,Math.sin(a)*s*.26,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.06,s*.012,s*.002),S.glass,Math.cos(a)*s*.31,s*.03,Math.sin(a)*s*.31,0,-a+Math.PI/2,0); }
+    const m=new THREE.Mesh(rockGeo(1142),S.ember); m.scale.setScalar(s*.1); g.add(m);
+    add(g,new THREE.SphereGeometry(s*.06,10,8),S.fire,0,0,0); glow(g,0xff9040,s*.45,.4,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4; add(g,new THREE.BoxGeometry(s*.14,s*.016,s*.02),S.dark,Math.cos(a)*s*.17,0,Math.sin(a)*s*.17,0,-a,0);
+      add(g,new THREE.BoxGeometry(s*.03,s*.05,s*.03),S.steel,Math.cos(a)*s*.1,0,Math.sin(a)*s*.1,0,-a,0); }
+    add(g,new THREE.SphereGeometry(s*.008,6,5),K.lamp,0,s*.06,s*.26);
+    return g;
+  }
+  /* Impact Convoy Wreck: three haulers punched through by meteors, holes glowing at the edges and one meteor still lodged in a hull */
+  function buildImpactWreck(sz){
+    const S=starKit(), g=new THREE.Group(), s=sz*1.45, R=rng(1151);
+    for(let i=0;i<3;i++){ const h=new THREE.Group(); h.position.set((i-1)*s*.24,(R()-.5)*s*.06,(R()-.5)*s*.2); h.rotation.set((R()-.5)*.6,.3+R()*.6,(R()-.5)*.8); g.add(h);
+      add(h,new THREE.BoxGeometry(s*.26,s*.07,s*.1),S.hull,0,0,0); add(h,new THREE.BoxGeometry(s*.06,s*.06,s*.08),S.dark,s*.16,s*.01,0);
+      add(h,new THREE.TorusGeometry(s*.025,s*.008,6,14),S.fire,-s*.03,s*.036,0,Math.PI/2); add(h,new THREE.CircleGeometry(s*.022,12),S.dark,-s*.03,s*.037,0,-Math.PI/2);
+      for(let k=0;k<3;k++) add(h,new THREE.BoxGeometry(s*.03,s*.02,s*.03),S.ember,(R()-.5)*s*.3,(R()-.5)*s*.1,s*(.08+R()*.06),R(),R(),R()); }
+    const m=new THREE.Mesh(rockGeo(1152),S.metr); m.scale.setScalar(s*.05); m.position.set(s*.24,s*.06,0); g.add(m); glow(g,0xff8030,s*.2,.4,s*.06);
+    sMeteor(g,-s*.2,s*.22,s*.1,s*.012,.2,-1,-.1);
+    return g;
+  }
+  /* Showerwatch Observatory: a dome with a long telescope tilted up into the shower, radar dishes tracking the falling stones */
+  function buildShowerwatch(sz){
+    const S=starKit(), K=kit(), g=new THREE.Group(), s=sz*3.2, R=rng(1161);
+    const rk=new THREE.Mesh(rockGeo(1162),S.metr); rk.scale.set(s*.2,s*.07,s*.18); rk.position.y=-s*.06; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.09,s*.1,s*.04,14),S.hull,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.085,16,10,0,TAU2,0,Math.PI/2),S.hull,0,s*.02,0);
+    add(g,new THREE.BoxGeometry(s*.02,s*.12,s*.04),S.dark,0,s*.08,0,0,0,0);
+    add(g,new THREE.CylinderGeometry(s*.025,s*.035,s*.24,12),S.steel,s*.05,s*.14,0,0,0,-.7);
+    add(g,new THREE.CircleGeometry(s*.024,12),S.glass,s*.13,s*.23,0,0,Math.PI/2,-.7);
+    for(const d of [1,-1]){ add(g,new THREE.CylinderGeometry(s*.004,s*.004,s*.08,4),S.steel,-s*.1,s*.03,d*s*.1);
+      add(g,new THREE.SphereGeometry(s*.04,12,6,0,TAU2,0,Math.PI/3),S.steel,-s*.1,s*.07,d*s*.1,-.5*d,0,.4); }
+    for(let i=0;i<4;i++) sMeteor(g,(R()-.3)*s*.3,s*(.3+R()*.15),(R()-.5)*s*.3,s*.008,-.4,-1,.2);
+    add(g,new THREE.SphereGeometry(s*.008,6,5),K.red,0,s*.11,0);
+    return g;
+  }
+  const STAR_POI={"Starfall Catcher Array":buildCatcherArray,"Starfall Catcher Spire":buildCatcherSpire,"Alloyfield Mining Rigs":buildAlloyRigs,"Meteor Forge":buildMeteorForge,
+    "Meteorforge Lab":buildMeteorLab,"Impact Convoy Wreck":buildImpactWreck,"Showerwatch Observatory":buildShowerwatch};
+  const LAYOUT11={
+    gates:{9:[4150,14000], 1:[30150,20000], 4:[24400,4150]}, station:null,
+    pois:{"Starfall Catcher Array":[17000,17000],"Showerwatch Observatory":[13800,4600],"Alloyfield Mining Rigs":[28000,11000],"Meteor Forge":[5800,22600],
+      "Meteorforge Lab":[28400,27600],"Starfall Catcher Spire":[9400,29000],"Impact Convoy Wreck":[21000,30000]},
+    buoys:{WR:["Shower Road",10400,15600],NR:["Catcher Road",20400,10200],ER:["Ember Road",23800,19400],SR:["Impact Road",15600,24000]},
+    lanes:[["g9","WR"],["WR","Starfall Catcher Array"],["WR","Meteor Forge"],["Starfall Catcher Array","NR"],["NR","g4"],["NR","Showerwatch Observatory"],["NR","Alloyfield Mining Rigs"],
+      ["Starfall Catcher Array","ER"],["ER","g1"],["ER","Meteorforge Lab"],["Starfall Catcher Array","SR"],["SR","Starfall Catcher Spire"],["SR","Impact Convoy Wreck"]],
+    ore:[[3800,3800],[31000,3800],[31000,31000],[11400,9800],[23600,24600]],
+    gas:[[3600,31200],[16400,31600],[3400,8600],[8600,1800],[31400,14000],[11400,21000]],
+    fieldMax:2600, accent:"amber"
+  };
+  /* ---------- wow pass (Ian, Dec 15) ---------- */
+  function wowCatcherArray(sz){
+    const g=buildCatcherArray(sz), S=starKit(), s=sz*1.5, R=rng(11601);
+    wMark(g);
+    for(let i=0;i<10;i++){ const a=R()*TAU2, d=s*(.08+R()*.32); sMeteor(g,Math.cos(a)*d,s*(.12+R()*.3),Math.sin(a)*d,s*(.007+R()*.008),-.25+R()*.1,-1,.15); }
+    wBeam(g,0,s*.1,0,s*.05,s*.5,0xffa050,.28); wBeam(g,0,s*.1,0,s*.025,s*.5,0xffe0a0,.4);
+    wGlow(g,0xffa040,s*.35,.55,0,s*.12,0);
+    for(let i=0;i<6;i++){ const a=R()*TAU2, d=s*(.15+R()*.22); wGlow(g,0xff7020,s*.12,.6,Math.cos(a)*d,-s*.02,Math.sin(a)*d); add(g,new THREE.CircleGeometry(s*.03,10),wMat(0xff8030,.6),Math.cos(a)*d,-s*.018,Math.sin(a)*d,-Math.PI/2); }
+    wRing(g,0,0,0,s*.43,s*.008,0xffa050,.5);
+    wSeal(g); return g;
+  }
+  function wowCatcherSpire(sz){
+    const g=buildCatcherSpire(sz), S=starKit(), s=sz*1.1, R=rng(11611);
+    wMark(g);
+    add(g,new THREE.SphereGeometry(s*.05,12,10),S.hot,0,s*.36,0); wGlow(g,0xffb050,s*.4,.6,0,s*.38,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2+R()*.3; sMeteor(g,Math.cos(a)*s*.16,s*(.5+R()*.05),Math.sin(a)*s*.16,s*.012,-Math.cos(a)*.5,-1,-Math.sin(a)*.5); }
+    for(let k=0;k<7;k++) add(g,new THREE.SphereGeometry(s*.006,5,4),S.fire,Math.cos(k)*s*.055,-s*.38+k*s*.1,Math.sin(k)*s*.055);
+    wRing(g,0,s*.46,0,s*.26,s*.01,0xffa050,.4);
+    wSeal(g); return g;
+  }
+  function wowAlloyRigs(sz){
+    const g=buildAlloyRigs(sz), S=starKit(), s=sz*2.0, R=rng(11621);
+    wMark(g);
+    for(let i=0;i<5;i++){ const pts=[]; let x=(R()-.5)*s*.4, z=(R()-.5)*s*.3; for(let k=0;k<5;k++){ pts.push([x,s*.115,z]); x+=(R()-.5)*s*.09; z+=(R()-.5)*s*.09; } tFil(g,pts,s*.004,S.fire); }
+    for(let i=0;i<3;i++){ const x=-s*.15+i*s*.15; wBeam(g,x,s*.09,0,s*.012,s*.04,0xff6030,.6); wGlow(g,0xffa040,s*.12,.7,x,s*.1,0);
+      for(let k=0;k<8;k++) add(g,new THREE.SphereGeometry(s*.003,4,3),S.hot,x+(R()-.5)*s*.06,s*(.11+R()*.06),(R()-.5)*s*.06); }
+    wGlow(g,0xff8030,s*.6,.18,0,s*.1,0);
+    wSeal(g); return g;
+  }
+  function wowMeteorForge(sz){
+    const g=buildMeteorForge(sz), S=starKit(), s=sz*2.0, R=rng(11631);
+    wMark(g);
+    for(let i=0;i<3;i++){ const a=.6+i*1.1; const x=Math.cos(a)*s*.22, z=Math.sin(a)*s*.2; tFil(g,[[x*.8,s*.14,z*.8],[x*1.05,s*.06,z*1.05],[x*1.12,-s*.05,z*1.12],[x*1.1,-s*.18,z*1.1]],s*.01,S.fire); wGlow(g,0xff7020,s*.14,.6,x*1.1,-s*.12,z*1.1); }
+    wGlow(g,0xffc060,s*.28,.7,0,s*.21,0);
+    for(let k=0;k<22;k++){ const t=k/22; add(g,new THREE.SphereGeometry(s*(.004+R()*.004),4,3),k%3?S.fire:S.hot,s*.12+(R()-.5)*s*.05*(1+t*3),s*(.36+t*.2),-s*.06+(R()-.5)*s*.05*(1+t*3)); }
+    wRing(g,0,s*.2,0,s*.08,s*.01,0xffb040,.7);
+    wSeal(g); return g;
+  }
+  function wowMeteorLab(sz){
+    const g=buildMeteorLab(sz), S=starKit(), s=sz*2.0, R=rng(11641);
+    wMark(g);
+    for(let i=0;i<3;i++){ const r=new THREE.Mesh(new THREE.TorusGeometry(s*(.12+i*.012),s*.004,4,40),wMat(i===1?0x80d0ff:0xffa050,.75)); r.rotation.set(i*1.05+.3,i*.7,0); g.add(r); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.4, pts=[]; for(let k=0;k<=5;k++){ const t=k/5, d=s*(.06+t*.11); pts.push([Math.cos(a)*d+(R()-.5)*s*.02,(R()-.5)*s*.03,Math.sin(a)*d+(R()-.5)*s*.02]); } tFil(g,pts,s*.003,wMat(0xa0e0ff,.85)); }
+    wGlow(g,0x80c0ff,s*.35,.3,0,0,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; wGlow(g,0x9ad0ff,s*.08,.5,Math.cos(a)*s*.31,s*.03,Math.sin(a)*s*.31); }
+    wSeal(g); return g;
+  }
+  function wowImpactWreck(sz){
+    const g=buildImpactWreck(sz), S=starKit(), s=sz*1.45, R=rng(11651);
+    wMark(g);
+    for(let i=0;i<3;i++) wGlow(g,0xff7020,s*.12,.7,(i-1)*s*.24,s*.04,(R()-.5)*s*.15);
+    for(let k=0;k<12;k++){ const t=k/12, m=new THREE.Mesh(rockGeo(11652+k%4),k%2?S.metr:S.ember); m.scale.setScalar(s*(.006+R()*.01)); m.position.set(-s*.4+t*s*.8,(R()-.5)*s*.05,s*(.12-t*.2)+(R()-.5)*s*.06); g.add(m); }
+    sMeteor(g,s*.3,s*.18,-s*.12,s*.014,-.2,-1,.3); wGlow(g,0xffa040,s*.15,.7,s*.24,s*.07,0);
+    for(let k=0;k<10;k++) add(g,new THREE.SphereGeometry(s*.004,4,3),S.fire,(R()-.5)*s*.6,s*(.02+R()*.1),(R()-.5)*s*.3);
+    wSeal(g); return g;
+  }
+  function wowShowerwatch(sz){
+    const g=buildShowerwatch(sz), S=starKit(), s=sz*3.2, R=rng(11661);
+    wMark(g);
+    const bm=new THREE.Mesh(new THREE.CylinderGeometry(s*.004,s*.012,s*.26,8,1,true),wMat(0x80d0ff,.5)); bm.position.set(s*.2,s*.32,0); bm.rotation.z=-.7; g.add(bm);
+    for(let i=0;i<5;i++) sMeteor(g,(R()-.2)*s*.3,s*(.26+R()*.14),(R()-.5)*s*.3,s*.008,-.4,-1,.2);
+    for(const d of [1,-1]) wGlow(g,0x80d0ff,s*.06,.6,-s*.1,s*.08,d*s*.1);
+    wGlow(g,0xd0e8ff,s*.3,.25,0,s*.05,0);
+    wRing(g,0,s*.025,0,s*.12,s*.004,0x9ad0ff,.6);
+    wSeal(g); return g;
+  }
+  const STAR_WOW={"Starfall Catcher Array":wowCatcherArray,"Starfall Catcher Spire":wowCatcherSpire,"Alloyfield Mining Rigs":wowAlloyRigs,"Meteor Forge":wowMeteorForge,
+    "Meteorforge Lab":wowMeteorLab,"Impact Convoy Wreck":wowImpactWreck,"Showerwatch Observatory":wowShowerwatch};
+  /* ================= Elysian Crown (sector 13): marble spire cities and vaults hollowed out of moons, under a ringed gas giant ================= */
+  function elyKit(){
+    if(SFR.cache.elyk) return SFR.cache.elyk;
+    const ad=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    return SFR.cache.elyk={ marble:Mt(0xece6f0,{m:.1,r:.35}), marble2:Mt(0xcfc6dc,{m:.1,r:.4}), gold:Mt(0xd8b050,{m:.9,r:.3,e:0x3a2a08,ei:.4}),
+      pearl:Mt(0xb8a0e0,{m:.2,r:.3,e:0x302050,ei:.4}), glowP:Mt(0xd8c0ff,{e:0xb090ff,ei:1.6}), violet:Mt(0x3a2c5a,{m:.5,r:.5}),
+      glass:Mt(0xc8d8ff,{m:.1,r:.1,e:0x203060,ei:.5}), steel:Mt(0x6a6e80,{m:.8,r:.4}), moon:Mt(0x8c8a90,{m:.05,r:.95}), dark:Mt(0x1c1a26,{m:.4,r:.7}),
+      band1:Mt(0xd8b890,{m:0,r:.8}), band2:Mt(0xb07a50,{m:0,r:.8}), lamp:Mt(0xfff0c0,{e:0xffe0a0,ei:1.5}), haze:ad(0xc0a0ff,.14) };
+  }
+  /* one marble spire: tapering shaft, gold crown ring near the top and a glowing tip */
+  function eSpire(g,x,z,h,r,E){
+    add(g,new THREE.CylinderGeometry(r*.5,r,h,8),E.marble,x,h/2,z);
+    add(g,new THREE.CylinderGeometry(r*.75,r*.75,h*.04,8),E.marble2,x,h*.3,z);
+    add(g,new THREE.TorusGeometry(r*.9,r*.12,4,12),E.gold,x,h*.82,z,Math.PI/2);
+    add(g,new THREE.ConeGeometry(r*.5,h*.22,8),E.marble,x,h*1.1,z);
+    add(g,new THREE.SphereGeometry(r*.22,8,6),E.glowP,x,h*1.22,z);
+    for(let k=0;k<4;k++) add(g,new THREE.BoxGeometry(r*.12,r*.3,r*.02),E.lamp,x+Math.cos(k*1.57)*r*.62,h*.6,z+Math.sin(k*1.57)*r*.62,0,-k*1.57,0);
+  }
+  /* Crown Spires: five marble spires of a sky city rising from a round terrace, linked by gold skybridges */
+  function buildCrownSpires(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz, R=rng(1301);
+    const rk=new THREE.Mesh(rockGeo(1302),E.moon); rk.scale.set(s*.34,s*.1,s*.32); rk.position.y=-s*.48; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.3,s*.26,s*.05,20),E.marble2,0,-s*.4,0);
+    add(g,new THREE.TorusGeometry(s*.3,s*.01,4,30),E.gold,0,-s*.375,0,Math.PI/2);
+    const sp=[[0,0,.6,.06],[.16,.06,.42,.045],[-.14,.1,.38,.045],[.04,-.17,.46,.05],[-.12,-.12,.3,.04]];
+    const tg=new THREE.Group(); tg.position.y=-s*.375; g.add(tg);
+    for(const [x,z,h,r] of sp) eSpire(tg,x*s,z*s,h*s,r*s,E);
+    for(let i=1;i<sp.length;i++){ const a=sp[0], b=sp[i], hy=Math.min(a[2],b[2])*s*.45, dx=(b[0]-a[0])*s, dz=(b[1]-a[1])*s, L=Math.hypot(dx,dz);
+      add(tg,new THREE.BoxGeometry(L,s*.008,s*.012),E.gold,(a[0]+b[0])/2*s,hy,(a[1]+b[1])/2*s,0,-Math.atan2(dz,dx),0); }
+    glow(g,0xc0a0ff,s*.6,.15,0);
+    return g;
+  }
+  /* Goldring Crown Spires: three slender spires standing inside a huge gold ring that floats level around them */
+  function buildGoldringSpires(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz;
+    const rk=new THREE.Mesh(rockGeo(1312),E.moon); rk.scale.set(s*.2,s*.08,s*.2); rk.position.y=-s*.46; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.16,s*.14,s*.04,16),E.marble2,0,-s*.4,0);
+    const tg=new THREE.Group(); tg.position.y=-s*.38; g.add(tg);
+    eSpire(tg,0,0,s*.66,s*.05,E); eSpire(tg,s*.09,s*.05,s*.42,s*.035,E); eSpire(tg,-s*.08,s*.06,s*.36,s*.035,E);
+    add(g,new THREE.TorusGeometry(s*.34,s*.022,6,48),E.gold,0,-s*.02,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.3,s*.006,4,48),E.glowP,0,-s*.02,0,Math.PI/2);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5; add(g,new THREE.BoxGeometry(s*.28,s*.008,s*.008),E.gold,Math.cos(a)*s*.18,-s*.02,Math.sin(a)*s*.18,0,-a,0); }
+    return g;
+  }
+  /* Hollow Moon Vault: a grey moon with a great wedge cut out of it, the vault inside lit gold behind heavy doors */
+  function buildHollowVault(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz*1.5;
+    add(g,new THREE.SphereGeometry(s*.3,24,16,.9,TAU2-1.8,0,Math.PI),E.moon,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.29,20,14,-.9,1.8,0,Math.PI),E.dark,0,0,0);
+    for(let k=0;k<5;k++){ const a=-.7+k*.35; add(g,new THREE.BoxGeometry(s*.04,s*.02,s*.03),E.lamp,Math.cos(a)*s*.2,(k-2)*s*.06,-Math.sin(a)*s*.2); }
+    add(g,new THREE.BoxGeometry(s*.08,s*.22,s*.12),E.gold,s*.12,0,0);
+    for(const d of [1,-1]) add(g,new THREE.BoxGeometry(s*.02,s*.26,s*.16),E.steel,s*.25,0,d*s*.13,0,d*.5,0);
+    add(g,new THREE.TorusGeometry(s*.31,s*.008,4,40),E.pearl,0,0,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const c=add(g,new THREE.SphereGeometry(s*(.02+i%3*.012),8,6),E.dark,0,0,0); const a=1.5+i*.75, b=(i%3-1)*.6; c.position.set(-Math.cos(a)*Math.cos(b)*s*.29,Math.sin(b)*s*.29,Math.sin(a)*Math.cos(b)*s*.29); c.scale.y=.35; c.lookAt(0,0,0); }
+    glow(g,0xffd080,s*.3,.35,0);
+    return g;
+  }
+  /* Gasgiant Hollow Moon Vault: a banded little moon with a vault slit glowing violet, a docking arm reaching out from it */
+  function buildGasgiantVault(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz*1.5;
+    for(let i=0;i<6;i++){ const lat0=i/6*Math.PI, lat1=(i+1)/6*Math.PI; add(g,new THREE.SphereGeometry(s*.26,24,4,0,TAU2,lat0,lat1-lat0),i%2?E.band1:E.band2,0,0,0); }
+    add(g,new THREE.BoxGeometry(s*.06,s*.3,s*.04),E.dark,s*.25,0,0); add(g,new THREE.BoxGeometry(s*.02,s*.26,s*.02),E.glowP,s*.27,0,0);
+    add(g,new THREE.BoxGeometry(s*.22,s*.03,s*.03),E.steel,s*.38,-s*.08,0); add(g,new THREE.CylinderGeometry(s*.04,s*.04,s*.05,10),E.marble,s*.5,-s*.08,0,0,0,Math.PI/2);
+    add(g,new THREE.RingGeometry(s*.32,s*.42,40),E.haze,0,0,0,-Math.PI/2+.3,0,.2);
+    add(g,new THREE.SphereGeometry(s*.01,6,5),E.lamp,s*.52,-s*.05,0);
+    return g;
+  }
+  /* Halo Ring Observatory: a small marble dome on a mast, ringed by a thin glowing halo of mirrors */
+  function buildHaloObservatory(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz*3.2;
+    const rk=new THREE.Mesh(rockGeo(1342),E.moon); rk.scale.set(s*.12,s*.06,s*.11); rk.position.y=-s*.22; g.add(rk);
+    add(g,new THREE.CylinderGeometry(s*.012,s*.02,s*.24,8),E.steel,0,-s*.08,0);
+    add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.025,14),E.marble2,0,s*.04,0);
+    add(g,new THREE.SphereGeometry(s*.065,14,10,0,TAU2,0,Math.PI/2),E.marble,0,s*.05,0);
+    add(g,new THREE.BoxGeometry(s*.016,s*.09,s*.03),E.dark,s*.02,s*.08,0,0,0,-.4);
+    add(g,new THREE.TorusGeometry(s*.24,s*.005,4,48),E.glowP,0,s*.05,0,Math.PI/2-.35);
+    for(let i=0;i<12;i++){ const a=i/12*TAU2; const m=add(g,new THREE.BoxGeometry(s*.03,s*.002,s*.02),E.glass,Math.cos(a)*s*.24,s*.05+Math.sin(a)*s*.24*Math.sin(.35),Math.sin(a)*s*.24*Math.cos(.35)); m.rotation.y=-a; }
+    return g;
+  }
+  /* Orbital Convoy Wreck: an ornate yacht convoy torn apart, white and gold hulls drifting among their spilled cargo of crates */
+  function buildOrbitalWreck(sz){
+    const E=elyKit(), g=new THREE.Group(), s=sz*1.45, R=rng(1351);
+    for(let i=0;i<3;i++){ const h=new THREE.Group(); h.position.set((i-1)*s*.26,(R()-.5)*s*.06,(R()-.5)*s*.18); h.rotation.set((R()-.5)*.5,R()*3,(R()-.5)*.7); g.add(h);
+      const b=add(h,new THREE.SphereGeometry(s*.07,14,8),i===1?E.marble:E.marble2,0,0,0); b.scale.set(2.2,.55,1);
+      add(h,new THREE.TorusGeometry(s*.07,s*.004,4,20),E.gold,0,0,0,Math.PI/2).scale.set(2.2,1,1);
+      add(h,new THREE.ConeGeometry(s*.03,s*.08,8),E.marble2,-s*.17,0,0,0,0,Math.PI/2);
+      add(h,new THREE.SphereGeometry(s*.025,8,6,0,TAU2,0,Math.PI/2),E.glass,s*.06,s*.03,0);
+      if(i!==1) add(h,new THREE.BoxGeometry(s*.04,s*.05,s*.07),E.dark,s*.1,0,s*.02,.4,.2,0); }
+    for(let k=0;k<9;k++) add(g,new THREE.BoxGeometry(s*.03,s*.03,s*.03),k%3?E.gold:E.violet,(R()-.5)*s*.8,(R()-.5)*s*.1,(R()-.5)*s*.4,R()*3,R()*3,0);
+    return g;
+  }
+  /* Ringwall Barricade: a curved armoured wall across the approach, plated and buttressed, turrets along its crest */
+  function buildRingwall(sz){
+    const E=elyKit(), K=kit(), g=new THREE.Group(), s=sz*1.45, R=rng(1361);
+    const arc=Math.PI*.7, n=9;
+    for(let i=0;i<n;i++){ const a=-arc/2+i/(n-1)*arc, x=Math.sin(a)*s*.45, z=Math.cos(a)*s*.45-s*.35;
+      add(g,new THREE.BoxGeometry(s*.12,s*.14,s*.04),i%2?E.marble2:E.steel,x,0,z,0,a,0);
+      add(g,new THREE.BoxGeometry(s*.12,s*.012,s*.05),E.gold,x,s*.075,z,0,a,0);
+      if(i%2===0){ add(g,new THREE.BoxGeometry(s*.03,s*.12,s*.08),E.violet,x-Math.sin(a)*s*.05,-s*.01,z-Math.cos(a)*s*.05,0,a,0);
+        add(g,new THREE.CylinderGeometry(s*.02,s*.024,s*.025,8),E.steel,x,s*.095,z); add(g,new THREE.BoxGeometry(s*.006,s*.006,s*.05),E.dark,x+Math.sin(a)*s*.025,s*.1,z+Math.cos(a)*s*.025,0,a,0);
+        add(g,new THREE.SphereGeometry(s*.006,5,4),K.red,x,s*.115,z); } }
+    for(let i=0;i<4;i++){ const m=new THREE.Mesh(rockGeo(1362+i),E.moon); m.scale.setScalar(s*(.04+R()*.03)); m.position.set((R()-.5)*s*.8,-s*.09,(R()-.5)*s*.2); g.add(m); }
+    return g;
+  }
+  const ELY_POI={"Crown Spires":buildCrownSpires,"Goldring Crown Spires":buildGoldringSpires,"Hollow Moon Vault":buildHollowVault,"Gasgiant Hollow Moon Vault":buildGasgiantVault,
+    "Halo Ring Observatory":buildHaloObservatory,"Orbital Convoy Wreck":buildOrbitalWreck,"Ringwall Barricade":buildRingwall};
+  const LAYOUT13={
+    gates:{14:[4150,15800], 7:[30150,11600], 8:[25800,30150]}, station:null,
+    pois:{"Crown Spires":[17000,17000],"Hollow Moon Vault":[10800,4800],"Ringwall Barricade":[24400,5600],"Halo Ring Observatory":[5000,26400],
+      "Goldring Crown Spires":[29600,22800],"Orbital Convoy Wreck":[18800,30400],"Gasgiant Hollow Moon Vault":[10600,29400]},
+    buoys:{WR:["Crown Road",10400,16600],NR:["Moon Road",16200,10200],ER:["Ring Road",23600,15200],SR:["Vault Road",19800,23800]},
+    lanes:[["g14","WR"],["WR","Crown Spires"],["WR","Halo Ring Observatory"],["Crown Spires","NR"],["NR","Hollow Moon Vault"],["NR","Ringwall Barricade"],
+      ["Crown Spires","ER"],["ER","g7"],["ER","Goldring Crown Spires"],["Crown Spires","SR"],["SR","g8"],["SR","Orbital Convoy Wreck"],["SR","Gasgiant Hollow Moon Vault"]],
+    ore:[[3800,3800],[31000,3800],[31200,30800],[12200,22200],[22400,10800]],
+    gas:[[3400,9200],[17200,3000],[3800,31400],[31400,17200],[24800,25800]],
+    fieldMax:2600, accent:"pearl"
+  };
+  /* ---------- wow pass (Ian, Dec 15) ---------- */
+  function wowCrownSpires(sz){
+    const g=buildCrownSpires(sz), E=elyKit(), s=sz, R=rng(13601);
+    wMark(g);
+    const base=-s*.375, sp=[[0,0,.6,.06],[.16,.06,.42,.045],[-.14,.1,.38,.045],[.04,-.17,.46,.05],[-.12,-.12,.3,.04]];
+    for(const [x,z,h,r] of sp){ for(let k=1;k<5;k++) add(g,new THREE.TorusGeometry(s*r*(1-k*.1),s*.002,3,14),E.lamp,x*s,base+h*s*k*.16,z*s,Math.PI/2);
+      wGlow(g,0xd8c0ff,s*.12,.7,x*s,base+h*s*1.22,z*s); wRing(g,x*s,base+h*s*.82,z*s,s*r*1.6,s*.004,0xffe0a0,.5); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+.3, x=Math.cos(a)*s*.24, z=Math.sin(a)*s*.24, y=base+s*(.18+i*.06);
+      const sh=add(g,new THREE.SphereGeometry(s*.018,10,6),E.marble,x,y,z); sh.scale.set(2.2,.5,1); sh.rotation.y=-a+Math.PI/2;
+      add(g,new THREE.TorusGeometry(s*.018,s*.002,3,12),E.gold,x,y,z,Math.PI/2).scale.set(2.2,1,1); wGlow(g,0xffe0a0,s*.04,.7,x,y,z); }
+    for(let i=0;i<10;i++){ const a=i/10*TAU2; add(g,new THREE.SphereGeometry(s*.006,5,4),E.lamp,Math.cos(a)*s*.28,base+s*.01,Math.sin(a)*s*.28); }
+    const tg2=new THREE.Group(); tg2.position.y=base; g.add(tg2);
+    for(let i=0;i<7;i++){ const a=i/7*TAU2+.2, x=Math.cos(a)*s*.235, z=Math.sin(a)*s*.215; eSpire(tg2,x,z,s*(.16+(i%3)*.05),s*.022,E);
+      tFil(g,[[x*.95,base+s*.14,z*.95],[x*.55,base+s*.26,z*.55],[x*.15,base+s*.34,z*.15]],s*.005,E.gold); }
+    wRing(g,0,base+s*.005,0,s*.22,s*.004,0xc0a0ff,.5);
+    wSeal(g); return g;
+  }
+  function wowGoldringSpires(sz){
+    const g=buildGoldringSpires(sz), E=elyKit(), s=sz, R=rng(13611);
+    wMark(g);
+    add(g,new THREE.TorusGeometry(s*.26,s*.012,6,48),E.gold,0,s*.05,0,Math.PI/2-.35,.3,0);
+    for(let i=0;i<24;i++){ const a=i/24*TAU2; add(g,new THREE.BoxGeometry(s*.012,s*.012,s*.004),E.glowP,Math.cos(a)*s*.34,-s*.02+s*.014,Math.sin(a)*s*.34,0,-a,0); }
+    wGlow(g,0xffd080,s*.5,.2,0,-s*.02,0); wGlow(g,0xd8c0ff,s*.15,.7,0,s*.28,0);
+    wMotes(g,R,0,-s*.3,0,s*.3,s*.5,30,s*.004,E.lamp);
+    wSeal(g); return g;
+  }
+  function wowHollowVault(sz){
+    const g=buildHollowVault(sz), E=elyKit(), s=sz*1.5, R=rng(13621);
+    wMark(g);
+    for(let i=0;i<14;i++){ const a=(R()-.5)*1.4, d=s*(.04+R()*.18); add(g,new THREE.BoxGeometry(s*.024,s*.014,s*.016),i%3?E.gold:E.glowP,-Math.cos(a)*d,-s*.2+R()*s*.1,Math.sin(a)*d,0,R()*3,0); }
+    add(g,new THREE.CylinderGeometry(s*.02,s*.03,s*.12,8),E.gold,-s*.12,-s*.08,0); add(g,new THREE.OctahedronGeometry(s*.035),E.glowP,-s*.12,s*.02,0);
+    wGlow(g,0xffd080,s*.45,.6,-s*.14,0,0); wGlow(g,0xd8c0ff,s*.14,.8,-s*.12,s*.02,0);
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(s*.24,s*.22,24,1,true),wMat(0xffd080,.18)); cone.rotation.z=-Math.PI/2; cone.position.set(-s*.3,0,0); g.add(cone);
+    wRing(g,0,0,0,s*.36,s*.006,0xc0a0ff,.45,Math.PI/2,0);
+    wSeal(g); return g;
+  }
+  function wowGasgiantVault(sz){
+    const g=buildGasgiantVault(sz), E=elyKit(), s=sz*1.5, R=rng(13631);
+    wMark(g);
+    const eye=add(g,new THREE.CircleGeometry(s*.05,20),wMat(0xffc080,.6),0,s*.06,s*.255); eye.scale.set(1.6,1,1);
+    add(g,new THREE.RingGeometry(s*.03,s*.05,20),wMat(0xb07050,.7),0,s*.06,s*.257).scale.set(1.6,1,1);
+    for(const d of [1,-1]) wRing(g,0,d*s*.24,0,s*.09,s*.03,0x90ffd0,.3);
+    for(let i=0;i<40;i++){ const a=R()*TAU2, r=s*(.33+R()*.08); const p=new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r); p.applyEuler(new THREE.Euler(.3,0,.2)); add(g,new THREE.SphereGeometry(s*.004,4,3),E.lamp,p.x,p.y,p.z); }
+    wGlow(g,0xd8c0ff,s*.15,.8,s*.27,0,0);
+    wSeal(g); return g;
+  }
+  function wowHaloObservatory(sz){
+    const g=buildHaloObservatory(sz), E=elyKit(), s=sz*3.2;
+    wMark(g);
+    add(g,new THREE.TorusGeometry(s*.19,s*.004,4,48),wMat(0xffe0a0,.8),0,s*.05,0,Math.PI/2+.5,.6,0);
+    add(g,new THREE.TorusGeometry(s*.15,s*.003,4,48),wMat(0xb0d0ff,.8),0,s*.05,0,Math.PI/2-.1,-.9,0);
+    wGlow(g,0xd8c0ff,s*.4,.3,0,s*.05,0); wGlow(g,0xffffff,s*.08,.8,s*.04,s*.11,0);
+    wSeal(g); return g;
+  }
+  function wowOrbitalWreck(sz){
+    const g=buildOrbitalWreck(sz), E=elyKit(), s=sz*1.45, R=rng(13641);
+    wMark(g);
+    wMotes(g,R,0,-s*.06,0,s*.42,s*.12,40,s*.003,E.lamp);
+    for(let i=0;i<3;i++) wGlow(g,i===1?0xffd080:0xd8c0ff,s*.14,.5,(i-1)*s*.26,0,0);
+    for(let i=0;i<4;i++){ const a=R()*TAU2, x=Math.cos(a)*s*.3, z=Math.sin(a)*s*.18; add(g,new THREE.SphereGeometry(s*.012,8,6),E.marble,x,s*.04,z); wGlow(g,0xff6060,s*.03,.9,x,s*.05,z); }
+    wSeal(g); return g;
+  }
+  function wowRingwall(sz){
+    const g=buildRingwall(sz), E=elyKit(), s=sz*1.45;
+    wMark(g);
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(s*.5,s*.5,s*.22,40,1,true,-Math.PI*.35,Math.PI*.7),wMat(0xb090ff,.22)); sh.position.set(0,s*.04,-s*.35); g.add(sh);
+    const ed=new THREE.Mesh(new THREE.TorusGeometry(s*.5,s*.004,4,40,Math.PI*.7),wMat(0xd8c0ff,.8)); ed.rotation.set(Math.PI/2,0,Math.PI*.15); ed.position.set(0,s*.15,-s*.35); g.add(ed);
+    for(let i=0;i<5;i++){ const a=-Math.PI*.35+i/4*Math.PI*.7; wGlow(g,0xc0a0ff,s*.1,.5,Math.sin(a)*s*.5,s*.04,Math.cos(a)*s*.5-s*.35); }
+    wSeal(g); return g;
+  }
+  const ELY_WOW={"Crown Spires":wowCrownSpires,"Goldring Crown Spires":wowGoldringSpires,"Hollow Moon Vault":wowHollowVault,"Gasgiant Hollow Moon Vault":wowGasgiantVault,
+    "Halo Ring Observatory":wowHaloObservatory,"Orbital Convoy Wreck":wowOrbitalWreck,"Ringwall Barricade":wowRingwall};
   /*@@OUTER@@*/
   const LAYOUT={ leadOre:"cup", /* gold districts get Cuprite since Aurelium left Syndicate Reach (v5.12.1) */
     gates:{28:[4150,5600], 27:[4150,28400], 0:[30150,21400]},
@@ -4113,7 +4703,7 @@
     gas:[[5850,4350],[16750,31800],[28350,21450],[21450,9950],[31550,8250],[12700,7450],[21150,31350],[31550,25750],[11550,23250],[22700,20550]],
     fieldMax:2600, accent:"red"
   };
-  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 9:LAYOUT9, 3:LAYOUT3, 1:LAYOUT1, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
+  const LAYOUTS={22:LAYOUT, 20:LAYOUT20, 21:LAYOUT21, 13:LAYOUT13, 11:LAYOUT11, 6:LAYOUT6, 9:LAYOUT9, 3:LAYOUT3, 1:LAYOUT1, 18:LAYOUT18, 17:LAYOUT17, 12:LAYOUT12, 15:LAYOUT15, 14:LAYOUT14, 5:LAYOUT5, 0:LAYOUT0, 28:LAYOUT28, 27:LAYOUT27, 26:LAYOUT26, 25:LAYOUT25, 24:LAYOUT24, 23:LAYOUT23};
   SFR.layout=LAYOUT; SFR.layouts=LAYOUTS;
   SFR.layoutSector=function(sectors){
     for(const k in LAYOUTS){ const sec=sectors[+k]; if(sec&&!sec._sfrLayout) layoutOne(sec,LAYOUTS[k]); }
@@ -4291,6 +4881,8 @@
     if(a==="ice"&&typeof frostKit==="function") return [frostKit().deep,frostKit().cyan];
     if(a==="rose"&&typeof dawnKit==="function") return [dawnKit().rose,dawnKit().roseE];
     if(a==="neon"&&typeof tangleKit==="function") return [tangleKit().pink,tangleKit().cyan];
+    if(a==="amber"&&typeof starKit==="function") return [starKit().ember,starKit().fire];
+    if(a==="pearl"&&typeof elyKit==="function") return [elyKit().pearl,elyKit().glowP];
     return [K.gold,K.lamp]; }
   function addBuoys(sec){
     if(sec._sfrBuoys||!sec.group||!sec.navpoints) return; sec._sfrBuoys=1;
@@ -4346,7 +4938,7 @@
   FAR_PALS.push(
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
-  const FAR_BY_SECTOR={9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  const FAR_BY_SECTOR={13:[7,8,14], 11:[1,4,9], 6:[3,12,19], 9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -4413,6 +5005,22 @@
      piece is built, measured, then wrapped and scaled to its target, so labels
      and markers the game adds to the wrapper keep their own size. */
   const SIZE_W={ /* widest horizontal extent, world units */
+    "Ringwall Barricade":1500,
+    "Orbital Convoy Wreck":1500,
+    "Gasgiant Hollow Moon Vault":1400,
+    "Hollow Moon Vault":1500,
+    "Showerwatch Observatory":1200,
+    "Impact Convoy Wreck":1500,
+    "Meteorforge Lab":1500,
+    "Meteor Forge":1600,
+    "Alloyfield Mining Rigs":1500,
+    "Starfall Catcher Array":2300,
+    "Pollen Drift Shrine":1200,
+    "Verdant Research Ark":1500,
+    "Halo Research Ark":1500,
+    "Tanglevine Reef":1500,
+    "Bloomspore Reef":1500,
+    "The Living Reef":2300,
     "Hazewreck Graveyard":1600,
     "Derelict Forge Lab":1600,
     "Toxic Scrap Court":1600,
@@ -4495,6 +5103,11 @@
     "Drillmaster Proving Range":1500, "Ashen Convoy Wreck":1150, "Cinder Forge Lab":1000, "Border Muster Hub":1500,
     "Scarred Veteran Shrine":800, "Slagpit Mining Rigs":1200 };
   const SIZE_H={ /* towers are sized by height */
+    "Halo Ring Observatory":1100,
+    "Goldring Crown Spires":2100,
+    "Crown Spires":2600,
+    "Starfall Catcher Spire":1500,
+    "Goldspore Gas Beacon":1100,
     "Smog Beacon Hideout":1100,
     "Combine Ore Relay":1300,
     "Sunward Trade Relay":1400,
@@ -4583,7 +5196,7 @@
   };
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
-  const POI_SETS={9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
+  const POI_SETS={13:ELY_WOW, 11:STAR_WOW, 6:VERD_WOW, 9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
   const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
@@ -4958,7 +5571,7 @@
   };
 
   /* nebula colours from the sector's theme; Syndicate Reach keeps its tuned teal, amber and gold */
-  const SKY_SET={9:[[.24,.22,.08],[.40,.32,.12],[.14,.20,.10]], 3:[[.30,.14,.08],[.52,.30,.14],[.18,.18,.22]], 1:[[.40,.26,.08],[.66,.48,.18],[.24,.16,.30]], 18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
+  const SKY_SET={13:[[.26,.20,.36],[.46,.36,.56],[.16,.12,.26]], 11:[[.34,.16,.06],[.56,.30,.12],[.16,.10,.20]], 6:[[.10,.30,.18],[.22,.48,.30],[.08,.20,.22]], 9:[[.24,.22,.08],[.40,.32,.12],[.14,.20,.10]], 3:[[.30,.14,.08],[.52,.30,.14],[.18,.18,.22]], 1:[[.40,.26,.08],[.66,.48,.18],[.24,.16,.30]], 18:[[.06,.20,.26],[.30,.10,.40],[.10,.34,.22]], 17:[[.40,.16,.24],[.70,.46,.34],[.30,.14,.32]], 12:[[.10,.26,.40],[.42,.60,.74],[.20,.30,.46]], 15:[[.10,.06,.30],[.30,.20,.55],[.06,.10,.26]], 14:[[.30,.22,.08],[.56,.44,.22],[.14,.10,.22]], 5:[[.04,.10,.36],[.22,.42,.72],[.16,.08,.36]], 0:[[.04,.30,.30],[.30,.16,.44],[.10,.40,.36]], 28:[[.18,.20,.30],[.42,.44,.56],[.30,.16,.36]], 27:[[.30,.20,.06],[.50,.34,.10],[.14,.12,.24]], 26:[[.10,.28,.30],[.40,.48,.52],[.12,.20,.36]], 25:[[.04,.26,.20],[.30,.40,.34],[.18,.30,.40]], 24:[[.30,.06,.02],[.56,.22,.04],[.20,.10,.14]], 22:[[.05,.24,.36],[.48,.26,.08],[.55,.40,.14]], 20:[[.30,.05,.03],[.52,.20,.05],[.62,.32,.10]], 21:[[.04,.30,.24],[.40,.18,.30],[.50,.46,.30]], 23:[[.22,.08,.04],[.46,.24,.10],[.30,.30,.32]]};
   function skyColours(idx){
     const u=SFR.sky.material.uniforms, set=SKY_SET[idx];
     if(set){ u.cA.value.set(...set[0]); u.cB.value.set(...set[1]); u.cC.value.set(...set[2]); return; }
