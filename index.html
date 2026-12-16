@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.31.1 pre-alpha · build 105</title>
+<title>Stellar Frontier v5.32.0 pre-alpha · build 106</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.31.1-pre-alpha · b105</span></div>
+    <span style="color:#3d525a">BUILD v5.32.0-pre-alpha · b106</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6004,6 +6004,8 @@
       for(let x=0;x<W;x++){ const i=(y*W+x)*4;
         let v=(d[i]-128)/128*2.2; v=Math.max(-1,Math.min(1,v)); let t=(v+1)/2;
         if(gas) t=Math.max(0,Math.min(1,t+Math.sin(y/H*Math.PI*(9+seed%7))*.12));
+        if(pal.storm){ const S=pal.storm; let dx=x/W-S[1]; dx-=Math.round(dx); const dy=y/H-.5-S[0]*.5, e=(dx/S[2])**2+(dy/S[3])**2;
+          if(e<1){ const an=Math.atan2(dy/S[3],dx/S[2]); t=Math.max(0,Math.min(1,t*(.35+.65*e)+(1-e)*S[4]*(.75+.25*Math.sin(an*3+e*14)))); } }
         let k=t*(pal.length-1), j=Math.min(pal.length-2,Math.floor(k)), f=k-j;
         let r=pal[j][0]+(pal[j+1][0]-pal[j][0])*f, gg=pal[j][1]+(pal[j+1][1]-pal[j][1])*f, b=pal[j][2]+(pal[j+1][2]-pal[j][2])*f;
         if(pal.ice&&lat>pal.ice){ const q=Math.min(1,(lat-pal.ice)/.08); r+=(235-r)*q; gg+=(240-gg)*q; b+=(245-b)*q; }
@@ -6022,6 +6024,105 @@
     Object.assign([[16,12,12],[34,24,20],[58,36,26],[150,52,20],[255,140,40]],{}),                  // lava world
     Object.assign([[40,38,38],[66,62,60],[96,90,86],[128,120,112],[160,152,142]],{}));               // ash world
   const FAR_BY_SECTOR={29:[4,5,3], 19:[6,10,17], 16:[7,10,18], 10:[2,19,16], 8:[4,12,13], 7:[13,3,16], 4:[8,11,2], 2:[15,10,4], 13:[7,8,14], 11:[1,4,9], 6:[3,12,19], 9:[17,11,18], 3:[1,7,6], 1:[3,15,11], 18:[5,16,9], 17:[14,19,9], 12:[6,5,8], 15:[1,2,0], 14:[5,0,3], 5:[2,5,1], 0:[1,2,0], 28:[1,0,2], 27:[0,3,4], 26:[2,1,0], 25:[1,2,0], 24:[4,0,5], 22:[0,3,2], 20:[4,3,5], 21:[2,1,5], 23:[5,4,3]};
+  /* ---- unique sky planets per sector (Dec 16): more palettes, rings, storms, glow, themed moons.
+     Kahn Bastion (20) and Syndicate Reach (22) keep their sets through FAR_BY_SECTOR. */
+  FAR_PALS.push(
+    Object.assign([[10,40,48],[20,90,96],[60,160,150],[150,220,200],[40,120,130]],{gas:1,atmo:[90,230,200]}),                 // 6 teal aurora giant
+    Object.assign([[90,60,20],[170,120,40],[230,190,90],[250,230,170],[200,150,60]],{gas:1,storm:[.35,.3,.09,.05,.95]}),     // 7 sun-gold giant, white storm
+    Object.assign([[30,34,40],[60,68,78],[100,108,118],[150,156,162],[80,86,96]],{atmo:[120,140,170]}),                        // 8 battered steel world
+    Object.assign([[22,20,20],[48,40,36],[90,60,40],[210,110,50],[60,50,46]],{glow:.15,atmo:[200,110,60]}),                            // 9 slag-iron world
+    Object.assign([[90,90,96],[140,140,146],[190,188,190],[225,222,220],[170,168,172]],{atmo:[210,215,235]}),                  // 10 bone-pale world
+    Object.assign([[8,16,60],[20,50,130],[50,110,200],[150,200,250],[30,70,170]],{ice:.72,atmo:[80,150,255]}),               // 11 sapphire crystal world
+    Object.assign([[14,40,20],[30,80,34],[70,120,50],[160,170,90],[40,100,60]],{ice:.86,atmo:[150,240,120]}),                // 12 jungle world
+    Object.assign([[60,14,10],[120,30,18],[180,70,40],[220,130,90],[150,50,30]],{atmo:[255,110,70]}),                         // 13 red canyon world
+    Object.assign([[8,6,8],[20,16,20],[36,28,34],[200,60,20],[255,150,50]],{glow:.55,atmo:[255,90,40]}),                       // 14 obsidian magma world
+    Object.assign([[50,50,14],[100,100,30],[150,150,50],[190,180,90],[120,110,40]],{gas:1,storm:[-.3,.65,.11,.06,.05],atmo:[190,220,60]}), // 15 toxic haze giant, dark storm
+    Object.assign([[80,20,8],[160,50,14],[230,110,30],[255,190,90],[200,70,20]],{gas:1,glow:.3,storm:[.15,.2,.1,.05,1],atmo:[255,120,40]}), // 16 plasma giant
+    Object.assign([[50,30,20],[110,64,36],[170,110,60],[220,170,110],[140,90,50]],{atmo:[230,160,100]}),                      // 17 copper world
+    Object.assign([[120,150,170],[170,200,215],[210,230,240],[240,248,252],[150,180,200]],{ice:.45,atmo:[170,230,255]}),      // 18 frozen world
+    Object.assign([[120,90,40],[190,150,80],[235,205,140],[250,240,210],[210,170,100]],{gas:1,atmo:[255,220,140]}),            // 19 cream-gold giant
+    Object.assign([[150,140,110],[200,190,160],[235,228,205],[252,248,235],[215,200,165]],{gas:1,atmo:[255,245,210]}),        // 20 pearl giant
+    Object.assign([[30,16,50],[60,34,100],[110,70,160],[170,130,210],[80,50,130]],{gas:1,storm:[-.2,.4,.08,.045,1],atmo:[170,120,255]}), // 21 violet giant
+    Object.assign([[4,3,4],[12,8,9],[26,12,12],[70,20,12],[230,90,24]],{glow:.45,atmo:[200,60,30]}),                          // 22 ember-black world
+    Object.assign([[110,50,70],[180,90,110],[235,150,150],[252,210,190],[210,120,130]],{gas:1,atmo:[255,170,190]}),            // 23 rose-gold giant
+    Object.assign([[30,8,40],[90,20,110],[200,50,200],[90,220,240],[140,30,160]],{gas:1,glow:.4,atmo:[240,80,255]}),            // 24 neon giant
+    Object.assign([[4,4,14],[12,10,30],[28,22,60],[60,50,110],[18,14,40]],{atmo:[110,90,255]}),                                 // 25 indigo void world
+    Object.assign([[10,40,60],[20,80,90],[50,130,90],[120,170,100],[200,210,170]],{ice:.82,atmo:[110,220,200]}),              // 26 garden world
+    Object.assign([[40,30,26],[90,60,40],[150,90,50],[200,140,90],[110,70,50]],{atmo:[230,140,80]}),                           // 27 scorched world
+    Object.assign([[40,10,8],[90,24,14],[150,50,24],[200,100,50],[120,36,20]],{glow:.22,atmo:[255,80,40]}),                    // 28 smoulder world
+    Object.assign([[40,70,60],[80,130,110],[140,190,160],[210,235,215],[100,160,130]],{gas:1,storm:[.25,.7,.09,.05,1],atmo:[170,255,210]}), // 29 mint giant
+    Object.assign([[20,60,70],[50,120,130],[120,190,200],[220,245,250],[80,160,170]],{ice:.62,atmo:[160,240,255]}),           // 30 mirror-water world
+    Object.assign([[70,50,20],[130,95,40],[190,150,80],[230,200,130],[150,110,50]],{gas:1,atmo:[255,200,110]}),                // 31 brass giant
+    Object.assign([[70,74,80],[120,126,134],[180,186,192],[230,234,238],[150,156,164]],{gas:1,atmo:[220,230,255]}),            // 32 silver giant
+    Object.assign([[8,4,14],[22,10,36],[48,20,70],[90,40,120],[150,90,190]],{glow:.3,atmo:[170,80,255]}),                       // 33 umbral world
+    Object.assign([[60,50,10],[150,130,30],[220,200,70],[240,230,150],[180,120,30]],{atmo:[255,230,120]}),                     // 34 sulfur world
+    Object.assign([[20,60,70],[40,110,120],[90,170,170],[170,220,215],[60,140,150]],{gas:1,atmo:[120,230,230]}),               // 35 methane giant
+    Object.assign([[100,80,50],[160,130,90],[210,185,140],[235,220,185],[180,150,100]],{gas:1,atmo:[240,210,160]}),            // 36 tan banded giant
+    Object.assign([[40,40,42],[70,70,72],[110,108,106],[150,148,144],[90,88,86]],{}));                                         // 37 grey cratered world
+  /* per sector: one entry per planet, biggest first. ring:[inner,outer,[r,g,b],opacity,arcs,tilt°,roll°] */
+  const SKY_SETS={
+    0:[{p:6,ring:[1.4,2.15,[140,240,220],.5,1,74,-12]},{p:2},{p:18}],
+    1:[{p:7},{p:34},{p:17}],
+    2:[{p:8},{p:35},{p:37}],
+    3:[{p:9},{p:17},{p:37}],
+    4:[{p:10},{p:25},{p:32}],
+    5:[{p:11,ring:[1.3,1.9,[120,180,255],.55,1,70,18]},{p:18},{p:1}],
+    6:[{p:12},{p:15},{p:29}],
+    7:[{p:13},{p:3},{p:34}],
+    8:[{p:14},{p:22},{p:37}],
+    9:[{p:15},{p:17},{p:9}],
+    10:[{p:16},{p:4},{p:27}],
+    11:[{p:17,ring:[1.25,1.6,[200,150,110],.45,1,76,8]},{p:37},{p:36}],
+    12:[{p:18},{p:35},{p:1}],
+    13:[{p:19,ring:[1.45,1.75,[255,215,130],.9,14,72,-6]},{p:20},{p:7}],
+    14:[{p:20,ring:[1.35,2.3,[255,245,220],.5,1,78,10]},{p:10},{p:36}],
+    15:[{p:21},{p:25},{p:35}],
+    16:[{p:22},{p:5},{p:14}],
+    17:[{p:23,ring:[1.3,2.0,[255,200,190],.5,1,68,-20]},{p:7},{p:20}],
+    18:[{p:24,ring:[1.5,1.62,[110,240,255],.85,1,64,25]},{p:21},{p:11}],
+    19:[{p:25,ring:[1.2,1.55,[255,150,90],.8,1,80,-4]},{p:33},{p:10}],
+    21:[{p:26},{p:29},{p:2}],
+    23:[{p:27},{p:4},{p:5}],
+    24:[{p:28,ring:[1.3,1.5,[255,130,60],.45,1,75,15]},{p:27},{p:3}],
+    25:[{p:29},{p:26},{p:18}],
+    26:[{p:30,ring:[1.3,1.7,[200,245,255],.4,1,77,-14]},{p:35},{p:32}],
+    27:[{p:31,ring:[1.35,2.05,[230,190,120],.55,1,73,12]},{p:36},{p:3}],
+    28:[{p:32,ring:[1.3,2.2,[230,235,245],.55,1,71,-9]},{p:0},{p:20}],
+    29:[{p:33},{p:25},{p:22}]
+  };
+  /* moon looks: 0 icy, 1 rust, 2 basalt, 3 sulfur, 4 pale gold, 5 violet, 6 green-grey, 7 ash */
+  const MOON_SETS=[
+    [[90,110,125],[130,150,165],[170,190,200],[205,220,228],[235,242,246]],
+    [[50,26,18],[90,46,30],[130,72,46],[165,104,70],[190,140,100]],
+    [[20,20,24],[36,36,40],[56,54,58],[80,78,80],[110,106,104]],
+    [[70,60,20],[120,104,40],[170,150,70],[205,190,110],[230,220,160]],
+    [[80,70,50],[125,110,80],[170,155,115],[205,192,155],[232,222,190]],
+    [[34,24,50],[60,44,86],[92,72,124],[126,104,160],[160,140,190]],
+    [[34,44,36],[58,72,60],[86,102,88],[118,132,116],[150,162,146]],
+    [[46,42,40],[74,68,64],[104,96,90],[134,126,118],[164,156,148]]
+  ];
+  const SKY_MOON={0:0,1:4,2:7,3:1,4:0,5:0,6:6,7:1,8:2,9:6,10:1,11:7,12:0,13:4,14:4,15:5,16:7,17:4,18:5,19:5,21:6,23:7,24:2,25:6,26:0,27:3,28:7,29:5};
+  function ringMesh(pr,R,seed){
+    const rng=mulberry(seed), W=256, c=document.createElement("canvas"); c.width=W; c.height=1;
+    const g=c.getContext("2d"), id=g.createImageData(W,1);
+    let v=.6;
+    for(let x=0;x<W;x++){
+      v+=(rng()-.5)*.35; v=Math.max(.08,Math.min(1,v));
+      const f=x/W, edge=Math.min(1,f*8,(1-f)*8), gap=Math.abs(f-.62)<.025?.1:1, a=(R[4]>1?.85:v)*edge*gap;
+      id.data[x*4]=id.data[x*4+1]=id.data[x*4+2]=255*(.72+.28*v); id.data[x*4+3]=255*a;
+    }
+    g.putImageData(id,0,0);
+    const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:new THREE.Color(R[2][0]/255,R[2][1]/255,R[2][2]/255),
+      transparent:true,opacity:R[3],side:THREE.DoubleSide,depthWrite:false,fog:false});
+    const grp=new THREE.Group(), arcs=R[4]||1, full=Math.PI*2;
+    for(let k=0;k<arcs;k++){
+      const geo=new THREE.RingGeometry(pr*R[0],pr*R[1],arcs>1?20:160,1,k*full/arcs,arcs>1?full/arcs*.8:full);
+      const pos=geo.attributes.position, uv=geo.attributes.uv;
+      for(let i=0;i<pos.count;i++) uv.setXY(i,(Math.hypot(pos.getX(i),pos.getY(i))/pr-R[0])/(R[1]-R[0]),.5);
+      const m=new THREE.Mesh(geo,mat); m.renderOrder=-19; grp.add(m);
+    }
+    return grp;
+  }
   const MOON_PAL=[[46,44,42],[78,75,70],[112,108,100],[150,146,138],[186,182,174]];
   function atmoShell(r,col){
     const m=new THREE.ShaderMaterial({
@@ -6051,17 +6152,27 @@
         const dir=new THREE.Vector3(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
         if(i===0&&dir.dot(sunDir)>.55){ az+=Math.PI*.6; dir.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)); }
         const pr=D*Math.sin(deg/2*Math.PI/180);
-        const pal=FAR_PALS[FAR_BY_SECTOR[sec.idx]?FAR_BY_SECTOR[sec.idx][i%3]:(sec.idx+2+i*3)%4];
+        const SS=SKY_SETS[sec.idx], spec=SS?SS[Math.min(i,SS.length-1)]:null;
+        const pal=spec?FAR_PALS[spec.p]:FAR_PALS[FAR_BY_SECTOR[sec.idx]?FAR_BY_SECTOR[sec.idx][i%3]:(sec.idx+2+i*3)%4];
         m.geometry.dispose(); m.geometry=new THREE.SphereGeometry(pr,96,64);
         m.material.map=farTex(sec.idx*991+5+i*131,2048,1024,!!pal.gas,pal); m.material.needsUpdate=true;
         m.material.roughness=.95; m.material.fog=false; m.material.depthWrite=true;
+        if(pal.glow){ m.material.emissive=new THREE.Color(1,1,1); m.material.emissiveMap=m.material.map; m.material.emissiveIntensity=pal.glow; }
         m.userData.sfrFarPlanet=1; m.renderOrder=-20;
         m.position.copy(dir).multiplyScalar(D);
         m.rotation.z=rand(-.35,.35);
         far.add(m);
-        const ac=pal.gas?(pal[2]):[90,150,255];
+        const ac=pal.atmo||(pal.gas?(pal[2]):[90,150,255]);
         const at=atmoShell(pr,new THREE.Color(ac[0]/255,ac[1]/255,ac[2]/255)); at.position.copy(m.position); far.add(at);
         P.spin=rand(.0015,.004)*(rng()<.5?-1:1);
+        if(spec&&spec.ring){
+          const R=spec.ring, rg=ringMesh(pr,R,sec.idx*577+i*31); rg.position.copy(m.position);
+          const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize(), up2=new THREE.Vector3().crossVectors(side,dir).normalize();
+          const tl=(R[5]||72)*Math.PI/180, n=dir.clone().multiplyScalar(-Math.cos(tl)).addScaledVector(up2,Math.sin(tl)).normalize();
+          rg.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);
+          rg.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(dir,(R[6]||0)*Math.PI/180));
+          far.add(rg); P.sfrRing=rg;
+        }
         /* moons orbit in a plane facing you, so they always stay far away */
         const face=new THREE.Group(); face.position.copy(m.position);
         face.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().negate());
@@ -6072,8 +6183,9 @@
           M.pivot.position.set(0,0,0); M.pivot.rotation.set(0,rng()*TAU,0);
           const mr=pr*(.07+rng()*.09);
           moon.geometry.dispose(); moon.geometry=new THREE.SphereGeometry(mr,48,32);
-          moon.material.map=farTex(sec.idx*313+i*41+k*7,1024,512,false,MOON_PAL);
-          moon.material.color.setHSL(rng(),.12,.82); moon.material.flatShading=false; moon.material.needsUpdate=true;
+          const ms=SKY_MOON[sec.idx];
+          moon.material.map=farTex(sec.idx*313+i*41+k*7,1024,512,false,ms!=null?MOON_SETS[ms]:MOON_PAL);
+          const mh=rng(); if(ms!=null) moon.material.color.setRGB(.86,.86,.86); else moon.material.color.setHSL(mh,.12,.82); moon.material.flatShading=false; moon.material.needsUpdate=true;
           moon.renderOrder=-20; moon.position.set(pr*(1.35+k*.33+rng()*.12),0,0);
           M.speed=rand(.002,.006)*(rng()<.5?-1:1);
           face.add(M.pivot);
