@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.32.0 pre-alpha · build 106</title>
+<title>Stellar Frontier v5.33.0 pre-alpha · build 107</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.32.0-pre-alpha · b106</span></div>
+    <span style="color:#3d525a">BUILD v5.33.0-pre-alpha · b107</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -8412,8 +8412,8 @@ const RACES=[
     blurb:"Born to the forge and the feud. The Kahn live for the fight and build the hardest-hitting hulls in the cluster.",
     bonus:{ beamRange:1.25, missileReload:0.78, projDmg:1.22 },
     bonusText:["+25% beam range","+22% missile reload speed","+22% projectile damage"],
-    skill:"leech",  skillName:"WEAPON LEECH",
-    skillDesc:"For 6s, damage you deal restores your energy — feed the guns with the kill." },
+    skill:"mark",  skillName:"CHAMPION'S MARK",
+    skillDesc:"For 8s, mark the nearest foe: your weapons hit it 60% harder, and slaying it refills your shield." },
   { id:"concord", name:"Veil-Concord", home:21, hue:155,
     personality:"peace", influence:[21,25,26],
     blurb:"Keepers of the Veil who abjure aggression. They master the precise, defensive arts of the beam and the long missile.",
@@ -9385,6 +9385,11 @@ function mineToast(name,color,qty){
 /* per-skill glyphs: leech = draining fangs, invert = reflecting shield,
    siphon = shield drinking an inflow */
 const SKILL_ICONS={
+  mark:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <path d="M4 4 L15 15 M20 4 L9 15" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12.6 17.4 L17.4 12.6 M6.6 12.6 L11.4 17.4" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M15.8 16 L19.5 19.7 M8.2 16 L4.5 19.7" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="12" cy="12" r="10.2" stroke="${c}" stroke-width="1" opacity=".45" stroke-dasharray="2 2.4"/></svg>`,
   leech:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M5 4 L12 13 L19 4" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
     <path d="M12 13 L12 20" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
@@ -10347,8 +10352,8 @@ function raceMul(key){ const r=raceDef(); return (r&&r.bonus[key])?r.bonus[key]:
    and a utility option. All are activated, all share the same cooldown model. */
 const SKILLS={
   /* ---- Kahn War-Clans ---- */
-  leech:   {name:"WEAPON LEECH",  kind:"sustain",  dur:6, cd:22, icon:"leech",
-    desc:"Damage you deal is converted back into reactor energy — feed the guns with the kill."},
+  mark:    {name:"CHAMPION'S MARK",kind:"offensive",dur:8, cd:22, icon:"mark",
+    desc:"Call out the nearest foe for single combat: your weapons hit it 60% harder, and if it falls while marked your shield is refilled."},
   frenzy:  {name:"BLOOD FRENZY",  kind:"offensive",dur:8, cd:30, icon:"frenzy",
     desc:"The clans fight hardest when bleeding: +55% weapon damage, but you take 15% more."},
   ironhide:{name:"IRONHIDE",      kind:"defensive",dur:7, cd:28, icon:"ironhide",
@@ -10375,7 +10380,7 @@ const SKILLS={
     desc:"Every kill pays double, and wrecks give up extra salvage."},
 };
 const RACE_SKILLS={
-  kahn:     ["leech","frenzy","ironhide","warcry"],
+  kahn:     ["mark","frenzy","ironhide","warcry"],
   concord:  ["invert","lance","aegis","phase"],
   syndicate:["siphon","overclock","bulwark","windfall"],
 };
@@ -10394,6 +10399,7 @@ function activateSkillById(id){
     toast(S.name+" RECHARGING — "+Math.ceil(ship.skCd[id])+"s","var(--hud-red)",1.6); return;
   }
   if((ship.skT[id]||0)>0) return;
+  if(id==="mark" && !markPickTarget()) return;
   ship.skT[id]=S.dur;
   ship.skCd[id]=S.cd;
   if(typeof tutorialNote==="function") tutorialNote("skill");
@@ -10456,7 +10462,6 @@ function skillShieldCapMul(){ return skillActive("aegis")?1.3:1; }
 function skillLootMul(){ return skillActive("windfall")?2:1; }
 /* called whenever the player deals damage to an enemy */
 function onPlayerDamage(amount){
-  if(skillActive("leech"))  ship.energy=Math.min(ship.energyMax, ship.energy+amount*0.6);
   if(skillActive("siphon")) ship.shield=Math.min(ship.shieldMax, ship.shield+amount*0.45);
 }
 
@@ -16337,6 +16342,7 @@ function snapRunState(){
   };
 }
 function resetRunState(){
+  ship.markE=null; try{ MARKFX.reset(); }catch(e){}
   try{ if(window.SFJ) SFJ.reset(); }catch(e){}
   if(!runSnap) return;
   try{ if(poiEvent) endPoiEvent(false,""); }catch(e){}
@@ -16577,7 +16583,7 @@ function firePlayerWeapon(sec,dt){
       if(best){
         playerBeamTarget=best;
         const bdmg=w.dps*dt*skillDmgMul();
-        best.hull-=bdmg; best.flash=.1; onPlayerDamage(bdmg);
+        const bdm=bdmg*markMul(best); best.hull-=bdm; best.flash=.1; onPlayerDamage(bdm);
         const FXb=weaponFx();
         const jit=FXb?(FXb.jitter||0)*rand(-6,6):0;
         sec.beamFX.push({x1:ship.x,h1:0,y1:ship.y,
@@ -17361,7 +17367,7 @@ function update(dt){
     } else {
       for(const e of sec.enemies){
         if(dist(b.x,b.y,e.x,e.y)<e.rad+4){
-          e.hull-=b.dmg; e.flash=.15; hit=true; onPlayerDamage(b.dmg);
+          const bdmM=b.dmg*markMul(e); e.hull-=bdmM; e.flash=.15; hit=true; onPlayerDamage(bdmM);
           SND.hitEnemy();
           spawnParticles(sec,e.x,e.y,e.h,"#ff8866",5);
           if(e.hull<=0) killEnemy(sec,e);
@@ -17402,7 +17408,7 @@ function update(dt){
     } else {
       for(const e of sec.enemies){
         if(dist(m.x,m.y,e.x,e.y)<e.rad+8){
-          e.hull-=m.dmg; e.flash=.2; boom=true; onPlayerDamage(m.dmg);
+          const mdmM=m.dmg*markMul(e); e.hull-=mdmM; e.flash=.2; boom=true; onPlayerDamage(mdmM);
           if(e.hull<=0) killEnemy(sec,e);
           break;
         }
@@ -17630,6 +17636,7 @@ function killEnemy(sec,e){
   if(ix<0) return;
   if(typeof tutorialNote==="function") tutorialNote("kill");
   sec.enemies.splice(ix,1);
+  try{ markOnKill(sec,e); }catch(err){ console.warn(err); }
   const R=ENEMY_RARITY[e.erar];
   if(e.boss){
     sec.bossKilledAt=Date.now();
@@ -19142,7 +19149,7 @@ const SFJ=(function(){
       if(run){ endRun("LANTERN RUN CALLED OFF","var(--hud-amber)"); return true; }
       const best=d.best?"Your best: "+fmtT(d.best)+". ":"";
       openNpcChat("Bandmaster Oriel Vance","CENTENNIAL JUBILEE · BANDMASTER",
-        "Welcome to the Centennial Jubilee, captain! One hundred builds of this old frontier, and we're celebrating in every sector, two hours at a time.\n\n"+
+        "Welcome to the Centennial Jubilee, captain! One hundred builds of this old frontier, and we're touring the starter sectors to celebrate, two hours in each.\n\n"+
         "The Lantern Run: one hundred rings, through the barges and round the grand loop, then home to the bandstand. "+best+
         (d.fin?"Beat your time and the Firework Barge sends you three more rockets.":"Finish it once and the Livery Barge paints your ship Jubilee gold, with a stack of fireworks besides."),
         {color:GOLD, offer:{kind:"JUBILEE · TIME TRIAL", objective:"Fly through all 100 rings in order. The clock starts at ring 1.",
@@ -19212,7 +19219,7 @@ const SFJ=(function(){
       toast("THE CENTENNIAL JUBILEE PACKS UP AND SAILS FOR "+sectors[hi].name.toUpperCase(),"#ffd166",6);
     lastStop=stopIx(Date.now());
     if(inHost){ build(); const s=site(hi);
-      if(lastHost!==hi){ G.position.set(s.x,0,s.y); G.updateMatrixWorld(true); }
+      if(G.userData.at!==hi){ G.position.set(s.x,0,s.y); G.userData.at=hi; G.updateMatrixWorld(true); }   /* place it wherever it was built or moved to */
       G.visible=true;
       if(!wasIn){ const k=hi+":"+lastStop;
         if(!announced[k]){ announced[k]=1; toast("♪ THE CENTENNIAL JUBILEE IS IN "+sec.name.toUpperCase()+" ♪","#ffd166",6,true); showT=1.2; } }
@@ -19273,11 +19280,206 @@ const SFJ=(function(){
 })();
 window.SFJ=SFJ;
 
+/* ================= CHAMPION'S MARK (Kahn racial skill, replaces Weapon Leech) =================
+   Mark the nearest foe for 8 s. Your weapons hit it 60% harder; if it dies while marked,
+   your shield is refilled. Drawn as an iron war-crown that slams down around the target,
+   with two crossed blades hanging over it and embers rising off the crown. */
+const MARK_RANGE=2400, MARK_DMG=1.60;
+function markTarget(){
+  const e=ship.markE;
+  if(!e||!skillActive("mark")) return null;
+  const sec=sectors[ship.sector];
+  return (sec&&sec.enemies.includes(e))?e:null;
+}
+/* pick the nearest hostile in range; false if there is none (skill is not spent) */
+function markPickTarget(){
+  const sec=sectors[ship.sector]; if(!sec) return false;
+  let best=null,bd=MARK_RANGE;
+  for(const e of sec.enemies){
+    const d=dist(ship.x,ship.y,e.x,e.y);
+    if(d<bd){bd=d;best=e;}
+  }
+  if(!best){ toast("NO FOE IN RANGE TO MARK","var(--hud-red)",1.6); return false; }
+  ship.markE=best;
+  try{ MARKFX.start(best); }catch(err){}
+  return true;
+}
+/* damage multiplier for a player hit on enemy e */
+function markMul(e){
+  if(e && e===markTarget()){ e._markHit=.22; return MARK_DMG; }
+  return 1;
+}
+/* called from killEnemy: the champion falls, the clans reward the duel */
+function markOnKill(sec,e){
+  if(!e || e!==ship.markE) return;
+  const live=skillActive("mark");
+  ship.markE=null;
+  if(!live) return;
+  ship.skT.mark=0;
+  if(ship.shieldMax>0) ship.shield=ship.shieldMax;
+  try{ MARKFX.slain(e); }catch(err){}
+  spawnParticles(sec,e.x,e.y,e.h,"#ff3b2a",22);
+  spawnParticles(sec,e.x,e.y,e.h,"#ffd166",12);
+  spawnShock(sec,e.x,e.y,e.h,true);
+  camShake=Math.min(camShake+6,13);
+  toast("⚔ CHAMPION SLAIN — SHIELD RESTORED","var(--hud-amber)",3,true);
+}
+
+const MARKFX=(function(){
+  let G=null, crown=null, inner=null, swords=null, glow=null, shock=null, pillar=null, bandMat=null, ironMat=null, runeMat=null;
+  const S={e:null, R:60, x:0, y:0, h:0, t:0, slam:0, phase:"off", out:0, ember:0};
+  const ADD=THREE.AdditiveBlending, PI=Math.PI;
+  function sword(steel, red){
+    const g=new THREE.Group();
+    const blade=new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.03),steel); blade.position.y=-.42; g.add(blade);
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.022,.9,.036),red); edge.position.y=-.42; g.add(edge);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.064,.2,4),steel); tip.rotation.z=PI; tip.rotation.y=PI/4; tip.position.y=-.99; g.add(tip);
+    const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.08),ironMat); guard.position.y=.06; g.add(guard);
+    for(const s of [-1,1]){ const hk=new THREE.Mesh(new THREE.ConeGeometry(.04,.13,4),ironMat);
+      hk.position.set(s*.23,.11,0); hk.rotation.z=-s*.5; g.add(hk); }
+    const grip=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.24,6),new THREE.MeshStandardMaterial({color:0x3a1a12,roughness:.9})); grip.position.y=.21; g.add(grip);
+    const pom=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),red); pom.position.y=.37; g.add(pom);
+    return g;
+  }
+  function build(){
+    G=new THREE.Group();
+    ironMat=new THREE.MeshStandardMaterial({color:0x2b2c31,metalness:.85,roughness:.42,emissive:0x400a06,emissiveIntensity:.55});
+    bandMat=new THREE.MeshBasicMaterial({color:0xff2a14,transparent:true,opacity:.9,blending:ADD,depthWrite:false});
+    runeMat=new THREE.MeshBasicMaterial({color:0xff5a2a,transparent:true,opacity:.75,blending:ADD,depthWrite:false,side:THREE.DoubleSide});
+    const steel=new THREE.MeshStandardMaterial({color:0xb8bec6,metalness:.95,roughness:.25,emissive:0x2a0a08,emissiveIntensity:.4});
+    /* the war-crown: a heavy iron ring, a molten blood band, twelve outward spikes
+       and four hooked axe-blades biting inward */
+    crown=new THREE.Group();
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.075,6,44),ironMat); ring.rotation.x=PI/2; crown.add(ring);
+    const band=new THREE.Mesh(new THREE.TorusGeometry(1,.03,4,56),bandMat); band.rotation.x=PI/2; band.position.y=.05; crown.add(band);
+    for(let i=0;i<12;i++){
+      const a=i/12*PI*2, big=i%3===0;
+      const sp=new THREE.Mesh(new THREE.ConeGeometry(big?.1:.065,big?.46:.28,4),ironMat);
+      sp.position.set(Math.cos(a)*(1+(big?.27:.18)),0,Math.sin(a)*(1+(big?.27:.18)));
+      sp.rotation.set(0,-a,-PI/2); crown.add(sp);
+      if(big){
+        const ax=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.03,10,1,false,-.55,1.1),ironMat);
+        ax.position.set(Math.cos(a+PI/4)*.86,0,Math.sin(a+PI/4)*.86); ax.rotation.y=-(a+PI/4)+PI/2; crown.add(ax);
+        const axe=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.034,10,1,false,-.5,1.0),bandMat);
+        axe.position.copy(ax.position); axe.rotation.copy(ax.rotation); axe.scale.set(1.02,1,1.02); crown.add(axe);
+      }
+    }
+    G.add(crown);
+    /* inner rune circle: six burning tally-marks, counter-rotating */
+    inner=new THREE.Group();
+    for(let i=0;i<6;i++){
+      const a0=i/6*PI*2;
+      const arc=new THREE.Mesh(new THREE.RingGeometry(.62,.7,10,1,a0+.12,PI/3-.24),runeMat);
+      arc.rotation.x=-PI/2; inner.add(arc);
+      const tick=new THREE.Mesh(new THREE.PlaneGeometry(.05,.2),runeMat);
+      tick.rotation.x=-PI/2; tick.rotation.z=-(a0+PI/6); tick.position.set(Math.cos(a0+PI/6)*.66,0,-Math.sin(a0+PI/6)*.66);
+      inner.add(tick);
+    }
+    G.add(inner);
+    /* two crossed blades hanging point-down over the target */
+    swords=new THREE.Group();
+    const s1=sword(steel,bandMat), s2=sword(steel,bandMat);
+    s1.rotation.z=.62; s2.rotation.z=-.62; swords.add(s1); swords.add(s2);
+    swords.position.y=1.9; G.add(swords);
+    /* a red column joining blades to target: the challenge is called */
+    pillar=new THREE.Mesh(new THREE.CylinderGeometry(.05,.16,1.9,8,1,true),
+      new THREE.MeshBasicMaterial({color:0xff2a14,transparent:true,opacity:.28,blending:ADD,depthWrite:false}));
+    pillar.position.y=.95; G.add(pillar);
+    glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2a14,transparent:true,opacity:.5,depthWrite:false,blending:ADD}));
+    glow.scale.set(3.2,3.2,1); G.add(glow);
+    shock=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,color:0xff4422,transparent:true,opacity:0,depthWrite:false,blending:ADD}));
+    G.add(shock);
+    G.visible=false; scene.add(G);
+  }
+  function start(e){
+    if(!G) build();
+    S.e=e; S.R=Math.max(34,(e.rad||40)*1.25); S.t=0; S.slam=0; S.phase="slam"; S.out=0;
+    S.x=e.x; S.y=e.y; S.h=e.h||0;
+  }
+  function slain(e){
+    if(!G) return;
+    S.e=null; S.x=e.x; S.y=e.y; S.h=e.h||0; S.phase="slain"; S.out=0;
+  }
+  function ember(sec){
+    if(!sec) return;
+    const a=Math.random()*PI*2, r=S.R*(.9+Math.random()*.3);
+    sec.particles.push({x:S.x+Math.cos(a)*r,y:S.y+Math.sin(a)*r,h:S.h,
+      vx:Math.cos(a)*12,vy:Math.sin(a)*12,vh:60+Math.random()*70,life:.7+Math.random()*.5,
+      color:Math.random()<.7?"#ff4a1e":"#ffb84d"});
+  }
+  function tick(dt){
+    if(!G) return;
+    if(S.phase==="off"){ G.visible=false; return; }
+    const sec=sectors[ship.sector];
+    S.t+=dt;
+    if(S.phase==="slam"||S.phase==="hold"){
+      const e=markTarget();
+      if(!e||ship.dead){ S.phase="fade"; S.out=0; }
+      else { S.e=e; S.x=e.x; S.y=e.y; S.h=e.h||0; }
+    }
+    G.visible=true;
+    G.position.set(S.x,S.h,S.y);
+    G.scale.setScalar(S.R);
+    const R=S.R;
+    let crownS=1, crownA=1, swordY=1.9, swordA=1, shockF=-1;
+    if(S.phase==="slam"){
+      S.slam+=dt; const f=Math.min(1,S.slam/.42), ease=f*f*f;
+      crownS=2.4-1.4*ease; crownA=f;
+      swordY=7-5.1*ease;
+      if(f>=1){ S.phase="hold"; S.slam=0; camShake=Math.min(camShake+3,13);
+        try{ SND.smallBoom(); }catch(err){}
+        if(sec) spawnParticles(sec,S.x,S.y,S.h,"#ff3b2a",14); }
+    }
+    if(S.phase==="hold"){
+      S.slam+=dt; if(S.slam<.55) shockF=S.slam/.55;
+      /* war-drum heartbeat: two beats, then a rest */
+      const b=(S.t%0.95);
+      const beat=Math.exp(-b*14)+.6*Math.exp(-Math.max(0,b-.2)*14)*(b>.2?1:0);
+      crownS=1+.07*beat;
+      const left=ship.skT.mark||0;
+      if(left<1.5) crownA=(Math.sin(S.t*28)>0)?1:.35;   /* fading: flicker */
+      S.ember+=dt*7; while(S.ember>1){ S.ember--; ember(sec); }
+    }
+    if(S.phase==="slain"){
+      S.out+=dt; const f=Math.min(1,S.out/.75);
+      crownS=1+1.8*f; crownA=1-f; swordY=1.9+6*f*f; swordA=1-f; shockF=f;
+      if(f>=1){ S.phase="off"; G.visible=false; return; }
+    }
+    if(S.phase==="fade"){
+      S.out+=dt; const f=Math.min(1,S.out/.3);
+      crownA=1-f; swordA=1-f; crownS=1-.2*f;
+      if(f>=1){ S.phase="off"; G.visible=false; return; }
+    }
+    const hit=(S.e&&S.e._markHit>0)?S.e._markHit/.22:0;
+    if(S.e&&S.e._markHit>0) S.e._markHit-=dt;
+    crown.scale.setScalar(crownS*(1+.05*hit));
+    crown.rotation.y+=dt*.7;
+    inner.rotation.y-=dt*1.6;
+    inner.scale.setScalar(crownS);
+    bandMat.opacity=.9*crownA*(.75+.25*Math.sin(S.t*9))+.4*hit*crownA;
+    runeMat.opacity=.7*crownA;
+    ironMat.emissiveIntensity=.55+.9*hit;
+    crown.visible=inner.visible=crownA>.02;
+    swords.position.y=swordY+Math.sin(S.t*2.2)*.08;
+    swords.rotation.y+=dt*.9;
+    swords.visible=swordA>.02;
+    swords.scale.setScalar(1+.12*hit);
+    pillar.material.opacity=.28*Math.min(crownA,swordA)*(S.phase==="hold"?1:.5);
+    pillar.scale.y=Math.max(.05,swordY/1.9); pillar.position.y=swordY/2;
+    glow.material.opacity=(.4+.25*Math.sin(S.t*6)+.3*hit)*crownA;
+    if(shockF>=0){ shock.material.opacity=(1-shockF)*.9; const s=1.2+shockF*(S.phase==="slain"?9:5); shock.scale.set(s,s,1); }
+    else shock.material.opacity=0;
+  }
+  function reset(){ S.phase="off"; S.e=null; if(G) G.visible=false; }
+  return {start, slain, tick, reset, _state:S, _group:()=>G};
+})();
+
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
   update(dt);
   syncScene(dt);
+  try{ MARKFX.tick(dt); }catch(e){ console.warn(e); }
   try{ SFJ.tick(dt); }catch(e){ console.warn(e); }
   renderFrame();
   drawRadar(sectors[ship.sector]);
