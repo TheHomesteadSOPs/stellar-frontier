@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.23.0 pre-alpha · build 096</title>
+<title>Stellar Frontier v5.24.0 pre-alpha · build 097</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.23.0-pre-alpha · b096</span></div>
+    <span style="color:#3d525a">BUILD v5.24.0-pre-alpha · b097</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -13503,6 +13503,7 @@ function renderCaptainIdentity(){
       row("HOME PORT",home)+
       row("LOCATION",sec?sec.name:"UNKNOWN")+
       row("RACE SAGA",(ship.raceStep||0)+" / 30")+
+      playTimeRowHtml()+
       row("CREDITS","⌬ "+ship.credits.toLocaleString(),"var(--hud-amber)")+
     '</div>';
   el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=()=>{
@@ -14353,6 +14354,7 @@ function slotSummary(data){
     credits: data.credits||0,
     saga: (data.raceStep||0)+"/30",
     when: data.savedAt||0,
+    played: (typeof data.playSecs==="number"&&isFinite(data.playSecs))?data.playSecs:null,
   };
 }
 let saveWarned=false, lastSaveAt=0, saveState="idle", storageOK=null, saveIndTick=0;
@@ -14416,6 +14418,7 @@ async function saveGame(showToast){
     vaults:sectors.map(sc=>sc.vault&&sc.vault.done?1:0),
     husks:sectors.map(sc=>sc.husks&&sc.husks.length?sc.husks.map(h=>({a:h.alive?1:0,t:h.respawnAt,y:h.yield})):[]),
     shadow:shadowGateOpen?1:0,
+    playSecs:Math.floor(ship.playSecs||0), playSince:ship.playSince||0, playPartial:ship.playPartial?1:0,
     captainName:ship.captainName||"", shipName:ship.shipName||"",
     boss:sectors.map(sc=>sc.bossKilledAt||0),
     itemUid
@@ -14462,9 +14465,18 @@ function loadGame(data){
   ship.registered=data.registered!==undefined?data.registered:0;
   ship.race=data.race||null;
   ship.raceStep=data.raceStep||0;
+  if(typeof data.playSecs==="number"&&isFinite(data.playSecs)&&data.playSecs>=0){
+    ship.playSecs=data.playSecs; ship.playSince=data.playSince||0; ship.playPartial=data.playPartial?1:0;
+  } else { ship.playSecs=0; ship.playSince=Date.now(); ship.playPartial=1; }
   ship.captainName=cleanName(data.captainName); ship.shipName=cleanName(data.shipName);
   ensureNames();   /* older saves get names here, kept on the next save */
   ship.raceQuest=data.raceQuest||null;
+  /* saga reload fix: ambush ships are not saved, so a saga fight that was under way
+     starts again at the marker instead of counting as won with no ships left */
+  for(const sc of sectors) if(sc&&sc.enemies)
+    for(let i=sc.enemies.length-1;i>=0;i--) if(sc.enemies[i].sagaTag) sc.enemies.splice(i,1);
+  if(ship.raceQuest&&ship.raceQuest.type==="combat"&&ship.raceQuest.started){
+    ship.raceQuest.started=false; ship.raceQuest.t=0; }
   ship.sagaUntracked=!!data.sagaUntracked;
   mtCache=null; mtKey="";
   ship.sagaEscort=data.sagaEscort||false;
@@ -14622,7 +14634,7 @@ function renderSlotList(){
           ? '<div class="stitle" style="color:'+col+'">'+(sum.captain?escHtml(sum.captain.toUpperCase())+' · ':'')+sum.race.toUpperCase()+
             ' · OVERALL '+sum.overall+'</div>'+
             '<div class="smeta">'+sum.sector.toUpperCase()+' · ⌬'+sum.credits.toLocaleString()+
-            ' · SAGA '+sum.saga+' · SAVED '+fmtAgo(sum.when)+'</div>'
+            ' · SAGA '+sum.saga+(sum.played!==null?' · PLAYED '+fmtPlayTime(sum.played):'')+' · SAVED '+fmtAgo(sum.when)+'</div>'
           : '<div class="stitle sempty">EMPTY SLOT</div>'+
             '<div class="smeta">begin a new captain here</div>')+
       '</div>';
@@ -14718,6 +14730,7 @@ function beginNewGame(raceId){
   resetRunState();
   const r=RACES.find(x=>x.id===raceId);
   ship.race=raceId;
+  ship.playSecs=0; ship.playSince=Date.now(); ship.playPartial=0;
   ship.captainName=""; ship.shipName=""; ensureNames();
   ship.sector=r.home;
   /* each race starts with the weapon class its bonuses favor */
@@ -16615,8 +16628,51 @@ function renderFrame(){
 }
 initBloom();
 
+/* ---------- play time per captain (saved with the slot) ----------
+   Counts while a captain is loaded and the window is showing, docked or flying.
+   Not counted: title screen, Esc menu, settings, hidden tab, or 5+ minutes idle. */
+const PLAY_IDLE_MS=5*60*1000;
+let playLastInput=Date.now(), playUiTick=0;
+["keydown","mousedown","mousemove","wheel","touchstart","pointerdown"].forEach(t=>{
+  try{ window.addEventListener(t,()=>{ playLastInput=Date.now(); },{passive:true,capture:true}); }catch(e){}
+});
+function playCounting(){
+  if(!started) return false;
+  if(menuOpen||setOpen) return false;
+  if(typeof document!=="undefined"&&document.visibilityState==="hidden") return false;
+  return Date.now()-playLastInput<PLAY_IDLE_MS;
+}
+function tickPlayTime(rawSecs){
+  if(!(rawSecs>0)) return;
+  if(!playCounting()) return;
+  ship.playSecs=(ship.playSecs||0)+Math.min(1,rawSecs);
+  playUiTick+=Math.min(1,rawSecs);
+  if(playUiTick>=1){ playUiTick=0;
+    const el=$("cpplayed"); if(el){ const t=fmtPlayTime(ship.playSecs); if(el.textContent!==t) el.textContent=t; } }
+}
+function fmtPlayTime(secs){
+  secs=Math.max(0,Math.floor(secs||0));
+  const h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60);
+  if(h>0) return h.toLocaleString()+"H "+String(m).padStart(2,"0")+"M";
+  if(m>0) return m+"M";
+  return "UNDER 1M";
+}
+function fmtPlaySince(ms){
+  if(!ms) return "";
+  const d=new Date(ms), M=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  return M[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear();
+}
+function playTimeRowHtml(){
+  return '<div class="cp-row"><span class="cp-k">TIME PLAYED</span><span class="cp-v">'+
+    '<span id="cpplayed">'+fmtPlayTime(ship.playSecs)+'</span>'+
+    (ship.playPartial?'<span style="display:block;font-size:9px;letter-spacing:1px;color:var(--hud-cyan-dim)">COUNTED SINCE '+
+      fmtPlaySince(ship.playSince)+' (OLDER SAVE)</span>':'')+
+    '</span></div>';
+}
+
 /* ---------- main loop ---------- */
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
+  tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
   update(dt);
   syncScene(dt);
