@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.33.0 pre-alpha · build 107</title>
+<title>Stellar Frontier v5.34.0 pre-alpha · build 108</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.33.0-pre-alpha · b107</span></div>
+    <span style="color:#3d525a">BUILD v5.34.0-pre-alpha · b108</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -13973,7 +13973,8 @@ function spawnEnemies(sec){
       weave:rand(0,TAU), burst:0, burstCd:0
     };
     const nearStation = sec.station &&
-      dist(e.x,e.y,sec.station.x,sec.station.y)<STATION_SHIELD_R+250;
+      dist(e.x,e.y,sec.station.x,sec.station.y)<STATION_SHIELD_R+250 ||
+      !!(window.SFJ&&SFJ.inBubble(e.x,e.y,250,sec));
     if(dist(e.x,e.y,ship.x,ship.y)>1600 && !nearStation) sec.enemies.push(e);
     else e.x=(e.x+3000)%SEC_SIZE;
   }
@@ -16568,8 +16569,10 @@ function firePlayerWeapon(sec,dt){
         const bq=px*dx+py*dy, cq=px*px+py*py-STATION_SHIELD_R*STATION_SHIELD_R;
         maxR=Math.min(maxR, -bq+Math.sqrt(Math.max(0,bq*bq-cq)));
       }
+      const jubIn=!!(window.SFJ&&SFJ.inBubble(ship.x,ship.y,0,sec));
+      if(jubIn) maxR=Math.min(maxR,SFJ.beamClip(ship.x,ship.y,ship.angle));
       let best=null,bd=maxR;
-      if(!safeNow) for(const e of sec.enemies){
+      if(!safeNow&&!jubIn) for(const e of sec.enemies){
         const d=dist(ship.x,ship.y,e.x,e.y);
         if(d<bd && Math.abs(angDiff(ship.angle,Math.atan2(e.y-ship.y,e.x-ship.x)))<.38){
           bd=d; best=e;
@@ -16680,9 +16683,10 @@ function update(dt){
   updateObjectivePointer();
   pruneTip();
   const stn=sec.station;
-  const playerSafe = !!(stn && dist(ship.x,ship.y,stn.x,stn.y)<STATION_SHIELD_R);
+  const jubSafe=!!(window.SFJ&&SFJ.inBubble(ship.x,ship.y,0,sec));
+  const playerSafe = !!(stn && dist(ship.x,ship.y,stn.x,stn.y)<STATION_SHIELD_R) || jubSafe;
   if(playerSafe && !ship.wasSafe)
-    toast("STATION PERIMETER — HOSTILES LOCKED OUT, WEAPONS HOLD","var(--hud-green)");
+    toast(jubSafe?"JUBILEE SHIELD — HOSTILES LOCKED OUT, WEAPONS HOLD":"STATION PERIMETER — HOSTILES LOCKED OUT, WEAPONS HOLD",jubSafe?"#ffd166":"var(--hud-green)");
   ship.wasSafe=playerSafe;
   if(stn && stn.shieldFlash>0) stn.shieldFlash-=dt;
 
@@ -17209,6 +17213,7 @@ function update(dt){
         }
       }
     }
+    if(window.SFJ) SFJ.repel(e,sec);
     e.h += (0-e.h)*dt*.3;
     if(e.flash>0)e.flash-=dt;
     e.fireCd-=dt;
@@ -17328,6 +17333,7 @@ function update(dt){
         sec.bullets.splice(i,1); continue;
       }
     }
+    if(window.SFJ&&SFJ.absorb(b,sec,6,0)){ sec.bullets.splice(i,1); continue; }
     if(b.meteor && Math.random()<dt*40)
       sec.particles.push({x:b.x,y:b.y,h:0,vx:rand(-30,30),vy:rand(-30,30),
         vh:rand(-20,20),life:.3,color:"#ffb86a"});
@@ -17390,6 +17396,7 @@ function update(dt){
         sec.missiles.splice(i,1); continue;
       }
     }
+    if(window.SFJ&&SFJ.absorb(m,sec,8,m.h)){ sec.missiles.splice(i,1); continue; }
     let tx=null,ty=null;
     if(m.target==="player"){ tx=ship.x; ty=ship.y; }
     else if(m.target && sec.enemies.includes(m.target)){ tx=m.target.x; ty=m.target.y; }
@@ -18524,6 +18531,9 @@ const SFJ=(function(){
     return {pts, len:L[N], rings};
   })();
   J.course=COURSE;
+  /* the shield bubble: like a station's, sized so the whole Lantern Run sits inside it */
+  const BUBBLE_R=(()=>{ let m=0; for(const r of COURSE.rings) m=Math.max(m,Math.hypot(r.x,r.y)); return Math.ceil((m+RING_R+260)/100)*100; })();
+  J.bubbleR=BUBBLE_R;
   /* every obstacle as [x, y, keep-out radius] */
   function obstacles(sec){
     const out=[];
@@ -18836,6 +18846,12 @@ const SFJ=(function(){
     }
     G.add(pointCloud(new Float32Array(ropePos),new Float32Array(ropeCol),new Float32Array(ropePos.length/3).fill(34),null,null,.6));
     buildRings(G);
+    /* shield bubble: the stations' look, in Jubilee gold */
+    const bm=new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    const bub=new THREE.Mesh(new THREE.SphereGeometry(BUBBLE_R,36,22),bm); bub.name="sfjBubble"; G.add(bub);
+    const brm=new THREE.MeshBasicMaterial({color:0xffe7a3,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});
+    const beq=new THREE.Mesh(new THREE.TorusGeometry(BUBBLE_R,3,6,140),brm); beq.rotation.x=Math.PI/2; G.add(beq);
+    parts.bubble={mesh:bub,ring:beq,mat:bm,ringMat:brm};
     G.traverse(o=>{ o.userData.sfrSkip=true; });
     scene.add(G);
     return G;
@@ -19177,6 +19193,49 @@ const SFJ=(function(){
     return true;
   };
 
+  /* ---------- the shield bubble: hostiles and shots stay out, weapons hold inside ---------- */
+  let B=null, bFlash=0;
+  const bubbleOn=()=>!(PREVIEW&&(window.SFJ_BEFORE||(typeof location!=="undefined"&&/before/.test(String(location.hash||"")))));   /* preview only: before/after switch */
+  J.inBubble=function(x,y,pad,sec){
+    if(!B||(sec&&sec!==B.sec)) return false;
+    const dx=x-B.x, dy=y-B.y, r=BUBBLE_R+(pad||0); return dx*dx+dy*dy<r*r; };
+  /* a shot that crosses the boundary either way is absorbed, as at a station */
+  J.absorb=function(o,sec,n,h){
+    if(!B||sec!==B.sec){ o.jwas=undefined; return false; }
+    const inN=J.inBubble(o.x,o.y,0,sec);
+    if(o.jwas===undefined){ o.jwas=inN; return false; }
+    if(inN===o.jwas) return false;
+    spawnParticles(sec,o.x,o.y,h||0,"#ffd166",n||6); bFlash=Math.max(bFlash,.4); try{ SND.shieldZap(); }catch(e){}
+    return true; };
+  /* hostiles are held outside the wall and sent to patrol elsewhere */
+  J.repel=function(e,sec){
+    if(!B||sec!==B.sec) return;
+    const minD=BUBBLE_R+(e.rad||40), dS=Math.hypot(e.x-B.x,e.y-B.y);
+    if(dS>=minD) return;
+    const a2=dS<1?Math.random()*Math.PI*2:Math.atan2(e.y-B.y,e.x-B.x);
+    e.x=B.x+Math.cos(a2)*minD; e.y=B.y+Math.sin(a2)*minD;
+    const ndx=Math.cos(a2), ndy=Math.sin(a2), vin=e.vx*ndx+e.vy*ndy;
+    if(vin<0){ e.vx-=vin*ndx; e.vy-=vin*ndy; }
+    if(e.state!=="hunt"){
+      const a3=a2+rand(-1.2,1.2), r3=rand(BUBBLE_R+900,BUBBLE_R+3300);
+      e.px=clamp(B.x+Math.cos(a3)*r3,300,SEC_SIZE-300); e.py=clamp(B.y+Math.sin(a3)*r3,300,SEC_SIZE-300);
+      e.vx+=-Math.sin(a2)*e.speed*.4; e.vy+=Math.cos(a2)*e.speed*.4;
+    } };
+  /* a beam fired from inside stops at the wall */
+  J.beamClip=function(x,y,ang){
+    if(!B) return Infinity;
+    const px=x-B.x, py=y-B.y, dx=Math.cos(ang), dy=Math.sin(ang);
+    const bq=px*dx+py*dy, cq=px*px+py*py-BUBBLE_R*BUBBLE_R;
+    return -bq+Math.sqrt(Math.max(0,bq*bq-cq)); };
+  function stepBubble(dt,hi,sec){
+    B=(inHost&&bubbleOn())?(()=>{ const s=site(hi); return {x:s.x,y:s.y,sec}; })():null;
+    if(bFlash>0) bFlash=Math.max(0,bFlash-dt);
+    const pb=parts.bubble; if(!pb) return;
+    pb.mesh.visible=pb.ring.visible=!!B;
+    pb.mat.opacity=.04+bFlash*.3+.012*Math.sin(tAcc*1.67);
+    pb.ringMat.opacity=.28+bFlash*.5;
+  }
+
   /* ---------- radar and galaxy map ---------- */
   J.radar=function(){
     if(!started||!G||!inHost) return;
@@ -19185,6 +19244,10 @@ const SFJ=(function(){
     c.save(); c.setTransform(1,0,0,1,0,0);
     const clampRim=p=>{ const dx=p[0]-R, dy=p[1]-R, l=Math.hypot(dx,dy), lim=Ri-6*k; return l>lim?[R+dx/l*lim,R+dy/l*lim,true]:[p[0],p[1],false]; };
     const star=(x,y,s,col)=>{ c.fillStyle=col; c.beginPath(); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2-Math.PI/2, r=i%2?s*.45:s; c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } c.closePath(); c.fill(); };
+    if(B){ const bp=Pp(B.x,B.y);
+      c.save(); c.beginPath(); c.arc(R,R,Ri,0,Math.PI*2); c.clip();
+      c.globalAlpha=.75; c.strokeStyle="#ffd166"; c.lineWidth=1.5*k; if(c.setLineDash) c.setLineDash([4*k,4*k]);
+      c.beginPath(); c.arc(bp[0],bp[1],BUBBLE_R*sc,0,Math.PI*2); c.stroke(); c.restore(); }
     const hp=clampRim(Pp(h.x,h.y)); c.globalAlpha=hp[2]?.85:1; star(hp[0],hp[1],7*k,"#ffd166");
     if(run){ const r=COURSE.rings[run.next], q=clampRim(Pp(h.x+r.x,h.y+r.y));
       c.globalAlpha=1; c.strokeStyle="#fff3c4"; c.lineWidth=2*k; c.beginPath(); c.arc(q[0],q[1],4.5*k,0,Math.PI*2); c.stroke(); }
@@ -19225,6 +19288,7 @@ const SFJ=(function(){
         if(!announced[k]){ announced[k]=1; toast("♪ THE CENTENNIAL JUBILEE IS IN "+sec.name.toUpperCase()+" ♪","#ffd166",6,true); showT=1.2; } }
     } else if(G) G.visible=false;
     wasIn=inHost; lastHost=hi;
+    stepBubble(dt,hi,sec);
     const scale=(canvas&&canvas.height?canvas.height:innerHeight)/(2*Math.tan(camera.fov*Math.PI/360));
     for(const m of ptMats){ m.uniforms.uScale.value=scale; m.uniforms.uTime.value=tAcc; }
     if(inHost){

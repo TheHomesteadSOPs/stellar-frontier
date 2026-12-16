@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.33.0 pre-alpha, build 107**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.34.0 pre-alpha, build 108**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.34.0 pre-alpha, build 108:
+
+- Centennial Jubilee: a gold shield bubble now protects the carnival and the Lantern Run
 
 v5.33.0 pre-alpha, build 107:
 
