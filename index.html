@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.34.0 pre-alpha · build 108</title>
+<title>Stellar Frontier v5.35.0 pre-alpha · build 109</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.34.0-pre-alpha · b108</span></div>
+    <span style="color:#3d525a">BUILD v5.35.0-pre-alpha · b109</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -7298,7 +7298,8 @@ const SND = (()=>{
     setMusicProfile(p){ profile=p; chordIx=0; if(ctx) startMusic(); },
     warpLoop(on){ setLoop(warpGain,on,.32); },
     mineLoop(on){ setLoop(mineGain,on,.20); },
-    beamLoop(on){ setLoop(beamGain,on,.16); },
+    beamLoop(on,t){ if(window.WFX&&window.WFX.beamLoop(on,t)){ setLoop(beamGain,false,0); return; } setLoop(beamGain,on,.16); },
+    ctxBus(){ return ctx?{ctx,bus:sfxBus}:null; },
     tone(o){ tone(o); },
   };
 })();
@@ -16541,7 +16542,9 @@ function firePlayerWeapon(sec,dt){
     if(ship.fireCd<=0 && ship.energy>w.energy){
       ship.fireCd=w.rate*raceMul("projReload")*skillReloadMul(); ship.energy-=w.energy;
       const FX=weaponFx();
-      if(FX) SND.fx(FX.snd); else SND.laser(ship.equip.weapon?ship.equip.weapon.tier:1);
+      const wTier=ship.equip.weapon?ship.equip.weapon.tier:1;
+      if(FX){ SND.fx(FX.snd); WFX.snd.shot("proj",wTier,{forge:true}); } else WFX.snd.shot("proj",wTier);
+      WFX.muzzle(sec,ship.x+Math.cos(ship.angle)*34,0,ship.y+Math.sin(ship.angle)*34,ship.angle,"proj",wTier,FX?ship.equip.weapon.fx:null);
       const n=FX?FX.count:1, sprd=FX?FX.spread:0;
       const dmgEach=(w.dmg*skillDmgMul())/(n>1?n*0.62:1);   /* volleys split damage */
       for(let k=0;k<n;k++){
@@ -16551,7 +16554,7 @@ function firePlayerWeapon(sec,dt){
           vx:ship.vx+Math.cos(ang)*w.speed,
           vy:ship.vy+Math.sin(ang)*w.speed,
           life:1.4*raceMul("projRange")*skillRangeMul(), dmg:dmgEach,
-          fx:FX?ship.equip.weapon.fx:null, seed:Math.random()*99});
+          fx:FX?ship.equip.weapon.fx:null, seed:Math.random()*99, wtier:wTier});
       }
       if(FX) spawnParticles(sec,ship.x+Math.cos(ship.angle)*36,
         ship.y+Math.sin(ship.angle)*36,0,FX.muzzle,3+Math.round((FX.trail||0)*5));
@@ -16578,7 +16581,7 @@ function firePlayerWeapon(sec,dt){
           bd=d; best=e;
         }
       }
-      SND.beamLoop(true);
+      SND.beamLoop(true,ship.equip.weapon.tier);
       {
         const FXs=weaponFx();
         if(FXs && !ship._beamVoice){ SND.fx(FXs.snd); ship._beamVoice=true; }
@@ -16593,7 +16596,7 @@ function firePlayerWeapon(sec,dt){
           x2:best.x+jit,h2:best.h,y2:best.y+jit,
           color:FXb?FXb.beamCol:"#7be07b",
           w:(FXb?FXb.beamW:.9+ship.equip.weapon.tier*.55),
-          tier:ship.equip.weapon.tier});
+          tier:ship.equip.weapon.tier, pl:1, hit:1, fxk:ship.equip.weapon.fx||null});
         if(Math.random()<dt*8) spawnParticles(sec,best.x,best.y,best.h,
           FXb?FXb.muzzle:"#9df0a0",2);
         if(best.hull<=0) killEnemy(sec,best);
@@ -16603,7 +16606,7 @@ function firePlayerWeapon(sec,dt){
         sec.beamFX.push({x1:ship.x,h1:0,y1:ship.y,x2:fx,h2:0,y2:fy,
           color:FXb2?FXb2.beamCol:"#3f7a4a",
           w:(FXb2?FXb2.beamW*.7:.9+ship.equip.weapon.tier*.55),
-          tier:ship.equip.weapon.tier});
+          tier:ship.equip.weapon.tier, pl:1, hit:0, fxk:ship.equip.weapon.fx||null});
       }
     } else { SND.beamLoop(false); ship._beamVoice=false; }
   } else { /* missile */
@@ -16611,7 +16614,9 @@ function firePlayerWeapon(sec,dt){
     if(ship.fireCd<=0 && ship.energy>w.energy){
       ship.fireCd=w.rate*raceMul("missileReload")*skillReloadMul(); ship.energy-=w.energy;
       const FXm=weaponFx();
-      if(FXm) SND.fx(FXm.snd); else SND.missile();
+      const mTier=ship.equip.weapon?ship.equip.weapon.tier:1;
+      if(FXm){ SND.fx(FXm.snd); WFX.snd.shot("missile",mTier,{forge:true}); } else WFX.snd.shot("missile",mTier);
+      WFX.muzzle(sec,ship.x+Math.cos(ship.angle)*30,0,ship.y+Math.sin(ship.angle)*30,ship.angle,"missile",mTier,FXm?ship.equip.weapon.fx:null);
       /* lock nearest enemy within 1500, any direction */
       let tgt=null,bd=1500;
       for(const e of sec.enemies){
@@ -16625,7 +16630,7 @@ function firePlayerWeapon(sec,dt){
         sec.missiles.push({x:ship.x,y:ship.y,h:0,angle:ship.angle+off,
           speed:w.speed,dmg:dmgM,turn:w.turn,
           life:6*raceMul("missileRange")*skillRangeMul(),target:tgt,hostile:false,
-          fx:FXm?ship.equip.weapon.fx:null, seed:Math.random()*99});
+          fx:FXm?ship.equip.weapon.fx:null, seed:Math.random()*99, wtier:mTier});
       }
       if(FXm) spawnParticles(sec,ship.x+Math.cos(ship.angle)*36,
         ship.y+Math.sin(ship.angle)*36,0,FXm.muzzle,4+Math.round((FXm.trail||0)*6));
@@ -17221,27 +17226,27 @@ function update(dt){
     if(e.state==="hunt" && !playerSafe){
       if(e.species==="raider" && dToShip<760 && e.fireCd<=0){
         e.fireCd=(e.boss?.85:1.1)-e.tier*.08;
-        SND.enemyLaser();
+        WFX.snd.enemy(e,"bolt"); WFX.enemyMuzzle(sec,e);
         const aim=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.07,.07);
         const spreads=e.sovereign?[-.24,-.12,0,.12,.24]:e.boss?[-.13,0,.13]:[0];
         for(const sp of spreads)
           sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim+sp)*820,vy:Math.sin(aim+sp)*820,
-            life:1.5,dmg:e.dmg,hostile:true});
+            life:1.5,dmg:e.dmg,hostile:true,sp:e.species,wtier:e.tier,boss:e.boss?1:0});
         if(e.boss){
           e.volleyCd-=e.fireCd;
           if(e.volleyCd<=0 && dToShip<1100){
             e.volleyCd=e.sovereign?(e.enraged?2.8:4.2):6;
-            SND.missile();
+            WFX.snd.enemy(e,"missile");
             if(e.sovereign){
-              SND.gloop();
+              WFX.snd.enemy(e,"goop");
               const ga=Math.atan2(ship.y-e.y,ship.x-e.x);
               sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(ga)*430,vy:Math.sin(ga)*430,
-                life:2.4,dmg:e.dmg*.7,hostile:true,goop:true,size:30,slime:2.2,seed:rand(0,TAU)});
+                life:2.4,dmg:e.dmg*.7,hostile:true,goop:true,size:30,slime:2.2,seed:rand(0,TAU),sp:"ceph",wtier:e.tier,boss:1});
             }
             for(const off of (e.sovereign?[-.6,0,.6]:[-.5,.5]))
               sec.missiles.push({x:e.x,y:e.y,h:e.h,
                 angle:Math.atan2(ship.y-e.y,ship.x-e.x)+off,
-                speed:300,dmg:e.dmg*1.2,turn:2,life:7,target:"player",hostile:true});
+                speed:300,dmg:e.dmg*1.2,turn:2,life:7,target:"player",hostile:true,sp:e.species,wtier:e.tier,boss:1});
           }
         }
       }
@@ -17249,59 +17254,60 @@ function update(dt){
         e.burstCd-=dt;
         if(e.burst>0 && e.burstCd<=0){
           e.burst--; e.burstCd=.11;
-          SND.enemyLaser();
+          WFX.snd.enemy(e,"bolt"); WFX.enemyMuzzle(sec,e);
           const aim=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.05,.05);
           sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*900,vy:Math.sin(aim)*900,
-            life:1.3,dmg:e.dmg,hostile:true});
+            life:1.3,dmg:e.dmg,hostile:true,sp:e.species,wtier:e.tier,boss:e.boss?1:0});
         } else if(e.burst<=0 && e.fireCd<=0){
           e.fireCd=1.7-e.tier*.09; e.burst=2;
         }
       }
       else if(e.species==="marauder" && dToShip<860 && e.fireCd<=0){
         e.fireCd=1.6-e.tier*.07;
-        SND.enemyLaser();
+        WFX.snd.enemy(e,"bolt"); WFX.enemyMuzzle(sec,e);
         const aim=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.04,.04);
         for(const sp2 of [-.1,.1])
           sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim+sp2)*700,vy:Math.sin(aim+sp2)*700,
-            life:1.8,dmg:e.dmg,hostile:true});
+            life:1.8,dmg:e.dmg,hostile:true,sp:e.species,wtier:e.tier,boss:e.boss?1:0});
         e.volleyCd=(e.volleyCd||7)-e.fireCd;
         if(e.volleyCd<=0 && dToShip<1100){
           e.volleyCd=7;
-          SND.missile();
+          WFX.snd.enemy(e,"missile");
           sec.missiles.push({x:e.x,y:e.y,h:e.h,
             angle:Math.atan2(ship.y-e.y,ship.x-e.x),
-            speed:280,dmg:e.dmg*1.3,turn:1.7,life:7,target:"player",hostile:true});
+            speed:280,dmg:e.dmg*1.3,turn:1.7,life:7,target:"player",hostile:true,sp:e.species,wtier:e.tier,boss:e.boss?1:0});
         }
       }
       else if(e.species==="skarn" && dToShip<240){
         /* corrosive latch beam: continuous damage */
         if(ship.iframes<=0) damageShip(e.dmg*dt, true);
-        sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:ship.x,h2:0,y2:ship.y,color:"#9df04a",w:1.5});
+        sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:ship.x,h2:0,y2:ship.y,color:"#9df04a",w:1.5+.12*e.tier,sp:"skarn",tier:e.tier});
+        WFX.snd.enemy(e,"latch");
         if(Math.random()<dt*6) spawnParticles(sec,ship.x,ship.y,0,"#9df04a",2);
       }
       else if(e.species==="vyx" && dToShip<1300 && e.fireCd<=0){
         e.fireCd=3.0-e.tier*.18;
-        SND.missile();
+        WFX.snd.enemy(e,"missile");
         sec.missiles.push({x:e.x,y:e.y,h:e.h,angle:Math.atan2(ship.y-e.y,ship.x-e.x),
-          speed:300+e.tier*26,dmg:e.dmg,turn:1.9+e.tier*.12,life:7,target:"player",hostile:true});
+          speed:300+e.tier*26,dmg:e.dmg,turn:1.9+e.tier*.12,life:7,target:"player",hostile:true,sp:e.species,wtier:e.tier,boss:e.boss?1:0});
       }
       else if(e.species==="ceph" && dToShip<620 && e.fireCd<=0){
         /* heavy slime glob: slow, big, fouls thrusters on hit */
         e.fireCd=2.5-e.tier*.12;
-        SND.gloop();
+        WFX.snd.enemy(e,"goop");
         const aim=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.05,.05);
         sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*400,vy:Math.sin(aim)*400,
-          life:2.2,dmg:e.dmg,hostile:true,goop:true,size:26,slime:1.8,seed:rand(0,TAU)});
+          life:2.2,dmg:e.dmg,hostile:true,goop:true,size:26,slime:1.8,seed:rand(0,TAU),sp:e.species,wtier:e.tier});
       }
       else if(e.species==="vesper" && dToShip<640){
         /* 3-round acid spit bursts between weaves */
         e.burstCd-=dt;
         if(e.burst>0 && e.burstCd<=0){
           e.burst--; e.burstCd=.14;
-          SND.gloop();
+          WFX.snd.enemy(e,"goop");
           const aim=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.06,.06);
           sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*620,vy:Math.sin(aim)*620,
-            life:1.4,dmg:e.dmg,hostile:true,goop:true,size:13,slime:.6,seed:rand(0,TAU)});
+            life:1.4,dmg:e.dmg,hostile:true,goop:true,size:13,slime:.6,seed:rand(0,TAU),sp:e.species,wtier:e.tier});
         } else if(e.burst<=0 && e.fireCd<=0){
           e.fireCd=2.0-e.tier*.1; e.burst=3;
         }
@@ -17309,7 +17315,7 @@ function update(dt){
       else if(e.species==="swarm" && dToShip<e.rad+14){
         /* kamikaze detonation */
         if(ship.iframes<=0) damageShip(e.dmg);
-        SND.smallBoom();
+        WFX.snd.boom(null,e.tier,e.x,e.y); WFX.blast(sec,e.x,e.h,e.y,e.tier,"#ffc46a",e.boss?1.4:1);
         spawnParticles(sec,e.x,e.y,e.h,"#ffc46a",14);
         spawnShock(sec,e.x,e.y,e.h,false);
         sec.enemies.splice(i,1);
@@ -17360,7 +17366,7 @@ function update(dt){
     }
     if(b.hostile && !hit){
       if(dist(b.x,b.y,ship.x,ship.y)<(b.goop?b.size+14:26) && ship.iframes<=0){
-        damageShip(b.dmg); hit=true;
+        damageShip(b.dmg); hit=true; WFX.impact(sec,b.x,0,b.y,b);
         if(b.goop){
           SND.splat();
           ship.slimed=Math.max(ship.slimed||0,b.slime||1);
@@ -17374,7 +17380,7 @@ function update(dt){
       for(const e of sec.enemies){
         if(dist(b.x,b.y,e.x,e.y)<e.rad+4){
           const bdmM=b.dmg*markMul(e); e.hull-=bdmM; e.flash=.15; hit=true; onPlayerDamage(bdmM);
-          SND.hitEnemy();
+          WFX.snd.hit(b); WFX.impact(sec,b.x,e.h,b.y,b);
           spawnParticles(sec,e.x,e.y,e.h,"#ff8866",5);
           if(e.hull<=0) killEnemy(sec,e);
           break;
@@ -17408,7 +17414,7 @@ function update(dt){
     m.h+=(0-m.h)*dt;
     m.life-=dt;
     if(Math.random()<dt*22) sec.particles.push({x:m.x,y:m.y,h:m.h,
-      vx:rand(-20,20),vy:rand(-20,20),vh:rand(-10,10),life:.35,color:"#ffb84d"});
+      vx:rand(-20,20),vy:rand(-20,20),vh:rand(-10,10),life:.35,color:WFX.trailCol(m)});
     let boom=false;
     if(m.hostile){
       if(dist(m.x,m.y,ship.x,ship.y)<34 && ship.iframes<=0){ damageShip(m.dmg); boom=true; }
@@ -17422,7 +17428,7 @@ function update(dt){
       }
     }
     if(boom){
-      SND.smallBoom();
+      WFX.snd.boom(m); WFX.boom(sec,m);
       spawnParticles(sec,m.x,m.y,m.h,"#ffaa55",10);
       spawnShock(sec,m.x,m.y,m.h,false);
     }
@@ -17978,7 +17984,8 @@ function syncScene(dt){
     });
   }
 
-  bulletPool.sync(sec.bullets.filter(b=>!b.goop),(b,m)=>{
+  WFX.render(sec,dt,{x:ship.x,y:ship.y,a:ship.angle+(camMode===0?camYaw:0)});
+  bulletPool.sync(sec.bullets.filter(b=>!b.goop&&b.meteor),(b,m)=>{
     m.position.set(b.x,0,b.y);
     const F=b.fx?WEAPON_FX[b.fx]:null;
     if(F){
@@ -18058,13 +18065,14 @@ function syncScene(dt){
     m.scale.set(rad,len,rad);
     m.quaternion.setFromUnitVectors(upV,dirV);
   }
-  beamCorePool.sync(beamList,(b,m)=>{
+  WFX.beams(beamList);
+  beamCorePool.sync([],(b,m)=>{
     placeBeam(m,b,b.w||1);
     if((b.tier||0)>=6) m.material.color.setHSL((performance.now()/700)%1,.95,.72);
     else m.material.color.set(b.color);
     m.material.opacity=.7+Math.random()*.3;
   });
-  beamGlowPool.sync(beamList.filter(b=>(b.tier||0)>=2),(b,m)=>{
+  beamGlowPool.sync([],(b,m)=>{
     placeBeam(m,b,(b.w||1)*2.6);
     if((b.tier||0)>=6) m.material.color.setHSL((performance.now()/700+.4)%1,.95,.6);
     else m.material.color.set(b.color);
@@ -19538,6 +19546,596 @@ const MARKFX=(function(){
   return {start, slain, tick, reset, _state:S, _group:()=>G};
 })();
 
+/* ================= WEAPON FX: tier-scaled weapon looks and sounds =================
+   Look and sound only: nothing here changes damage, rate, range or any other
+   gameplay number. Uses its own random generator, so the game's Math.random
+   stream (and with it every gameplay roll) is exactly what it was before.
+   Tier colours match the galaxy map (T1 EASY green ... T6 DEADLY violet).
+   Performance: no lights; every visual comes from small fixed pools, two
+   point clouds for sparks and embers, and shared textures. */
+const WFX=(function(){
+  let T=null, scene=null, forge={}, geos={}, quality=()=>1, audioGet=()=>null;
+  const TIER_HEX=["#5fe0b0","#8fe36a","#e6dc55","#ffb24a","#ff7a45","#ff4d5e","#d46bff"];
+  const CLASS_HEX={proj:"#7be0ff", beam:"#7be07b", missile:"#ffb84d"};
+  const SPECIES_HEX={raider:"#ff6a55", corsair:"#ff5a8a", marauder:"#ffa040", skarn:"#9df04a",
+    vyx:"#c09aff", ceph:"#4ad8a8", vesper:"#c4e84a", swarm:"#ffc46a"};
+  /* own random numbers (never Math.random) */
+  let seed=917331;
+  function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+  function rr(a,b){ return a+rnd()*(b-a); }
+  const clampT=t=>Math.max(1,Math.min(6,Math.round(t||1)));
+  let clock=0, curSec=-1, lis={x:0,y:0,a:0};
+  const colCache={};
+  function col(hex){ return colCache[hex]||(colCache[hex]=new T.Color(hex)); }
+  function mixHex(a,b,k){ const c=col(a).clone().lerp(col(b),k); return "#"+c.getHexString(); }
+  function hot(hex,k){ return mixHex(hex,"#ffffff",k); }
+  function prism(off){ return "#"+new T.Color().setHSL(((clock*.55+(off||0))%1+1)%1,.95,.66).getHexString(); }
+
+  /* ---------- textures (all painted in code) ---------- */
+  function canvasTex(w,h,paint){
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    paint(c.getContext("2d"),w,h); return new T.CanvasTexture(c);
+  }
+  let TEX={};
+  function makeTextures(){
+    TEX.glow=canvasTex(64,64,(g,w)=>{ const r=g.createRadialGradient(32,32,1,32,32,31);
+      r.addColorStop(0,"rgba(255,255,255,1)"); r.addColorStop(.25,"rgba(255,255,255,.55)");
+      r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=r; g.fillRect(0,0,w,w); });
+    TEX.ring=canvasTex(128,128,(g)=>{ const r=g.createRadialGradient(64,64,40,64,64,62);
+      r.addColorStop(0,"rgba(255,255,255,0)"); r.addColorStop(.7,"rgba(255,255,255,.9)");
+      r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=r; g.fillRect(0,0,128,128); });
+    TEX.flare=canvasTex(128,128,(g)=>{ g.translate(64,64);
+      const r=g.createRadialGradient(0,0,0,0,0,22); r.addColorStop(0,"rgba(255,255,255,1)"); r.addColorStop(1,"rgba(255,255,255,0)");
+      g.fillStyle=r; g.fillRect(-64,-64,128,128);
+      for(let i=0;i<4;i++){ const L=i<2?62:38, W=i<2?3.2:1.8;
+        g.save(); g.rotate(i*Math.PI/2+(i>=2?Math.PI/4:0));
+        const l=g.createLinearGradient(-L,0,L,0); l.addColorStop(0,"rgba(255,255,255,0)");
+        l.addColorStop(.5,"rgba(255,255,255,.95)"); l.addColorStop(1,"rgba(255,255,255,0)");
+        g.fillStyle=l; g.fillRect(-L,-W/2,2*L,W); g.restore(); } });
+    /* streak: bright head on the right, fading tail to the left */
+    TEX.streak=canvasTex(128,32,(g)=>{ for(let x=0;x<128;x++){ const k=Math.pow(x/127,1.8);
+        const v=g.createLinearGradient(0,0,0,32); v.addColorStop(0,"rgba(255,255,255,0)");
+        v.addColorStop(.5,"rgba(255,255,255,"+k.toFixed(3)+")"); v.addColorStop(1,"rgba(255,255,255,0)");
+        g.fillStyle=v; g.fillRect(x,0,1,32); } });
+  }
+
+  /* ---------- pools ---------- */
+  function pool(create){
+    const items=[]; let used=0;
+    return { begin(){ used=0; },
+      get(){ if(used>=items.length){ const m=create(); scene.add(m); items.push(m); }
+        const m=items[used++]; m.visible=true; return m; },
+      end(){ for(let i=used;i<items.length;i++) items[i].visible=false; },
+      count(){ return used; }, size(){ return items.length; } };
+  }
+  function addMat(map,extra){ return new T.MeshBasicMaterial(Object.assign({map:map||null,transparent:true,
+    blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide},extra||{})); }
+  let P={}, G={};
+  function makePools(){
+    G.core=new T.SphereGeometry(1,10,6);
+    /* two crossed planes, so a streak reads from above and from the side */
+    { const a=new T.PlaneGeometry(1,1), b=new T.PlaneGeometry(1,1); b.rotateX(Math.PI/2);
+      const pa=a.attributes.position.array, pb=b.attributes.position.array, ua=a.attributes.uv.array, ub=b.attributes.uv.array;
+      const pos=new Float32Array(pa.length+pb.length); pos.set(pa); pos.set(pb,pa.length);
+      const uv=new Float32Array(ua.length+ub.length); uv.set(ua); uv.set(ub,ua.length);
+      const ia=Array.from(a.index.array), ib=Array.from(b.index.array).map(i=>i+4);
+      G.cross=new T.BufferGeometry(); G.cross.setAttribute("position",new T.BufferAttribute(pos,3));
+      G.cross.setAttribute("uv",new T.BufferAttribute(uv,2)); G.cross.setIndex(ia.concat(ib));
+      G.cross.translate(-.5,0,0); }   /* head at x=0, tail toward -x */
+    G.cyl=new T.CylinderGeometry(1,1,1,8,1,true);
+    P.core=pool(()=>new T.Mesh(G.core,new T.MeshBasicMaterial({color:0xffffff})));
+    P.streak=pool(()=>new T.Mesh(G.cross,addMat(TEX.streak)));
+    P.sprite=pool(()=>new T.Sprite(new T.SpriteMaterial({map:TEX.glow,transparent:true,
+      blending:T.AdditiveBlending,depthWrite:false})));
+    P.cyl=pool(()=>new T.Mesh(G.cyl,addMat(null)));
+    P.line=pool(()=>{ const g=new T.BufferGeometry(); g.setAttribute("position",new T.BufferAttribute(new Float32Array(64*3),3));
+      g.setDrawRange(0,0); const l=new T.Line(g,new T.LineBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+      l.frustumCulled=false; return l; });
+    P.sparks=cloud(1400,7); P.embers=cloud(700,18);
+  }
+  /* point cloud of fading sparks: one draw call */
+  function cloud(N,size){
+    const g=new T.BufferGeometry();
+    const pos=new Float32Array(N*3), cl=new Float32Array(N*3);
+    g.setAttribute("position",new T.BufferAttribute(pos,3)); g.setAttribute("color",new T.BufferAttribute(cl,3));
+    const m=new T.PointsMaterial({size,map:TEX.glow,vertexColors:true,transparent:true,
+      blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+    const pts=new T.Points(g,m); pts.frustumCulled=false; scene.add(pts);
+    const st={N,n:0,pos,cl,g,pts,vx:new Float32Array(N),vy:new Float32Array(N),vz:new Float32Array(N),
+      life:new Float32Array(N),max:new Float32Array(N),r:new Float32Array(N),gg:new Float32Array(N),b:new Float32Array(N),drag:new Float32Array(N)};
+    return st;
+  }
+  function emit(C,x,h,y,hex,n,speed,life,drag){
+    n=Math.round(n*quality()); if(n<=0) return;
+    const c=col(hex);
+    for(let k=0;k<n;k++){
+      if(C.n>=C.N) return;
+      const i=C.n++, a=rr(0,6.2832), s=rr(.25,1)*speed, e=rr(-.5,.5);
+      C.pos[i*3]=x; C.pos[i*3+1]=h; C.pos[i*3+2]=y;
+      C.vx[i]=Math.cos(a)*s; C.vz[i]=Math.sin(a)*s; C.vy[i]=e*s;
+      C.life[i]=C.max[i]=life*rr(.6,1.2); C.r[i]=c.r; C.gg[i]=c.g; C.b[i]=c.b; C.drag[i]=drag||0;
+    }
+  }
+  function stepCloud(C,dt){
+    let j=0;
+    for(let i=0;i<C.n;i++){
+      const l=C.life[i]-dt; if(l<=0) continue;
+      if(j!==i){ C.pos[j*3]=C.pos[i*3]; C.pos[j*3+1]=C.pos[i*3+1]; C.pos[j*3+2]=C.pos[i*3+2];
+        C.vx[j]=C.vx[i]; C.vy[j]=C.vy[i]; C.vz[j]=C.vz[i]; C.max[j]=C.max[i];
+        C.r[j]=C.r[i]; C.gg[j]=C.gg[i]; C.b[j]=C.b[i]; C.drag[j]=C.drag[i]; }
+      C.life[j]=l;
+      const dr=Math.max(0,1-C.drag[j]*dt);
+      C.vx[j]*=dr; C.vy[j]*=dr; C.vz[j]*=dr;
+      C.pos[j*3]+=C.vx[j]*dt; C.pos[j*3+1]+=C.vy[j]*dt; C.pos[j*3+2]+=C.vz[j]*dt;
+      const f=l/C.max[j];
+      C.cl[j*3]=C.r[j]*f; C.cl[j*3+1]=C.gg[j]*f; C.cl[j*3+2]=C.b[j]*f;
+      j++;
+    }
+    C.n=j; C.g.setDrawRange(0,j);
+    C.g.attributes.position.needsUpdate=true; C.g.attributes.color.needsUpdate=true;
+  }
+
+  /* ---------- transient flashes (muzzle, impact, blast) ---------- */
+  let FL=[];   /* {x,h,y,age,life,size,grow,hex,tex,op,spin,sec} */
+  function flash(sec,x,h,y,o){
+    FL.push(Object.assign({sec:secIdx(sec),x,h:h||0,y,age:0,life:.12,size:20,grow:0,hex:"#ffffff",tex:"glow",op:1,spin:0,rot:rr(0,6.28)},o));
+    if(FL.length>220) FL.splice(0,FL.length-220);
+  }
+  function secIdx(sec){ return sec&&sec.idx!=null?sec.idx:0; }
+
+  /* ---------- style of a round ---------- */
+  function boltStyle(b){
+    const t=clampT(b.wtier);
+    if(b.hostile){
+      const sh=SPECIES_HEX[b.sp]||"#ff6b5e";
+      return {t, core:hot(sh,.55), halo:sh, tail:sh, s:(1+.12*(t-1))*(b.boss?1.4:1), hostile:true};
+    }
+    const F=b.fx&&forge[b.fx];
+    if(F){ const h="#"+F.col.toString(16).padStart(6,"0");
+      return {t, core:hot(h,.35), halo:h, tail:h, s:1+.12*(t-1), F}; }
+    return {t, core:hot(CLASS_HEX.proj,.55), halo:t>=6?prism(b.seed||0):TIER_HEX[t], tail:mixHex(CLASS_HEX.proj,TIER_HEX[t],.65), s:1+.14*(t-1)};
+  }
+  function missileStyle(m){
+    const t=clampT(m.wtier);
+    if(m.hostile){ const sh=SPECIES_HEX[m.sp]||"#ff7a45"; return {t,halo:sh,tail:sh,s:m.boss?1.3:1}; }
+    const F=m.fx&&forge[m.fx];
+    if(F){ const h="#"+F.col.toString(16).padStart(6,"0"); return {t,halo:h,tail:h,s:1}; }
+    return {t,halo:t>=6?prism(m.seed||0):TIER_HEX[t],tail:mixHex(CLASS_HEX.missile,TIER_HEX[t],.55),s:1};
+  }
+
+  /* ---------- per-frame render ---------- */
+  function render(sec,dt,listener){
+    dt=Math.max(0,Math.min(.05,dt||0)); clock+=dt;
+    if(listener){ lis.x=listener.x; lis.y=listener.y; lis.a=listener.a; }
+    const si=secIdx(sec);
+    if(si!==curSec){ curSec=si; FL=[]; P.sparks.n=0; P.embers.n=0; }
+    P.core.begin(); P.streak.begin(); P.sprite.begin();
+    const q=quality();
+    /* bolts */
+    for(const b of sec.bullets){
+      if(b.meteor) continue;
+      if(b.goop){ goop(b,dt,q); continue; }
+      const S=boltStyle(b), t=S.t, s=S.s, ang=Math.atan2(b.vy,b.vx);
+      const pulse=t>=4?1+.18*Math.sin(clock*30+(b.seed||0)):1;
+      if(S.F && geos[S.F.geo]){
+        /* forge rounds keep their signature shape */
+        const m=P.core.get(); m.geometry=geos[S.F.geo]; m.material.color.set(S.core);
+        m.position.set(b.x,0,b.y); m.scale.set(S.F.scale[0],S.F.scale[1],S.F.scale[2]);
+        m.rotation.set((S.F.geo==="shard"||S.F.geo==="orb")?clock*6+(b.seed||0):0,-ang,0);
+      } else {
+        const m=P.core.get(); m.geometry=G.core; m.material.color.set(S.core);
+        m.position.set(b.x,0,b.y); m.rotation.set(0,-ang,0);
+        m.scale.set((5+t*1.1)*s,(1.1+.18*t)*s,(1.1+.18*t)*s);
+      }
+      const st=P.streak.get();
+      st.position.set(b.x,0,b.y); st.rotation.set(0,-ang,0);
+      st.scale.set((b.hostile?20:26)+t*(b.hostile?7:12)*s,(2.6+t*.9)*s,1);
+      st.scale.z=st.scale.y; st.material.color.set(S.tail); st.material.opacity=.75;
+      const h=P.sprite.get(); h.material.map=TEX.glow; h.material.rotation=0;
+      h.position.set(b.x,0,b.y); const hs=(11+t*3.2)*s*pulse; h.scale.set(hs,hs,1);
+      h.material.color.set(S.halo); h.material.opacity=.55+.05*t;
+      if(t>=3){ const g=P.sprite.get(); g.material.map=TEX.flare; g.material.rotation=clock*(b.hostile?-5:7)+(b.seed||0);
+        g.position.set(b.x,0,b.y); const gs=(14+t*4)*s; g.scale.set(gs,gs,1);
+        g.material.color.set(S.halo); g.material.opacity=.35+.06*(t-3); }
+      /* T2+: a hot white heart; T5+: a wide soft corona; T6: a second, counter-spinning prism star */
+      if(t>=2){ const w=P.sprite.get(); w.material.map=TEX.glow; w.material.rotation=0; w.position.set(b.x,0,b.y);
+        const ws=(5+t*1.4)*s; w.scale.set(ws,ws,1); w.material.color.set("#ffffff"); w.material.opacity=.5+.05*t; }
+      if(t>=5){ const c=P.sprite.get(); c.material.map=TEX.glow; c.material.rotation=0; c.position.set(b.x,0,b.y);
+        const cs=(30+t*6)*s*pulse; c.scale.set(cs,cs,1); c.material.color.set(S.halo); c.material.opacity=.16+.03*(t-5); }
+      if(t>=6){ const g=P.sprite.get(); g.material.map=TEX.flare; g.material.rotation=-clock*11+(b.seed||0)*2; g.position.set(b.x,0,b.y);
+        const gs=(26+t*3)*s; g.scale.set(gs,gs,1); g.material.color.set(b.hostile?S.halo:prism(clock*.6+(b.seed||0))); g.material.opacity=.4; }
+      if(t>=4 && rnd()<dt*(10+8*t)*q) emit(P.sparks,b.x,0,b.y,S.halo,1,40,.35+.05*t,2);
+      if(t>=6 && !b.hostile && rnd()<dt*30*q) emit(P.embers,b.x,0,b.y,prism(rnd()),1,25,.4,3);
+    }
+    /* missiles: exhaust flame, glow, smoke */
+    for(const m of sec.missiles){
+      const S=missileStyle(m), t=S.t, s=S.s;
+      const bx=m.x-Math.cos(m.angle)*9*s, by=m.y-Math.sin(m.angle)*9*s;
+      const fl=P.streak.get(); fl.position.set(bx,m.h,by); fl.rotation.set(0,-m.angle,0);
+      const flk=.85+.3*rnd();
+      fl.scale.set((16+t*7)*flk*s,(4+t*.9)*s,(4+t*.9)*s); fl.material.color.set(S.tail); fl.material.opacity=.85;
+      const h=P.sprite.get(); h.material.map=TEX.glow; h.material.rotation=0; h.position.set(bx,m.h,by);
+      const hs=(12+t*3.4)*flk*s; h.scale.set(hs,hs,1); h.material.color.set(S.halo); h.material.opacity=.6;
+      if(t>=3){ const r=P.sprite.get(); r.material.map=TEX.ring; r.material.rotation=0;
+        r.position.set(m.x,m.h,m.y); const rs=(16+t*3)*(1+.12*Math.sin(clock*12+(m.seed||0)))*s; r.scale.set(rs,rs,1);
+        r.material.color.set(S.halo); r.material.opacity=.45; }
+      /* T2+: a glinting warhead tip; T5+: a long afterburner plume; T6: a prism halo around the whole round */
+      if(t>=2){ const n=P.sprite.get(); n.material.map=TEX.flare; n.material.rotation=clock*9+(m.seed||0);
+        const nx=m.x+Math.cos(m.angle)*8*s, ny=m.y+Math.sin(m.angle)*8*s; n.position.set(nx,m.h,ny);
+        const ns=(8+t*2.2)*s; n.scale.set(ns,ns,1); n.material.color.set("#ffffff"); n.material.opacity=.45+.05*t; }
+      if(t>=5){ const ab=P.streak.get(); ab.position.set(bx,m.h,by); ab.rotation.set(0,-m.angle,0);
+        ab.scale.set((40+t*10)*flk*s,(9+t*1.2)*s,(9+t*1.2)*s); ab.material.color.set(S.halo); ab.material.opacity=.28; }
+      if(t>=6){ const pr=P.sprite.get(); pr.material.map=TEX.ring; pr.material.rotation=clock*4; pr.position.set(m.x,m.h,m.y);
+        const ps=(30+10*Math.sin(clock*7+(m.seed||0)))*s; pr.scale.set(ps,ps,1); pr.material.color.set(m.hostile?S.halo:prism(clock*.5)); pr.material.opacity=.35; }
+      if(rnd()<dt*(14+6*t)*q) emit(P.embers,bx,m.h,by,t>=4?S.tail:"#8a8f99",1,12+2*t,.5+.08*t,1.5);
+      if(t>=5 && rnd()<dt*20*q) emit(P.sparks,bx,m.h,by,S.halo,1,60,.3,2);
+    }
+    /* flashes */
+    for(let i=FL.length-1;i>=0;i--){
+      const f=FL[i]; f.age+=dt;
+      if(f.age>=f.life||f.sec!==curSec){ FL.splice(i,1); continue; }
+      const k=f.age/f.life, sp=P.sprite.get();
+      sp.material.map=TEX[f.tex]||TEX.glow; sp.material.rotation=f.rot+f.spin*f.age;
+      sp.position.set(f.x,f.h,f.y);
+      const sz=f.size*(1+f.grow*k); sp.scale.set(sz,sz,1);
+      sp.material.color.set(f.hex==="prism"?prism(f.rot):f.hex);
+      sp.material.opacity=f.op*(1-k)*(f.tex==="ring"?1:(1-k*.3));
+    }
+    P.core.end(); P.streak.end(); P.sprite.end();
+    stepCloud(P.sparks,dt); stepCloud(P.embers,dt);
+  }
+  function goop(b,dt,q){
+    const t=clampT(b.wtier), sh=SPECIES_HEX[b.sp]||"#5ae08a";
+    const h=P.sprite.get(); h.material.map=TEX.glow; h.material.rotation=0; h.position.set(b.x,0,b.y);
+    const hs=(b.size||20)*(1.5+.08*t)*(1+.12*Math.sin(clock*9+(b.seed||0))); h.scale.set(hs,hs,1);
+    h.material.color.set(sh); h.material.opacity=.32+.04*t;
+    if(rnd()<dt*(8+4*t)*q) emit(P.embers,b.x+rr(-4,4),0,b.y+rr(-4,4),sh,1,8,.5+.05*t,2);
+  }
+
+  /* ---------- beams ---------- */
+  const BEAMV={};
+  function placeCyl(m,x1,h1,y1,x2,h2,y2,rad){
+    const d=BEAMV.d.set(x2-x1,h2-h1,y2-y1); const len=d.length()||1; d.divideScalar(len);
+    m.position.set((x1+x2)/2,(h1+h2)/2,(y1+y2)/2); m.scale.set(rad,len,rad);
+    m.quaternion.setFromUnitVectors(BEAMV.up,d);
+  }
+  let arcT=0, arcSeed=1;
+  function beams(list){
+    P.cyl.begin(); P.line.begin();
+    const q=quality();
+    arcT-=1/60; if(arcT<=0){ arcT=.05; arcSeed=(arcSeed*7919+13)%100003; }
+    for(const b of list){
+      const t=clampT(b.tier||1), skarn=b.sp==="skarn";
+      const F=b.fxk&&forge[b.fxk];
+      let core,mid,glow;
+      if(skarn){ core="#efffd0"; mid="#9df04a"; glow="#5ac81e"; }
+      else if(F||!b.pl){ mid=b.color||"#7be07b"; core=hot(mid,.6); glow=mid; }
+      else { mid=CLASS_HEX.beam; core=hot(mid,.65); glow=t>=6?prism(0):TIER_HEX[t]; }
+      if(t>=6&&!skarn) mid=mixHex(mid,prism(.3),.5);
+      const w=(b.w||1)*(b.hit===0?.8:1);
+      const flick=.85+.15*rnd();
+      const c1=P.cyl.get(); placeCyl(c1,b.x1,b.h1,b.y1,b.x2,b.h2,b.y2,w*.42); c1.material.color.set(core); c1.material.opacity=.95;
+      const c2=P.cyl.get(); placeCyl(c2,b.x1,b.h1,b.y1,b.x2,b.h2,b.y2,w*(1+.06*t)*flick); c2.material.color.set(mid); c2.material.opacity=.55;
+      const c3=P.cyl.get(); placeCyl(c3,b.x1,b.h1,b.y1,b.x2,b.h2,b.y2,w*(2.4+.25*t)); c3.material.color.set(glow);
+      c3.material.opacity=(.08+.025*t)*flick;
+      const dx=b.x2-b.x1, dh=b.h2-b.h1, dy=b.y2-b.y1, len=Math.hypot(dx,dh,dy)||1;
+      /* energy pulses racing down the beam (T2+) */
+      if(t>=2||skarn){
+        const n=skarn?2:t, spd=skarn?500:700+90*t;
+        for(let k=0;k<n;k++){
+          const ph=((clock*spd/len)+k/n)%1, sp=P.sprite.get();
+          sp.material.map=TEX.glow; sp.material.rotation=0;
+          sp.position.set(b.x1+dx*ph,b.h1+dh*ph,b.y1+dy*ph);
+          const ps=w*(4+t*.9); sp.scale.set(ps,ps,1); sp.material.color.set(glow); sp.material.opacity=.7;
+        }
+      }
+      /* emitter and impact flares (T3+) */
+      if(t>=3||skarn){
+        const e=P.sprite.get(); e.material.map=TEX.flare; e.material.rotation=clock*4;
+        e.position.set(b.x1+dx*12/len,b.h1+dh*12/len,b.y1+dy*12/len); const es=w*(6+t*1.6)*flick; e.scale.set(es,es,1);
+        e.material.color.set(glow); e.material.opacity=.7;
+      }
+      if(b.hit!==0){
+        const im=P.sprite.get(); im.material.map=t>=3?TEX.flare:TEX.glow; im.material.rotation=-clock*6;
+        im.position.set(b.x2,b.h2,b.y2); const is=w*(7+t*2.2)*flick; im.scale.set(is,is,1);
+        im.material.color.set(glow); im.material.opacity=.8;
+        if(rnd()<(1/60)*(10+8*t)*q*2) emit(P.sparks,b.x2,b.h2,b.y2,t>=5?core:glow,1+(t>>1),90+20*t,.3+.04*t,3);
+        if(t>=6&&!skarn&&rnd()<(1/60)*4) flash({idx:curSec},b.x2,b.h2,b.y2,{tex:"ring",life:.45,size:20,grow:4,hex:"prism",op:.8});
+      }
+      /* twin helix strands (T4+) */
+      if(t>=4&&!skarn){
+        for(let s2=0;s2<2;s2++){
+          const L=P.line.get(); helix(L,b,len,w*(1.6+.2*t),s2*Math.PI,clock*(8+t));
+          L.material.color.set(t>=6?prism(s2*.5):(s2?glow:core)); L.material.opacity=.85;
+        }
+      }
+      /* crackling arcs (T5+, and Skarn acid always) */
+      if(t>=5||skarn){
+        const n=skarn?1+(t>=4?1:0):2;
+        for(let a=0;a<n;a++){
+          const L=P.line.get(); arc(L,b,len,w*(skarn?2.4:2.8)*(1+.1*t),arcSeed+a*97);
+          L.material.color.set(skarn?"#d8ff9a":hot(glow,.5)); L.material.opacity=.9;
+        }
+      }
+    }
+    P.cyl.end(); P.line.end();
+  }
+  function perp(b,len){
+    /* two unit vectors at right angles to the beam */
+    const d=BEAMV.d.set((b.x2-b.x1)/len,(b.h2-b.h1)/len,(b.y2-b.y1)/len);
+    const u=BEAMV.u.set(0,1,0); if(Math.abs(d.y)>.9) u.set(1,0,0);
+    const p1=BEAMV.p1.crossVectors(d,u).normalize(), p2=BEAMV.p2.crossVectors(d,p1).normalize();
+    return [p1,p2];
+  }
+  function helix(L,b,len,rad,off,spin){
+    const [p1,p2]=perp(b,len), a=L.geometry.attributes.position.array, N=48;
+    const turns=Math.max(2,len/60);
+    for(let i=0;i<N;i++){ const f=i/(N-1), th=f*turns*6.2832+off-spin;
+      const ca=Math.cos(th)*rad, sa=Math.sin(th)*rad;
+      a[i*3]=b.x1+(b.x2-b.x1)*f+p1.x*ca+p2.x*sa; a[i*3+1]=b.h1+(b.h2-b.h1)*f+p1.y*ca+p2.y*sa; a[i*3+2]=b.y1+(b.y2-b.y1)*f+p1.z*ca+p2.z*sa; }
+    L.geometry.setDrawRange(0,N); L.geometry.attributes.position.needsUpdate=true;
+  }
+  function arc(L,b,len,amp,sd){
+    const [p1,p2]=perp(b,len), a=L.geometry.attributes.position.array, N=Math.min(64,Math.max(8,Math.round(len/18)));
+    let s=sd*2654435761>>>0; const r=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296-.5; };
+    for(let i=0;i<N;i++){ const f=i/(N-1), e=(i===0||i===N-1)?0:1, o1=r()*amp*e, o2=r()*amp*e;
+      a[i*3]=b.x1+(b.x2-b.x1)*f+p1.x*o1+p2.x*o2; a[i*3+1]=b.h1+(b.h2-b.h1)*f+p1.y*o1+p2.y*o2; a[i*3+2]=b.y1+(b.y2-b.y1)*f+p1.z*o1+p2.z*o2; }
+    L.geometry.setDrawRange(0,N); L.geometry.attributes.position.needsUpdate=true;
+  }
+
+  /* ---------- events from the game ---------- */
+  function muzzle(sec,x,h,y,ang,wt,t,fxKey){
+    t=clampT(t); const F=fxKey&&forge[fxKey];
+    const hex=F?"#"+F.col.toString(16).padStart(6,"0"):(t>=6?"prism":TIER_HEX[t]);
+    flash(sec,x,h,y,{life:.07+.012*t,size:(wt==="missile"?14:12)+t*4,hex,op:1});
+    if(t>=3) flash(sec,x,h,y,{tex:"flare",life:.09+.01*t,size:16+t*5,hex,op:.8,spin:8});
+    if(t>=5) flash(sec,x,h,y,{tex:"ring",life:.22,size:10,grow:3+t*.4,hex,op:.7});
+    if(wt==="missile") emit(P.embers,x,h,y,"#9a9fa8",3+t,30,.6,2.5);
+    else if(t>=4) emit(P.sparks,x,h,y,hex==="prism"?"#ffffff":hex,2+t,120,.18,4);
+  }
+  function enemyMuzzle(sec,e){
+    const t=clampT(e.tier), sh=SPECIES_HEX[e.species]||"#ff6b5e", s=e.boss?1.5:1;
+    flash(sec,e.x,e.h||0,e.y,{life:.08,size:(12+t*3)*s,hex:sh,op:.9});
+    if(t>=4) flash(sec,e.x,e.h||0,e.y,{tex:"flare",life:.1,size:(14+t*4)*s,hex:sh,op:.6,spin:-6});
+  }
+  function impact(sec,x,h,y,b){
+    if(!b||b.meteor) return;
+    if(b.goop){ const t=clampT(b.wtier), sh=SPECIES_HEX[b.sp]||"#5ae08a";
+      flash(sec,x,h,y,{life:.3,size:(b.size||20)*1.8,grow:.6,hex:sh,op:.7});
+      emit(P.embers,x,h,y,sh,6+t,70,.6,3); return; }
+    const S=boltStyle(b), t=S.t, hex=S.halo;
+    flash(sec,x,h,y,{life:.1+.02*t,size:(14+t*5)*S.s,hex,op:1});
+    flash(sec,x,h,y,{life:.06,size:(8+t*2)*S.s,hex:"#ffffff",op:.9});
+    if(t>=3) flash(sec,x,h,y,{tex:"flare",life:.14+.02*t,size:(18+t*6)*S.s,hex,op:.85,spin:10});
+    if(t>=5) flash(sec,x,h,y,{tex:"ring",life:.28,size:12,grow:3+t*.5,hex,op:.8});
+    emit(P.sparks,x,h,y,hex,3+t*2,140+30*t,.25+.04*t,3);
+    if(t>=6&&!b.hostile) emit(P.sparks,x,h,y,prism(rnd()),6,220,.4,2);
+  }
+  function boom(sec,m){
+    const S=missileStyle(m), t=S.t, s=S.s, x=m.x, y=m.y, h=m.h||0;
+    flash(sec,x,h,y,{life:.18+.03*t,size:(30+t*12)*s,grow:.5,hex:"#ffffff",op:1});
+    flash(sec,x,h,y,{life:.3+.05*t,size:(36+t*14)*s,grow:.8,hex:S.halo,op:.9});
+    if(t>=3) flash(sec,x,h,y,{tex:"flare",life:.22+.03*t,size:(40+t*12)*s,hex:S.halo,op:.8,spin:4});
+    if(t>=4) flash(sec,x,h,y,{tex:"ring",life:.4,size:20,grow:3+t*.7,hex:S.halo,op:.85});
+    if(t>=5) flash(sec,x,h,y,{tex:"ring",life:.6,size:16,grow:5+t,hex:S.tail,op:.6});
+    if(t>=6&&!m.hostile){ flash(sec,x,h,y,{tex:"ring",life:.8,size:24,grow:9,hex:"prism",op:.7});
+      flash(sec,x,h,y,{life:1.1,size:90,grow:.3,hex:"prism",op:.45}); }
+    emit(P.sparks,x,h,y,S.halo,8+t*4,180+40*t,.35+.05*t,2.5);
+    emit(P.embers,x,h,y,t>=4?S.tail:"#8a8f99",5+t*2,60+10*t,.8+.1*t,2);
+  }
+  function blast(sec,x,h,y,t,hex,scale){
+    t=clampT(t); scale=scale||1;
+    flash(sec,x,h,y,{life:.25+.03*t,size:(34+t*10)*scale,grow:.6,hex:"#ffffff",op:1});
+    flash(sec,x,h,y,{life:.35+.04*t,size:(40+t*12)*scale,grow:.8,hex,op:.9});
+    flash(sec,x,h,y,{tex:"ring",life:.45,size:18,grow:3+t*.6,hex,op:.8});
+    emit(P.sparks,x,h,y,hex,10+t*3,200+30*t,.4,2.5);
+  }
+  function trailCol(m){
+    if(m.hostile) return SPECIES_HEX[m.sp]||"#ffb84d";
+    const F=m.fx&&forge[m.fx]; if(F) return F.muzzle||"#ffb84d";
+    return TIER_HEX[clampT(m.wtier)];
+  }
+
+  /* =================== SOUND: synthesised, no samples =================== */
+  let A=null, out=null, verb=null, verbIn=null, lastKey={}, voices=0;
+  function audio(){
+    const ab=audioGet(); if(!ab||!ab.ctx) return null;
+    if(A!==ab.ctx){
+      A=ab.ctx;
+      out=A.createDynamicsCompressor(); out.threshold.value=-14; out.ratio.value=4; out.attack.value=.003; out.release.value=.18;
+      out.connect(ab.bus);
+      /* small space reverb from a decaying noise burst (own random numbers) */
+      verb=A.createConvolver(); const len=Math.floor(A.sampleRate*1.4), ir=A.createBuffer(2,len,A.sampleRate);
+      for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(rnd()*2-1)*Math.pow(1-i/len,3.2); }
+      verb.buffer=ir; verbIn=A.createGain(); verbIn.gain.value=.55; verbIn.connect(verb); verb.connect(out);
+      noiseBuf=null;
+    }
+    return A;
+  }
+  let noiseBuf=null;
+  function noise(){ if(noiseBuf) return noiseBuf; noiseBuf=A.createBuffer(1,A.sampleRate*2,A.sampleRate);
+    const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=rnd()*2-1; return noiseBuf; }
+  /* one voice: optional pan and reverb send */
+  function dest(pan,wet){
+    let node=out;
+    if(pan){ const p=A.createStereoPanner?A.createStereoPanner():null; if(p){ p.pan.value=Math.max(-1,Math.min(1,pan)); p.connect(out); node=p; } }
+    if(wet>0){ const s=A.createGain(); s.gain.value=wet; s.connect(verbIn); const sp=A.createGain(); sp.connect(node); sp.connect(s); return sp; }
+    return node;
+  }
+  function osc(o,d){ /* {type,f,f2,dur,vol,delay,det,vib} */
+    const t0=A.currentTime+(o.delay||0), dur=o.dur||.2;
+    const v=A.createOscillator(), g=A.createGain();
+    v.type=o.type||"sine"; v.frequency.setValueAtTime(o.f,t0); if(o.det) v.detune.value=o.det;
+    if(o.f2) v.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2),t0+dur);
+    if(o.vib){ const l=A.createOscillator(), lg=A.createGain(); l.frequency.value=o.vib; lg.gain.value=o.f*.06; l.connect(lg); lg.connect(v.frequency); l.start(t0); l.stop(t0+dur+.05); }
+    g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(o.vol,t0+(o.att||.004));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    v.connect(g); g.connect(d); v.start(t0); v.stop(t0+dur+.05);
+  }
+  function nz(o,d){ /* {dur,vol,from,to,type,q,delay} */
+    const t0=A.currentTime+(o.delay||0), dur=o.dur||.3;
+    const s=A.createBufferSource(); s.buffer=noise(); s.loop=true;
+    s.loopStart=0; const f=A.createBiquadFilter(); f.type=o.type||"lowpass"; if(o.q) f.Q.value=o.q;
+    f.frequency.setValueAtTime(o.from||2000,t0); f.frequency.exponentialRampToValueAtTime(Math.max(40,o.to||200),t0+dur);
+    const g=A.createGain(); g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(o.vol,t0+(o.att||.003));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    s.connect(f); f.connect(g); g.connect(d); s.start(t0,rr(0,1.5)); s.stop(t0+dur+.05);
+  }
+  function gate(key,gap){ const now=A.currentTime; if(lastKey[key]&&now-lastKey[key]<gap) return false; lastKey[key]=now; return true; }
+  function where(x,y){
+    if(x==null) return {vol:1,pan:0};
+    const dx=x-lis.x, dy=y-lis.y, d=Math.hypot(dx,dy);
+    const vol=Math.max(.18,Math.min(1,1.15-d/1500));
+    const rx=-Math.sin(lis.a), ry=Math.cos(lis.a);
+    return {vol, pan:d>1?(dx*rx+dy*ry)/d*.75:0};
+  }
+  /* player shots */
+  function shotProj(t,forged){
+    const d=dest(0,t>=5?.18+.06*(t-5):0), k=forged?.5:1;
+    if(!forged){
+      osc({type:"square",f:1150-55*t,f2:300-30*t,dur:.08+.012*t,vol:.10},d);
+      osc({type:"sawtooth",f:2300-120*t,f2:700,dur:.05,vol:.035,delay:.002},d);
+    }
+    if(t>=2) osc({type:"sine",f:190-8*t,f2:55,dur:.11+.02*t,vol:(.07+.025*t)*k},d);
+    if(t>=3) osc({type:"triangle",f:2600,f2:1100,dur:.07,vol:.045*k,det:12},d);
+    if(t>=4){ nz({dur:.05,vol:.09*k,from:7000,to:2500,type:"highpass"},d); nz({dur:.14+.02*t,vol:.08*k,from:1400,to:140},d); }
+    if(t>=5){ osc({type:"sawtooth",f:340,f2:110,dur:.22,vol:.05*k,det:-14},d); osc({type:"sawtooth",f:343,f2:111,dur:.22,vol:.05*k,det:14},d); }
+    if(t>=6){ osc({type:"sine",f:72,f2:30,dur:.5,vol:.26*k},d); nz({dur:.42,vol:.16*k,from:600,to:50},d);
+      osc({type:"sine",f:2400,f2:3600,dur:.22,vol:.025*k,delay:.03},d); osc({type:"sine",f:3000,f2:4300,dur:.22,vol:.018*k,delay:.05},d); }
+  }
+  function shotMissile(t,forged){
+    const d=dest(0,t>=5?.22:0), k=forged?.5:1;
+    if(!forged){
+      nz({dur:.45+.04*t,vol:.15+.015*t,from:280,to:2600+200*t,type:"bandpass",q:1.2,att:.03},d);
+      osc({type:"sawtooth",f:130-6*t,f2:460+40*t,dur:.38,vol:.09},d);
+    }
+    if(t>=2) nz({dur:.06,vol:.12*k,from:5000,to:1800,type:"highpass"},d);           /* launch clack */
+    if(t>=3) osc({type:"square",f:880,f2:1760,dur:.12,vol:.035*k,delay:.04},d);   /* lock chirp */
+    if(t>=4) osc({type:"sine",f:60,f2:38,dur:.6,vol:.16*k},d);                    /* rumble */
+    if(t>=5) nz({dur:.8,vol:.07*k,from:900,to:200,att:.1},d);
+    if(t>=6){ osc({type:"sine",f:520,f2:2100,dur:.6,vol:.04*k,delay:.05,vib:9},d); osc({type:"sine",f:46,f2:28,dur:.9,vol:.2*k},d); }
+  }
+  function beamIgnite(t){
+    const d=dest(0,t>=5?.2:0);
+    osc({type:"sawtooth",f:180,f2:600+120*t,dur:.18+.02*t,vol:.07},d);
+    if(t>=3) nz({dur:.12,vol:.08,from:6000,to:1200,type:"highpass"},d);
+    if(t>=5) osc({type:"sine",f:90,f2:45,dur:.4,vol:.18},d);
+    if(t>=6) osc({type:"sine",f:1800,f2:3400,dur:.35,vol:.03,vib:7},d);
+  }
+  /* beam hum: one loop, retuned by tier */
+  let BL=null, beamOn=false, beamTier=0;
+  function buildBeam(){
+    const g=A.createGain(); g.gain.value=0; g.connect(out);
+    const s=A.createGain(); s.gain.value=0; s.connect(verbIn); g.connect(s);
+    const o1=A.createOscillator(); o1.type="sawtooth";
+    const o2=A.createOscillator(); o2.type="sawtooth"; o2.detune.value=9;
+    const sub=A.createOscillator(); sub.type="sine";
+    const hi=A.createOscillator(); hi.type="sine";
+    const bp=A.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=1.6;
+    const trem=A.createGain(); trem.gain.value=.7;
+    const lfo=A.createOscillator(), lg=A.createGain(); lfo.connect(lg); lg.connect(trem.gain);
+    const subG=A.createGain(), hiG=A.createGain();
+    const nsrc=A.createBufferSource(); nsrc.buffer=noise(); nsrc.loop=true;
+    const nf=A.createBiquadFilter(); nf.type="bandpass"; nf.frequency.value=3200; nf.Q.value=3;
+    const nG=A.createGain(); const crk=A.createOscillator(); crk.type="square"; const crkG=A.createGain(); crk.connect(crkG); crkG.connect(nG.gain);
+    o1.connect(bp); o2.connect(bp); bp.connect(trem); sub.connect(subG); subG.connect(trem); hi.connect(hiG); hiG.connect(trem);
+    nsrc.connect(nf); nf.connect(nG); nG.connect(trem); trem.connect(g);
+    for(const o of [o1,o2,sub,hi,lfo,crk]) o.start(); nsrc.start();
+    BL={g,s,o1,o2,sub,hi,bp,lfo,lg,subG,hiG,nG,crk,crkG};
+  }
+  function tuneBeam(t){
+    const n=A.currentTime, k=.05, B=BL;
+    B.o1.frequency.setTargetAtTime(230-18*t,n,k); B.o2.frequency.setTargetAtTime(230-18*t,n,k);
+    B.bp.frequency.setTargetAtTime(700+160*t,n,k);
+    B.lfo.frequency.setTargetAtTime(12+3*t,n,k); B.lg.gain.setTargetAtTime(.18+.03*t,n,k);
+    B.sub.frequency.setTargetAtTime(58-3*t,n,k); B.subG.gain.setTargetAtTime(t>=3?.25+.1*(t-3):0,n,k);
+    B.hi.frequency.setTargetAtTime(1760+110*t,n,k); B.hiG.gain.setTargetAtTime(t>=6?.06:t>=4?.025:0,n,k);
+    B.crk.frequency.setTargetAtTime(17+4*t,n,k); B.crkG.gain.setTargetAtTime(t>=5?.25:0,n,k); B.nG.gain.setTargetAtTime(t>=5?.25:0,n,k);
+    B.s.gain.setTargetAtTime(t>=5?.3:0,n,k);
+  }
+  function beamLoop(on,t){
+    if(!audio()) return false;
+    if(!BL) buildBeam();
+    if(on){ t=clampT(t);
+      if(!beamOn||t!==beamTier){ if(!beamOn) beamIgnite(t); beamTier=t; tuneBeam(t); }
+      BL.g.gain.setTargetAtTime(.11+.012*t,A.currentTime,.05);
+    } else if(beamOn) BL.g.gain.setTargetAtTime(0,A.currentTime,.07);
+    beamOn=!!on; return true;
+  }
+  /* enemy voices: by species, scaled by tier, placed by distance and side */
+  function enemyShot(e,kind){
+    if(!audio()) return;
+    const t=clampT(e.tier), W=where(e.x,e.y), boss=e.boss?1:0;
+    if(!gate("e_"+e.species+kind,kind==="latch"?.11:.045)) return;
+    const d=dest(W.pan,(t>=5||boss)?.15:0), v=W.vol*(boss?1.25:1);
+    switch(kind==="bolt"?e.species:kind){
+      case "raider": osc({type:"sawtooth",f:560+24*t,f2:150,dur:.15,vol:.08*v},d);
+        if(t>=3) nz({dur:.07,vol:.05*v,from:4000,to:1200,type:"bandpass"},d);
+        if(t>=5||boss) osc({type:"sine",f:120,f2:50,dur:.2,vol:.1*v},d); break;
+      case "corsair": osc({type:"square",f:980+30*t,f2:320,dur:.055,vol:.06*v},d);
+        nz({dur:.03,vol:.05*v,from:8000,to:3000,type:"highpass"},d);
+        if(t>=4) osc({type:"triangle",f:1900,f2:800,dur:.05,vol:.03*v},d); break;
+      case "marauder": osc({type:"triangle",f:230-8*t,f2:62,dur:.26,vol:.13*v},d);
+        nz({dur:.2,vol:.1*v,from:900,to:90},d);
+        if(t>=4) osc({type:"sine",f:70,f2:35,dur:.35,vol:.12*v},d); break;
+      case "missile": /* boss / marauder volley and vyx seekers */
+        if(e.species==="vyx"){ osc({type:"sine",f:300+30*t,f2:900+60*t,dur:.35,vol:.07*v,vib:14+t},d);
+          nz({dur:.35,vol:.08*v,from:600,to:3200,type:"bandpass",q:2},d);
+          if(t>=4) osc({type:"triangle",f:1400,f2:700,dur:.2,vol:.03*v,delay:.08,vib:20},d); }
+        else { nz({dur:.45,vol:.13*v,from:260,to:2200,type:"bandpass",q:1.2,att:.03},d);
+          osc({type:"sawtooth",f:120,f2:420,dur:.36,vol:.08*v},d);
+          if(t>=4||boss) osc({type:"sine",f:55,f2:35,dur:.5,vol:.12*v},d); }
+        break;
+      case "latch": nz({dur:.1,vol:(.04+.008*t)*v,from:4500,to:1800,type:"bandpass",q:4},d);
+        osc({type:"square",f:110+10*t,f2:90,dur:.08,vol:.025*v},d); break;
+      case "goop": osc({type:"sine",f:260-14*t,f2:70,dur:.3+.03*t,vol:.16*v,vib:11},d);
+        nz({dur:.22,vol:.1*v,from:800,to:150},d);
+        if(t>=4) osc({type:"sine",f:95,f2:45,dur:.35,vol:.1*v,delay:.04},d); break;
+      default: osc({type:"sawtooth",f:480,f2:140,dur:.16,vol:.08*v},d);
+    }
+  }
+  function hitSnd(b){
+    if(!audio()||!b||b.hostile) return;
+    if(!gate("hit",.03)) return;
+    const t=clampT(b.wtier), d=dest(0,t>=5?.12:0);
+    osc({type:"square",f:320+10*t,f2:90,dur:.08,vol:.1},d);
+    if(t>=3) osc({type:"triangle",f:1900+100*t,f2:1500,dur:.06,vol:.035},d);
+    if(t>=5) nz({dur:.08,vol:.08,from:3000,to:400},d);
+  }
+  function boomSnd(m,t,x,y){
+    if(!audio()) return;
+    t=clampT(m?m.wtier:t);
+    const W=where(m?m.x:x,m?m.y:y), host=m&&m.hostile;
+    if(!gate("boom",.04)) return;
+    const d=dest(W.pan,t>=5?.25:.08), v=W.vol;
+    nz({dur:.35+.08*t,vol:(.22+.03*t)*v,from:2000+200*t,to:70},d);
+    osc({type:"sine",f:170-12*t,f2:42,dur:.3+.07*t,vol:(.2+.03*t)*v},d);
+    if(t>=2) osc({type:"triangle",f:320-20*t,f2:90,dur:.18+.03*t,vol:.08*v},d);   /* a punchier crack */
+    if(t>=3) nz({dur:.6+.1*t,vol:.07*v,from:600,to:120,type:"lowpass",delay:.05},d); /* rolling rumble tail */
+    if(t>=5) osc({type:"sawtooth",f:95,f2:30,dur:.55,vol:.07*v,delay:.02},d);
+    if(t>=4) for(let i=0;i<3;i++) nz({dur:.05,vol:.06*v,from:5000,to:1500,type:"highpass",delay:.07+i*.05+rr(0,.03)},d);
+    if(t>=6&&!host){ osc({type:"sine",f:42,f2:24,dur:1,vol:.3*v},d); osc({type:"sine",f:880,f2:2200,dur:.5,vol:.03*v,delay:.06,vib:6},d); }
+  }
+  const snd={
+    shot(wt,t,o){ if(!audio()) return; t=clampT(t); const fg=!!(o&&o.forge);
+      if(wt==="proj"){ if(gate("pp",.035)) shotProj(t,fg); } else if(wt==="missile") shotMissile(t,fg); },
+    enemy:enemyShot, hit:hitSnd, boom:boomSnd,
+  };
+
+  function init(o){
+    T=o.THREE; scene=o.scene; forge=o.forge||{}; geos=o.geos||{};
+    if(o.quality) quality=o.quality; if(o.audio) audioGet=o.audio;
+    BEAMV.up=new T.Vector3(0,1,0); BEAMV.d=new T.Vector3(); BEAMV.u=new T.Vector3(); BEAMV.p1=new T.Vector3(); BEAMV.p2=new T.Vector3();
+    makeTextures(); makePools();
+  }
+  return {init, render, beams, muzzle, enemyMuzzle, impact, boom, blast, trailCol, beamLoop, snd,
+    TIER_HEX, SPECIES_HEX, CLASS_HEX, _state:()=>({fl:FL.length,sparks:P.sparks.n,embers:P.embers.n,core:P.core.count(),streak:P.streak.count(),
+      sprite:P.sprite.count(),cyl:P.cyl.count(),line:P.line.count(),pooled:P.core.size()+P.streak.size()+P.sprite.size()+P.cyl.size()+P.line.size()})};
+})();
+
+WFX.init({THREE, scene, forge:WEAPON_FX, geos:BULLET_GEOS, quality:partScale,
+  audio:()=>SND.ctxBus()});
+window.WFX=WFX;
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
