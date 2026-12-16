@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.29.0 pre-alpha · build 102</title>
+<title>Stellar Frontier v5.30.0 pre-alpha · build 103</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.29.0-pre-alpha · b102</span></div>
+    <span style="color:#3d525a">BUILD v5.30.0-pre-alpha · b103</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -8783,7 +8783,7 @@ buildNavPoints();
 try{ SFR.addLanes(sectors); }catch(e){ console.warn(e); }
 function enterSecretSector(){
   const secret=sectors[SECRET_SECTOR];
-  SND.gate();
+  SND.jump();
   ship.sector=SECRET_SECTOR;
   ship.x=secret.returnGate.x+rand(-300,300);
   ship.y=secret.returnGate.y+500;
@@ -8796,6 +8796,264 @@ function enterSecretSector(){
   toast("YOU CROSS THE SHADOW GATE — THE UMBRAL REACH","var(--hud-amber)");
   setTimeout(()=>{ if(started && ship.sector===SECRET_SECTOR)
     toast("\u201C"+THEMES[SECRET_SECTOR].tag+"\u201D","var(--hud-cyan-dim)"); },3400);
+}
+
+/* ============================================================
+   TRIAL INSTANCES (saga revamp phase 1, Dec 16)
+   A trial is a private, sealed arena entered from a landmark. It exists as
+   sector TRIAL_SECTOR only while the trial runs: sectors[30] is filled on entry
+   and removed on exit, so loops over the 30 real sectors never see it.
+   Single player for now; the shape is ready for groups (members, seed,
+   instance id, trialScale, trialEmit events).
+   ============================================================ */
+const TRIAL_SECTOR=SECTOR_COUNT;
+const TRIAL_GRACE=8;               /* seconds before the boss wakes */
+SECTOR_NAMES[TRIAL_SECTOR]="The Hollow Throne";
+SECTOR_DANGER[TRIAL_SECTOR]=5;
+SECTOR_TIER[TRIAL_SECTOR]=5;
+THEMES[TRIAL_SECTOR]={tag:"A sealed throne room beyond the Shadow Gate",hue:275,sat:.5,lum:.08,pois:[]};
+const TRIALS={
+  hollow_throne:{
+    id:"hollow_throne", name:"The Hollow Throne", saga:6, tier:5,
+    entrySector:16, entryPoi:"Shadow Gate",
+    arenaR:5200, minMembers:1, maxMembers:4,
+    art:{poi:"Sovereign's Rest", size:1800, set:29},
+    openGuards:["skarn","vyx"], wardens:["ceph","vesper","skarn"],
+    wardenAt:.66, enrageAt:.33,
+    rewards:{ first:{cr:6000,items:2,umb:2,xp:800}, repeat:{cr:2000,items:1,umb:1,xp:300} }
+  }
+};
+let activeTrial=null, trialChoiceOpen=false;
+const trialSectorCache={};
+const trialListeners={};
+function trialOn(evt,fn){ (trialListeners[evt]=trialListeners[evt]||[]).push(fn); }
+function trialEmit(evt,data){
+  if(activeTrial) activeTrial.log.push(evt);
+  for(const fn of (trialListeners[evt]||[])){ try{ fn(data); }catch(e){ console.warn("trial listener",e); } }
+}
+/* group scaling: one member is the tuned solo fight. Later, each extra member
+   adds boss hull and one more warden per wave. */
+function trialScale(n){ n=Math.max(1,n|0); return {hp:1+(n-1)*.75, extraGuards:n-1}; }
+function trialActive(){ return !!activeTrial && ship.sector===TRIAL_SECTOR; }
+function trialCenter(){ return {x:SEC_SIZE/2, y:SEC_SIZE/2}; }
+function shadowGatePoi(){ return (sectors[16].pois||[]).find(p=>p.name==="Shadow Gate"); }
+/* one sector object per trial, reused between runs so its art is built once */
+function trialSector(T){
+  let sec=trialSectorCache[T.id];
+  const C=trialCenter();
+  if(!sec){
+    const sg=shadowGatePoi();
+    sec={ idx:TRIAL_SECTOR, name:T.name, danger:5, tier:T.tier, visited:true, trial:T.id,
+      rng:mulberry(4242), asteroids:[], gates:[], station:null, envoy:null,
+      enemies:[], bullets:[], missiles:[], drops:[], particles:[], beamFX:[], shocks:[],
+      nebula:{hue:275, x:C.x, y:C.y-2600}, group:null,
+      haz:{t:0, warned:false, stormOn:false, sporeT:0, ghostT:0},
+      oreW:ORES.map(()=>0), gasW:GASES.map(()=>0), fields:[], gasclouds:[], pois:[],
+      wrecks:[], husks:[], navpoints:[], wells:[], planets:[] };
+    sec.gates.push({x:C.x, y:C.y+T.arenaR*.86, to:T.entrySector, pulse:0, mesh:null,
+      link:{x:sg.x, y:sg.y}, trialExit:true});
+    sec.exitGate=sec.gates[0];
+    trialSectorCache[T.id]=sec;
+  }
+  for(const k of ["enemies","bullets","missiles","drops","particles","beamFX","shocks"]) sec[k].length=0;
+  sec.bossKilledAt=0;
+  return sec;
+}
+/* the arena's own scenery, added once to the trial sector's group */
+function trialDressArena(sec,T){
+  if(!sec.group || sec.group.userData.trialDressed) return;
+  const C=trialCenter();
+  try{
+    const art=SFR.poi(T.art.poi,T.art.size,T.art.set);
+    if(art){ art.position.copy(w2s(C.x,C.y-3300,0)); sec.group.add(art); }
+  }catch(e){ console.warn("trial art skipped",e); }
+  const wall=new THREE.Mesh(new THREE.TorusGeometry(T.arenaR,26,8,160),
+    new THREE.MeshBasicMaterial({color:0x9b4aff,transparent:true,opacity:.55,
+      depthWrite:false,blending:THREE.AdditiveBlending}));
+  wall.rotation.x=Math.PI/2; wall.position.copy(w2s(C.x,C.y,0));
+  sec.group.add(wall);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x6a2aff,
+    transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.scale.set(T.arenaR*2.2,T.arenaR*2.2,1); glow.position.copy(w2s(C.x,C.y,-400));
+  sec.group.add(glow);
+  sec.group.userData.trialDressed=true;
+}
+/* E at the Shadow Gate */
+function openTrialGate(sec,poi){
+  const T=TRIALS.hollow_throne;
+  const first=!shadowGateOpen, R=first?T.rewards.first:T.rewards.repeat;
+  const lv=mapLvTxt(mapTier(T.entrySector));
+  const offer={kind:"SAGA TRIAL · INSTANCED",
+    objective:"Destroy the Hollow Sovereign and its wardens",
+    location:T.name+", a sealed arena beyond the gate",
+    cr:R.cr, xp:{track:"combat",amt:R.xp},
+    note:"SOLO · RECOMMENDED "+lv+" · GROUP PLAY COMING LATER · DYING CASTS YOU OUT WITH NOTHING LOST"};
+  const text=shadowGateOpen
+    ? "The ring answers your hull. One road leads on to the Umbral Reach.\n\nThe other leads down, into the sealed throne room, where the Sovereign waits to be broken again."
+    : "The gate is dead stone, and something on the other side is holding it shut.\n\nStep through and the ring will seal behind you. You face the Hollow Sovereign alone in its throne room. Break it, and the gate wakes.";
+  trialChoiceOpen=true;
+  openNpcChat("THE SHADOW GATE", T.name.toUpperCase()+" · SAGA TRIAL", text,
+    {color:"#b48cff", offer,
+     onAccept:()=>{ trialChoiceOpen=false; enterTrial(T.id); },
+     onDecline:()=>{ trialChoiceOpen=false; if(shadowGateOpen) enterSecretSector(); }});
+  if(shadowGateOpen && $("npcclose")) $("npcclose").innerHTML='CROSS TO THE UMBRAL REACH<kbd>E</kbd>';
+}
+function enterTrial(trialId){
+  const T=TRIALS[trialId]; if(!T || activeTrial) return;
+  if(poiEvent) endPoiEvent(false);
+  const seed=((Date.now()&0x7fffffff)^Math.floor(Math.random()*0x7fffffff))>>>0;
+  const sec=trialSector(T);
+  sectors[TRIAL_SECTOR]=sec;
+  activeTrial={ trialId, sagaId:T.saga, instanceId:"solo-"+seed.toString(36), seed,
+    rng:mulberry(seed), members:[{id:"local", ready:true}], phase:"grace", wave:0,
+    t:0, startedAt:Date.now(), firstClear:!shadowGateOpen, enraged:false, out:null, log:[] };
+  const C=trialCenter();
+  ship.sector=TRIAL_SECTOR;
+  ship.x=C.x+rand(-150,150); ship.y=C.y+T.arenaR*.70; ship.vx=ship.vy=0;
+  SND.jump();
+  showSector(TRIAL_SECTOR);
+  trialDressArena(sec,T);
+  updateHud(true);
+  toast("THE RING SEALS BEHIND YOU — "+T.name.toUpperCase(),"var(--hud-amber)",5);
+  trialEmit("trial:start",{trialId, instanceId:activeTrial.instanceId, members:activeTrial.members});
+}
+function trialSpawnBoss(sec,T,sc){
+  const t=5, S=SPECIES.raider, C=trialCenter();
+  const sov={
+    species:"raider", boss:true, sovereign:true, trialTag:true, trialBoss:true, erar:3,
+    bossColor:0x9b4aff,
+    size:(PLAYER_LEN*0.9/SPECIES_BASE_LEN.raider)*1.3*2.8*1.5, rad:22*1.3*2.8*1.5,
+    hue:.62, sat:.95, lum:.62,
+    anchor:{x:C.x,y:C.y}, anchorR:T.arenaR*.8,
+    x:C.x+rand(-200,200), y:C.y-700, h:0, vx:0, vy:0, angle:Math.PI/2,
+    hull:S.hp(t)*22*sc.hp, hullMax:S.hp(t)*22*sc.hp,
+    dmg:S.dmg(t)*2.6, speed:238, xp:S.xp(t)*15,
+    fireCd:1.4, volleyCd:4, tier:t,
+    name:"The Hollow Sovereign",
+    state:"hunt", px:ship.x, py:ship.y, flash:0, weave:0, burst:0, burstCd:0
+  };
+  sec.enemies.push(sov);
+  return sov;
+}
+function trialSpawnGuards(sec,T,kinds,sc){
+  const C=trialCenter(), r=activeTrial.rng, list=kinds.slice();
+  for(let i=0;i<sc.extraGuards;i++) list.push(kinds[i%kinds.length]);
+  for(const k of list){
+    const a=r()*TAU, d=700+r()*900;
+    const g=spawnEventEnemy(sec,k,5,2,C.x+Math.cos(a)*d,C.y+Math.sin(a)*d,
+      {hullMul:1.3, anchor:{x:C.x,y:C.y}});
+    g.evTag=false; g.trialTag=true; g.anchorR=T.arenaR*.8;
+    g.hue=r()*.1-.05+.6; g.sat=.9; g.lum=.7;
+    g.name="Sovereign Warden "+(5+1);
+  }
+}
+function trialCastOut(){ if(activeTrial && !activeTrial.out) activeTrial.out="defeat"; }
+/* run once per frame from update() */
+function updateTrial(dt,sec){
+  const tr=activeTrial; if(!tr) return;
+  if(ship.sector!==TRIAL_SECTOR){ trialDiscard(); return; }
+  if(tr.out){ exitTrial(tr.out); return; }
+  const T=TRIALS[tr.trialId], C=trialCenter();
+  tr.t+=dt;
+  /* the sealed ring: nothing gets in or out except by the portal */
+  const d=dist(ship.x,ship.y,C.x,C.y);
+  if(d>T.arenaR){
+    const ux=(ship.x-C.x)/d, uy=(ship.y-C.y)/d;
+    ship.x=C.x+ux*T.arenaR; ship.y=C.y+uy*T.arenaR;
+    const out=ship.vx*ux+ship.vy*uy; if(out>0){ ship.vx-=ux*out*1.6; ship.vy-=uy*out*1.6; }
+    if(!tr.wallToast || tr.t-tr.wallToast>6){ tr.wallToast=tr.t; toast("THE THRONE ROOM IS SEALED — USE THE PORTAL TO LEAVE","var(--hud-amber)"); }
+  }
+  const sc=trialScale(tr.members.length);
+  if(tr.phase==="grace"){
+    if(tr.t>=TRIAL_GRACE){
+      tr.phase="fight"; tr.wave=1;
+      trialSpawnBoss(sec,T,sc);
+      trialSpawnGuards(sec,T,T.openGuards,sc);
+      SND.hail();
+      toast("THE HOLLOW SOVEREIGN WAKES","var(--hud-red)",4);
+      trialEmit("trial:phase",{phase:"fight",wave:1});
+    }
+    return;
+  }
+  if(tr.phase!=="fight") return;
+  const sov=sec.enemies.find(e=>e.trialBoss);
+  const frac=sov?sov.hull/sov.hullMax:0;
+  if(tr.wave<2 && sov && frac<=T.wardenAt){
+    tr.wave=2; trialSpawnGuards(sec,T,T.wardens,sc);
+    SND.hail(); toast("THE WARDENS RETURN","var(--hud-red)",4);
+    trialEmit("trial:phase",{phase:"wardens",wave:2});
+  }
+  if(!tr.enraged && sov && frac<=T.enrageAt){
+    tr.enraged=true; sov.enraged=true; sov.speed*=1.15;
+    toast("THE SOVEREIGN ENRAGES","var(--hud-red)",4);
+    trialEmit("trial:phase",{phase:"enrage"});
+  }
+  if(!sov && !sec.enemies.some(e=>e.trialTag)) trialVictory(sec,T);
+}
+function trialVictory(sec,T){
+  const tr=activeTrial; tr.phase="won";
+  const first=tr.firstClear, R=first?T.rewards.first:T.rewards.repeat;
+  const near=()=>({x:ship.x+rand(-140,140), y:ship.y+rand(-140,140)});
+  sec.drops.push(Object.assign(near(),{kind:"credits",credits:R.cr}));
+  for(let i=0;i<R.items;i++)
+    sec.drops.push(Object.assign(near(),{kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],6,4,null)}));
+  sec.drops.push(Object.assign(near(),{kind:"ore",ore:"umb",qty:R.umb}));
+  addXp("combat",R.xp);
+  if(first) shadowGateOpen=true;
+  if(ship.race){
+    const st=raceChainStep();
+    if(st && st.type==="shadowgate") completeRaceStep();
+  }
+  SND.questDone();
+  toast(first?"THE SOVEREIGN FALLS — THE SHADOW GATE AWAKENS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL"
+             :"THE SOVEREIGN FALLS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL","var(--hud-green)",6);
+  trialEmit("trial:victory",{trialId:tr.trialId, first, rewards:R});
+  saveGame(false);
+}
+/* leave the arena: "return" after a win, "abandon" by the portal, "defeat" */
+function exitTrial(reason){
+  const tr=activeTrial; if(!tr) return;
+  const T=TRIALS[tr.trialId], sec=sectors[TRIAL_SECTOR], back=sectors[T.entrySector];
+  const sg=shadowGatePoi();
+  const off=(typeof poiReach==="function"?poiReach(sg):900)+300;
+  /* nothing is lost: spoils still lying in the arena follow you out */
+  if(sec) for(const dr of sec.drops) back.drops.push(Object.assign({},dr,{x:sg.x+rand(-260,260), y:sg.y+off+rand(-200,200)}));
+  trialDiscard();
+  ship.sector=T.entrySector;
+  ship.x=sg.x+rand(-200,200); ship.y=sg.y+off; ship.vx=ship.vy=0;
+  if(reason==="defeat"){ ship.hull=ship.hullMax; ship.shield=ship.shieldMax; ship.energy=ship.energyMax; }
+  SND.jump();
+  spawnEnemies(back);
+  showSector(T.entrySector);
+  updateHud(true);
+  saveGame(false);
+  toast(reason==="defeat"?"THE THRONE CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN"
+       :reason==="abandon"?"YOU WITHDRAW FROM "+T.name.toUpperCase()+" — NOTHING LOST"
+       :"YOU RETURN TO "+SECTOR_NAMES[T.entrySector].toUpperCase(),
+       reason==="defeat"?"var(--hud-red)":"var(--hud-amber)",5);
+  trialEmit("trial:end",{trialId:T.id, reason});
+}
+/* drop the arena without moving the ship (exit, or a load elsewhere) */
+function trialDiscard(){
+  const sec=sectors[TRIAL_SECTOR];
+  if(sec){ if(sec.group) sec.group.visible=false;
+    for(const k of ["enemies","bullets","missiles","drops","particles","beamFX","shocks"]) sec[k].length=0; }
+  sectors.length=TRIAL_SECTOR;
+  activeTrial=null; trialChoiceOpen=false;
+}
+/* E inside the arena: only the portal answers */
+function trialInteract(){
+  const sec=sectors[TRIAL_SECTOR]; if(!sec) return;
+  const g=sec.exitGate;
+  if(g && dist(ship.x,ship.y,g.x,g.y)<620) exitTrial(activeTrial.phase==="won"?"return":"abandon");
+}
+function trialPrompt(pr){
+  const sec=sectors[TRIAL_SECTOR], g=sec&&sec.exitGate;
+  if(g && dist(ship.x,ship.y,g.x,g.y)<620)
+    return activeTrial.phase==="won"?"PRESS [E] — RETURN TO "+SECTOR_NAMES[g.to].toUpperCase()
+                                    :"PRESS [E] — ABANDON THE TRIAL (NOTHING IS LOST)";
+  if(activeTrial.phase==="grace") return "THE THRONE ROOM STIRS — "+Math.max(0,Math.ceil(TRIAL_GRACE-activeTrial.t))+"…";
+  return pr;
 }
 /* BFS from every sector: SECTOR_DIST[a][b] = gate jumps between a and b */
 {
@@ -10609,7 +10867,7 @@ addEventListener("keydown",e=>{
     if(menuOpen){ closeMainMenu(); }
     else if(setOpen){ toggleSettings(); }
     else if(mlogOpen){ toggleMlog(); }
-    else if(npcChatOpen){ closeNpcChat(); }
+    else if(npcChatOpen){ if(trialChoiceOpen){ trialChoiceOpen=false; ndOffer=null; ndHide(); } else closeNpcChat(); }
     else if(invOpen){ toggleInv(); }      /* close fittings before leaving the station */
     else if(gmapOpen){ toggleGmap(); }
     else if(smapOpen){ toggleSmap(); }
@@ -13558,6 +13816,7 @@ function updateFieldPatrols(sec,dt){
   }
 }
 function spawnEnemies(sec){
+  if(sec && sec.trial) return;
   const T=sec.tier!==undefined?sec.tier:sec.danger;
   /* safe havens still field a couple of weak drones so new pilots can
      practise gunnery without leaving home space */
@@ -13907,6 +14166,7 @@ function ndContractOffer(q){
 }
 function toggleGmap(){
   if(ship.dead||hailOpen||invOpen||smapOpen||!started) return;
+  if(trialActive()){ toast("NO CHARTS REACH INSIDE THE HOLLOW THRONE","var(--hud-amber)"); return; }
   if(typeof tutorialNote==="function") tutorialNote("map");
   gmapOpen=!gmapOpen;
   $("gmap").style.display=gmapOpen?"flex":"none";
@@ -13914,6 +14174,7 @@ function toggleGmap(){
 }
 function toggleSmap(){
   if(ship.dead||hailOpen||invOpen||gmapOpen||!started) return;
+  if(trialActive()){ toast("NO CHARTS REACH INSIDE THE HOLLOW THRONE","var(--hud-amber)"); return; }
   if(typeof tutorialNote==="function") tutorialNote("map");
   smapOpen=!smapOpen;
   $("smap").style.display=smapOpen?"flex":"none";
@@ -14544,6 +14805,7 @@ $("mmresume").onclick=closeMainMenu;
 function tryInteract(){
   if(ship.dead||invOpen||hailOpen||gmapOpen||npcChatOpen) return;
   if(docked){ undock(); return; }
+  if(trialActive()){ trialInteract(); return; }
   const sec=sectors[ship.sector];
   const V=sec.vault;
   if(V && !V.done){
@@ -14560,7 +14822,7 @@ function tryInteract(){
   }
   for(const poi of (sec.pois||[])){
     if(dist(ship.x,ship.y,poi.x,poi.y)>=poiReach(poi)) continue;
-    if(poi.name==="Shadow Gate" && shadowGateOpen){ enterSecretSector(); return; }
+    if(poi.name==="Shadow Gate"){ openTrialGate(sec,poi); return; }
     if(poi.found && !poiEvent && POI_EVENTS[poi.name] &&
        Date.now()>poi.evAt+POI_EVENT_CD){
       startPoiEvent(sec,poi); return;
@@ -15751,7 +16013,18 @@ async function probeStorage(){
   }
   return ok;
 }
-async function saveGame(showToast){
+/* trial patch: a save made inside a trial is written as standing beside the
+   gate that leads into it, so a reload never lands in the arena */
+function saveGame(showToast){
+  if(!trialActive()) return saveGameCore(showToast);
+  const T=TRIALS[activeTrial.trialId], sg=shadowGatePoi();
+  const keep={sector:ship.sector, x:ship.x, y:ship.y, sec:sectors[TRIAL_SECTOR]};
+  ship.sector=T.entrySector; ship.x=sg.x; ship.y=sg.y+((typeof poiReach==="function"?poiReach(sg):900)+300);
+  sectors.length=TRIAL_SECTOR;
+  try{ return saveGameCore(showToast); }
+  finally{ ship.sector=keep.sector; ship.x=keep.x; ship.y=keep.y; sectors[TRIAL_SECTOR]=keep.sec; }
+}
+async function saveGameCore(showToast){
   if(!started||ship.dead) return;
   const data={
     v:1,
@@ -16475,6 +16748,7 @@ function update(dt){
     } else if(sagaBeacon) sagaBeacon.visible=false;
   }
   /* POI event progress */
+  if(activeTrial) updateTrial(dt,sec);
   updatePoiEvent(dt,sec,playerSafe);
   /* boss health bar doubles as the event progress bar */
   {
@@ -16825,7 +17099,7 @@ function update(dt){
         if(e.boss){
           e.volleyCd-=e.fireCd;
           if(e.volleyCd<=0 && dToShip<1100){
-            e.volleyCd=e.sovereign?4.2:6;
+            e.volleyCd=e.sovereign?(e.enraged?2.8:4.2):6;
             SND.missile();
             if(e.sovereign){
               SND.gloop();
@@ -17161,8 +17435,9 @@ function update(dt){
   }
   if(!pr) for(const poi of (sec.pois||[])){
     if(dist(ship.x,ship.y,poi.x,poi.y)>=poiReach(poi)) continue;
-    if(poi.name==="Shadow Gate" && shadowGateOpen){
-      pr="PRESS [E] — CROSS THE SHADOW GATE"; break;
+    if(poi.name==="Shadow Gate"){
+      pr=shadowGateOpen?"PRESS [E] — THE SHADOW GATE: CROSS, OR FACE THE HOLLOW THRONE AGAIN"
+                       :"PRESS [E] — ENTER THE HOLLOW THRONE (SAGA TRIAL)"; break;
     }
     if(poi.found && !poiEvent && POI_EVENTS[poi.name] &&
        Date.now()>poi.evAt+POI_EVENT_CD){
@@ -17176,6 +17451,7 @@ function update(dt){
   else if(sec.envoy && dist(ship.x,ship.y,sec.envoy.x,sec.envoy.y)<220)
     pr="PRESS [E] TO HAIL "+sec.envoy.name.toUpperCase()+" ✦ CONTRACTS AVAILABLE";
   }
+  if(trialActive()) pr=trialPrompt(pr);
   promptEl.style.display=pr?"block":"none";
   promptEl.textContent=pr;
 
@@ -17211,6 +17487,7 @@ function damageShip(dmg, soft){
   if(dmg>0 && ship.dmgSndCd<=0){ SND.hitHull(); ship.dmgSndCd=.25; }
   ship.hull-=dmg;
   if(!soft) ship.iframes=.06;
+  if(ship.hull<=0 && !ship.dead && trialActive()){ ship.hull=1; trialCastOut(); return; }
   if(ship.hull<=0 && !ship.dead){
     ship.dead=true;
     SND.explosion();

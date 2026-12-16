@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.29.0 pre-alpha, build 102**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.30.0 pre-alpha, build 103**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.30.0 pre-alpha, build 103:
+
+- The Hollow Throne: the Shadow Gate now opens a private saga trial against the Hollow Sovereign, and crossing the open gate to the Umbral Reach works again
 
 v5.29.0 pre-alpha, build 102:
 
