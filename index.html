@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.30.0 pre-alpha · build 103</title>
+<title>Stellar Frontier v5.31.0 pre-alpha · build 104</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.30.0-pre-alpha · b103</span></div>
+    <span style="color:#3d525a">BUILD v5.31.0-pre-alpha · b104</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6704,7 +6704,7 @@
       hook(); sizeCanvas(true); placeBuffs();
       const W=radarC.width, R=W/2, k=W/170, c=rctx;
       const jam=THEMES[sec.idx].haz==="jam";
-      const range=RZ[RS.z]*(jam?.5:1), sensor=jam?1900:4000, Ri=R-11*k, sc=Ri/range;
+      const range=RZ[RS.z]*(jam?.5:1), sensor=jam?1900:4000, Ri=R-11*k, sc=Ri/range; SFR.radarRange=range;
       const phi=0, cs=Math.cos(phi), sn=Math.sin(phi);
       const now=performance.now();
       const P=(x,y)=>{ const dx=(x-ship.x)*sc, dy=(y-ship.y)*sc; return [R+dx*cs-dy*sn, R+dx*sn+dy*cs]; };
@@ -7187,6 +7187,7 @@ const SND = (()=>{
     warpLoop(on){ setLoop(warpGain,on,.32); },
     mineLoop(on){ setLoop(mineGain,on,.20); },
     beamLoop(on){ setLoop(beamGain,on,.16); },
+    tone(o){ tone(o); },
   };
 })();
 
@@ -14805,6 +14806,7 @@ $("mmresume").onclick=closeMainMenu;
 function tryInteract(){
   if(ship.dead||invOpen||hailOpen||gmapOpen||npcChatOpen) return;
   if(docked){ undock(); return; }
+  if(window.SFJ&&SFJ.interact()) return;
   if(trialActive()){ trialInteract(); return; }
   const sec=sectors[ship.sector];
   const V=sec.vault;
@@ -16051,7 +16053,8 @@ async function saveGameCore(showToast){
     playSecs:Math.floor(ship.playSecs||0), playSince:ship.playSince||0, playPartial:ship.playPartial?1:0,
     captainName:ship.captainName||"", shipName:ship.shipName||"",
     boss:sectors.map(sc=>sc.bossKilledAt||0),
-    itemUid
+    itemUid,
+    jubilee:ship.jubilee||null
   };
   if(activeSlot===null) return;   /* no slot chosen — never guess and overwrite one */
   setSaveState("saving");
@@ -16070,6 +16073,7 @@ async function saveGameCore(showToast){
 }
 function loadGame(data){
   resetRunState();
+  ship.jubilee=data.jubilee||null;
   ship.credits=data.credits; Object.assign(ship.xp,data.xp||{});
   if(data.v3hold){
     ship.hold=data.v3hold.map(e=>{
@@ -16218,6 +16222,7 @@ function snapRunState(){
   };
 }
 function resetRunState(){
+  try{ if(window.SFJ) SFJ.reset(); }catch(e){}
   if(!runSnap) return;
   try{ if(poiEvent) endPoiEvent(false,""); }catch(e){}
   poiEvent=null;
@@ -17452,6 +17457,7 @@ function update(dt){
     pr="PRESS [E] TO HAIL "+sec.envoy.name.toUpperCase()+" ✦ CONTRACTS AVAILABLE";
   }
   if(trialActive()) pr=trialPrompt(pr);
+  try{ if(!paused()&&!docked) pr=SFJ.prompt(pr); }catch(e){}
   promptEl.style.display=pr?"block":"none";
   promptEl.textContent=pr;
 
@@ -18305,13 +18311,862 @@ function playTimeRowHtml(){
 }
 
 /* ---------- main loop ---------- */
+/* ============================================================
+   CENTENNIAL JUBILEE (build 100 celebration, Dec 16, 2026)
+   A travelling carnival: a gold bandstand hub with six lantern barges strung
+   on light ropes. It stays two hours in each sector, on one fixed route that
+   every copy of the game shares (a future multiplayer meeting spot).
+   - The Lantern Run: 100 glowing rings looping round the barges. Best time
+     saved per captain. First finish: Jubilee gold livery with a confetti trail
+     and a stack of fireworks. Later finishes: a few more fireworks.
+   - Fireworks burst over the carnival in the map's tier colours. Players
+     launch their own with [J] or the HUD chip.
+   - Plaque at the bandstand: "Build 100 - made by Ian and Claude".
+   Save data lives in ship.jubilee (saved/loaded with the slot).
+   ============================================================ */
+const SFJ=(function(){
+  const J={};
+  const PREVIEW=!!window.SFJ_PREVIEW;          /* preview builds: the carnival follows the player */
+  const STOP_MS=2*3600*1000;                     /* two hours per sector */
+  const EPOCH=Date.UTC(2026,11,16,0,0,0);
+  const RING_N=100, RING_R=160, COURSE_CLEAR=5200, RUN_MAX=480;
+  const HUB_REACH=720, BARGE_REACH=420, PLAQUE_REACH=320;
+  const TIER_HEX=MAP_TIERS.map(t=>t.col);
+  const FEST=["#ffd166","#ff6fae","#5fd8e8","#8fe36a","#d46bff","#ff7a45","#ffffff"].concat(TIER_HEX);
+
+  /* ---------- save data ---------- */
+  function D(){
+    if(!ship.jubilee||typeof ship.jubilee!=="object") ship.jubilee={best:0,fin:0,paint:false,on:false,fw:0,ration:-1};
+    return ship.jubilee;
+  }
+  J.data=D;
+
+  /* ---------- the route: every non-secret sector, in a fixed shuffled order ---------- */
+  /* Ian's call (Dec 16): the carnival stays in the starter sectors, the ones left of Aurora's Veil on the galaxy map */
+  const ROUTE=(()=>{ let av=SECTOR_NAMES.indexOf("Aurora's Veil"); if(av<0) av=0;
+    const ids=[]; for(let i=0;i<SECTOR_COUNT;i++) if(i!==SECRET_SECTOR&&SECTOR_LAYOUT[i][0]<SECTOR_LAYOUT[av][0]) ids.push(i);
+    const r=mulberry(100100);
+    for(let i=ids.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); const t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
+    return ids; })();
+  const stopIx=now=>Math.floor((now-EPOCH)/STOP_MS);
+  function hostAt(now){ const k=stopIx(now), n=ROUTE.length; return ROUTE[((k%n)+n)%n]; }
+  let previewHost=null, lockHost=null;
+  function host(){
+    if(lockHost!==null) return lockHost;
+    if(PREVIEW){ if(previewHost===null) previewHost=ROUTE[0]; if(started&&ROUTE.includes(ship.sector)&&ship.sector!==previewHost&&!run) previewHost=ship.sector; return previewHost; }
+    return hostAt(Date.now());
+  }
+  function leavesInMs(){ return PREVIEW?STOP_MS:(EPOCH+(stopIx(Date.now())+1)*STOP_MS-Date.now()); }
+  function fmtLeft(ms){ const m=Math.max(1,Math.round(ms/60000)); return m>=60?Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m":m+"m"; }
+  J.route=()=>ROUTE.slice(); J.hostAt=hostAt; J.host=host; J.stopIx=stopIx;
+
+  /* ---------- where the carnival anchors inside a sector: the clearest open water ---------- */
+  const siteCache={};
+
+  /* ---------- the Lantern Run course (hub-relative, game x/y) ---------- */
+  const BARGE_R=2650;
+  const BARGE_ANG=[0,1,2,3,4,5].map(k=>Math.PI/6+k*Math.PI/3);
+  function courseWaypoints(){
+    const W=[], P=(deg,r)=>W.push([Math.cos(deg*Math.PI/180)*r,Math.sin(deg*Math.PI/180)*r]);
+    P(-72,750); P(-66,1150); P(-56,1500); P(-44,1650);                         /* out from the bandstand */
+    for(let d=330;d<=570;d+=30) P(d,BARGE_R+1000*Math.sin(3*d*Math.PI/180));     /* slalom between the barges */
+    P(222,2700); P(222,3700); P(210,4350);                                       /* swing out wide */
+    for(let d=185;d>=-70;d-=31.875){ const k=Math.round((185-d)/31.875);          /* the grand outer loop, back the other way */
+      P(d,4350+(k%2?-230:230)*(k>0&&k<8?1:0)); }
+    P(-88,4100); P(-100,3300); P(-104,2500); P(-105,1700); P(-104,1200); P(-102,850);   /* home to the bandstand */
+    return W;
+  }
+  function catmull(W,seg){
+    const out=[], n=W.length;
+    for(let i=0;i<n-1;i++){
+      const p0=W[Math.max(0,i-1)], p1=W[i], p2=W[i+1], p3=W[Math.min(n-1,i+2)];
+      const td=(a,b)=>Math.pow(Math.hypot(b[0]-a[0],b[1]-a[1])||1,.5);
+      const t0=0, t1=t0+td(p0,p1), t2=t1+td(p1,p2), t3=t2+td(p2,p3);
+      for(let s=0;s<seg;s++){
+        const t=t1+(t2-t1)*s/seg;
+        const L=(a,b,ta,tb)=>[(tb-t)/(tb-ta)*a[0]+(t-ta)/(tb-ta)*b[0],(tb-t)/(tb-ta)*a[1]+(t-ta)/(tb-ta)*b[1]];
+        const A1=L(p0,p1,t0,t1), A2=L(p1,p2,t1,t2), A3=L(p2,p3,t2,t3), B1=L(A1,A2,t0,t2), B2=L(A2,A3,t1,t3);
+        out.push(L(B1,B2,t1,t2));
+      }
+    }
+    out.push(W[n-1]); return out;
+  }
+  const COURSE=(()=>{
+    const pts=catmull(courseWaypoints(),60), N=pts.length-1, L=[0];
+    for(let i=1;i<=N;i++) L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const at=s=>{ let lo=0,hi=N; while(hi-lo>1){ const m=(lo+hi)>>1; if(L[m]<s) lo=m; else hi=m; }
+      const a=pts[lo], b=pts[Math.min(N,lo+1)], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1;
+      const f=clamp((s-L[lo])/l,0,1); return {x:a[0]+dx*f, y:a[1]+dy*f, tx:dx/l, ty:dy/l}; };
+    const sp=L[N]/(RING_N-1), rings=[];
+    for(let k=0;k<RING_N;k++) rings.push(at(k*sp));
+    return {pts, len:L[N], rings};
+  })();
+  J.course=COURSE;
+  /* every obstacle as [x, y, keep-out radius] */
+  function obstacles(sec){
+    const out=[];
+    const add=(o,r)=>{ if(o&&isFinite(o.x)&&isFinite(o.y)) out.push([o.x,o.y,r]); };
+    if(sec.station) add(sec.station,(sec.station.dockR||1500)+350);
+    for(const g of sec.gates||[]) add(g,750);
+    for(const p of sec.pois||[]) add(p,900);
+    for(const n of sec.navpoints||[]) add(n,350);
+    for(const a of sec.asteroids||[]) add(a,(a.r||60)+190);
+    for(const k of ["gases","gasClouds","clouds","wrecks","husks","loreNpcs","hazards"])
+      for(const o of (Array.isArray(sec[k])?sec[k]:[])) add(o,(o.r||o.radius||150)+250);
+    if(sec.raceNpc) for(const n of sec.raceNpc.npcs||[]) add(n,450);
+    if(sec.rescue) for(const g of sec.rescue.givers||[]){ add(g.giver,450); add(g.site,450); add(g.crash,450); }
+    if(sec.envoy) add(sec.envoy,450);
+    if(sec.vault) add(sec.vault,1400);
+    return out;
+  }
+  /* the carnival's footprint: bandstand, barges and every ring, hub-relative */
+  let FOOT=null;
+  function footprint(){
+    if(FOOT) return FOOT;
+    FOOT=[[0,0,700]];
+    for(const a of BARGE_ANG) FOOT.push([Math.cos(a)*BARGE_R,Math.sin(a)*BARGE_R,420]);
+    for(const r of COURSE.rings) FOOT.push([r.x,r.y,RING_R+20]);
+    return FOOT;
+  }
+  /* clearance of the whole carnival at (x,y): the tightest gap between any part and any obstacle */
+  function clearAt(x,y,obs,F){
+    let m=1500;
+    for(const o of obs){ const dx=o[0]-x, dy=o[1]-y; if(dx*dx+dy*dy>(5400+o[2])*(5400+o[2])) continue;
+      for(const f of F){ const d=Math.hypot(o[0]-x-f[0],o[1]-y-f[1])-o[2]-f[2]; if(d<m){ m=d; if(m<-3000) return m; } } }
+    const edge=Math.min(x,y,SEC_SIZE-x,SEC_SIZE-y)-5600; if(edge<0) m=Math.min(m,edge);
+    return m;
+  }
+  /* where the carnival anchors inside a sector: the spot where its whole footprint has the most room */
+  function site(idx){
+    if(siteCache[idx]) return siteCache[idx];
+    const obs=obstacles(sectors[idx]), F=footprint(), Fc=F.filter((f,i)=>i<7||i%4===0);
+    const C=SEC_SIZE/2, score=(x,y,F2)=>clearAt(x,y,obs,F2)-Math.hypot(x-C,y-C)*.02;
+    let best=[C,C], bs=-1e18;
+    for(let gx=5600; gx<=SEC_SIZE-5600; gx+=1100) for(let gy=5600; gy<=SEC_SIZE-5600; gy+=1100){
+      const sc=score(gx,gy,Fc); if(sc>bs){ bs=sc; best=[gx,gy]; } }
+    let bx=best[0], by=best[1]; bs=score(bx,by,F);
+    for(const step of [550,275,140]) for(let it=0;it<3;it++){ let moved=false;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+        const sc=score(bx+dx*step,by+dy*step,F); if(sc>bs){ bs=sc; bx+=dx*step; by+=dy*step; moved=true; } }
+      if(!moved) break; }
+    return siteCache[idx]={x:bx,y:by,clear:clearAt(bx,by,obs,F)};
+  }
+  J.site=site;
+
+  /* ---------- small helpers ---------- */
+  const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const std=(col,o)=>{ o=o||{}; return new THREE.MeshStandardMaterial({color:col,roughness:o.r!==undefined?o.r:.45,
+    metalness:o.m!==undefined?o.m:.2, emissive:o.e||0x000000, emissiveIntensity:o.ei||1, flatShading:!!o.flat, side:o.side||THREE.FrontSide}); };
+  const glowMat=(col,op)=>new THREE.MeshBasicMaterial({color:col,transparent:op!==undefined,opacity:op===undefined?1:op,
+    blending:op!==undefined?THREE.AdditiveBlending:THREE.NormalBlending,depthWrite:op===undefined,fog:false});
+  const M={
+    gold:std(0xd9a93c,{r:.28,m:.9}), gold2:std(0xf2c14e,{r:.22,m:.85,e:0x3a2600,ei:1}),
+    ivory:std(0xf1e6cf,{r:.55,m:.08}), red:std(0x9c1f3a,{r:.5,m:.25}), royal:std(0x23317a,{r:.45,m:.35}),
+    plum:std(0x4b1f5e,{r:.45,m:.35}), teal:std(0x14606a,{r:.45,m:.35}), wood:std(0xb8895a,{r:.7,m:.05}),
+    dark:std(0x1b1e26,{r:.6,m:.5}), brass:std(0xc8902a,{r:.3,m:.9}), pink:std(0xff8fc0,{r:.5,m:.05}),
+    white:std(0xfff8ee,{r:.5,m:.05}), drum:std(0xb3263c,{r:.4,m:.35})
+  };
+  const mesh=(geo,mat,x,y,z,parent)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); if(parent) parent.add(m); return m; };
+
+  /* soft-disc point sprites, shared by fireworks, confetti and the string lights */
+  const PT_VERT="attribute vec3 pcol; attribute float psize; attribute float palpha; attribute float pphase; uniform float uScale; uniform float uTime; uniform float uTw;"+
+    "varying vec3 vC; varying float vA; void main(){ vC=pcol; float tw=1.0-uTw*(0.5+0.5*sin(uTime*2.6+pphase*6.2832)); vA=palpha*tw;"+
+    " vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*uScale/max(1.0,-mv.z),1.0,96.0); gl_Position=projectionMatrix*mv; }";
+  const PT_FRAG="varying vec3 vC; varying float vA; void main(){ vec2 d=gl_PointCoord-0.5; float r=dot(d,d)*4.0; if(r>1.0) discard;"+
+    " float a=1.0-r; a*=a; gl_FragColor=vec4(vC*(0.55+1.6*a),a*vA); }";
+  function pointsMat(tw){
+    return new THREE.ShaderMaterial({uniforms:{uScale:{value:700},uTime:{value:0},uTw:{value:tw||0}},
+      vertexShader:PT_VERT, fragmentShader:PT_FRAG, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false});
+  }
+  const ptMats=[];
+  function pointCloud(positions,colors,sizes,alphas,phases,tw){
+    const g=new THREE.BufferGeometry(), n=positions.length/3;
+    g.setAttribute("position",new THREE.BufferAttribute(positions,3));
+    g.setAttribute("pcol",new THREE.BufferAttribute(colors,3));
+    g.setAttribute("psize",new THREE.BufferAttribute(sizes||new Float32Array(n).fill(24),1));
+    g.setAttribute("palpha",new THREE.BufferAttribute(alphas||new Float32Array(n).fill(1),1));
+    g.setAttribute("pphase",new THREE.BufferAttribute(phases||Float32Array.from({length:n},()=>Math.random()),1));
+    const m=pointsMat(tw); ptMats.push(m);
+    const p=new THREE.Points(g,m); p.frustumCulled=false; return p;
+  }
+  /* a string of bulbs along a sagging rope from a to b (group-local Vector3s) */
+  function lightRope(a,b,sag,step,parent,cols,lineCol){
+    const len=a.distanceTo(b), n=Math.max(3,Math.round(len/step));
+    const pos=[], col=[], tmp=new THREE.Color(), line=[];
+    for(let i=0;i<=n;i++){ const t=i/n, p=a.clone().lerp(b,t); p.y-=sag*4*t*(1-t);
+      line.push(p);
+      if(i>0&&i<n){ pos.push(p.x,p.y-6,p.z); tmp.set(cols[i%cols.length]); col.push(tmp.r,tmp.g,tmp.b); } }
+    const lg=new THREE.BufferGeometry().setFromPoints(line);
+    parent.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:lineCol||0x8a6a2a,transparent:true,opacity:.75,fog:false})));
+    return {pos,col};
+  }
+  function canvasTex(w,h,draw){ const c=document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"),w,h);
+    const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
+  function label(text,col,scale){ const s=textSprite(text,col,scale||1.1); s.renderOrder=5; return s; }
+
+  /* ---------- the carnival (built once, moved from sector to sector) ---------- */
+  let G=null;            /* THREE.Group at the hub, world coords */
+  const parts={spin:[],bob:[],horn:[],holo:null,halo:null,bulbs:[],rings:null,next:null,next2:null,numSp:null,numTex:null,numCan:null,barges:[]};
+  const BARGES=[
+    {kind:"lantern",  name:"LANTERN BARGE",       keeper:"Lamplighter Suvi Okafor", hull:"royal"},
+    {kind:"fireworks",name:"FIREWORK BARGE",      keeper:"Pyrotechnist Bram Kettle", hull:"red"},
+    {kind:"carousel", name:"STARLIGHT CAROUSEL",  keeper:"Ringmaster Tilly Voss",   hull:"plum"},
+    {kind:"livery",   name:"LIVERY BARGE",        keeper:"Painter Odile Marchetti", hull:"teal"},
+    {kind:"sweets",   name:"STARDUST CONFECTIONER",keeper:"Confectioner Pip Alcott",hull:"royal"},
+    {kind:"band",     name:"BRASS BARGE",         keeper:"Bandleader Rosa Quill",   hull:"red"},
+  ];
+  J.barges=BARGES;
+
+  function buildBandstand(g){
+    const hub=new THREE.Group(); g.add(hub);
+    mesh(new THREE.CylinderGeometry(370,300,54,8),M.ivory,0,-34,0,hub);
+    const trim=mesh(new THREE.TorusGeometry(372,8,8,48),M.gold2,0,-6,0,hub); trim.rotation.x=Math.PI/2;
+    mesh(new THREE.CylinderGeometry(342,342,18,8),M.red,0,4,0,hub);
+    mesh(new THREE.CylinderGeometry(120,140,40,8),M.gold,0,-80,0,hub);          /* keel */
+    for(let k=0;k<8;k++){ const a=k*Math.PI/4+Math.PI/8;
+      mesh(new THREE.CylinderGeometry(11,14,250,10),M.gold,Math.cos(a)*300,138,Math.sin(a)*300,hub);
+      mesh(new THREE.SphereGeometry(18,10,8),M.gold2,Math.cos(a)*300,268,Math.sin(a)*300,hub); }
+    /* candy-striped tent roof */
+    let roof=new THREE.ConeGeometry(395,170,16,1,true).toNonIndexed();
+    { const cols=[], c1=new THREE.Color(0xc4213f), c2=new THREE.Color(0xfff1d6), n=roof.attributes.position.count;
+      const pa=roof.attributes.position;
+      for(let i=0;i<n;i+=3){ const cx=(pa.getX(i)+pa.getX(i+1)+pa.getX(i+2))/3, cz=(pa.getZ(i)+pa.getZ(i+1)+pa.getZ(i+2))/3;
+        const seg=Math.floor(((Math.atan2(cz,cx)+Math.PI)/(2*Math.PI))*16)%2, c=seg?c1:c2;
+        for(let v=0;v<3;v++) cols.push(c.r,c.g,c.b); }
+      roof.setAttribute("color",new THREE.Float32BufferAttribute(cols,3)); roof.computeVertexNormals(); }
+    const roofMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.05,side:THREE.DoubleSide});
+    mesh(roof,roofMat,0,355,0,hub);
+    const rim=mesh(new THREE.TorusGeometry(395,9,8,48),M.gold2,0,270,0,hub); rim.rotation.x=Math.PI/2;
+    mesh(new THREE.SphereGeometry(30,14,10),M.gold2,0,452,0,hub);
+    mesh(new THREE.CylinderGeometry(4,8,80,6),M.gold,0,495,0,hub);
+    const star=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+    star.position.set(0,540,0); star.scale.set(220,220,1); hub.add(star); parts.bob.push({o:star,base:540,amp:8,sp:2.2,ph:0,pulse:220});
+    /* bunting between the column tops */
+    { const pos=[], col=[], cc=new THREE.Color(), pal=["#ffd166","#ff6fae","#5fd8e8","#8fe36a","#d46bff","#ff7a45"];
+      for(let k=0;k<8;k++){ const a0=k*Math.PI/4+Math.PI/8, a1=a0+Math.PI/4;
+        const A=V3(Math.cos(a0)*300,262,Math.sin(a0)*300), B=V3(Math.cos(a1)*300,262,Math.sin(a1)*300);
+        for(let f=0;f<6;f++){ const t0=(f+.15)/6, t1=(f+.85)/6, tm=(f+.5)/6;
+          const P=t=>{ const p=A.clone().lerp(B,t); p.y-=40*4*t*(1-t); return p; };
+          const p0=P(t0), p1=P(t1), pm=P(tm); pm.y-=44;
+          cc.set(pal[(k+f)%pal.length]);
+          for(const p of [p0,p1,pm]){ pos.push(p.x,p.y,p.z); col.push(cc.r,cc.g,cc.b); } } }
+      const bg=new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+      bg.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); bg.computeVertexNormals();
+      hub.add(new THREE.Mesh(bg,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.7,emissive:0x221500}))); }
+    /* the gold 100 hologram and its halo */
+    const holoTex=canvasTex(1024,512,(c,w,h)=>{
+      const gr=c.createLinearGradient(0,60,0,420); gr.addColorStop(0,"#fff6c8"); gr.addColorStop(.45,"#ffd166"); gr.addColorStop(1,"#c98a1c");
+      c.font="bold 330px Georgia, 'Times New Roman', serif"; c.textAlign="center"; c.textBaseline="middle";
+      c.shadowColor="#ffb703"; c.shadowBlur=46; c.fillStyle=gr; c.fillText("100",w/2,h/2+10);
+      c.shadowBlur=0; c.lineWidth=6; c.strokeStyle="rgba(255,250,230,.85)"; c.strokeText("100",w/2,h/2+10); });
+    const holo=new THREE.Sprite(new THREE.SpriteMaterial({map:holoTex,transparent:true,depthWrite:false,fog:false}));
+    holo.scale.set(760,380,1); holo.position.set(0,760,0); holo.renderOrder=6; hub.add(holo); parts.holo=holo;
+    const halo=mesh(new THREE.TorusGeometry(470,7,8,80),glowMat(0xffc94a,.75),0,760,0,hub); parts.halo=halo;
+    const halo2=mesh(new THREE.TorusGeometry(520,3,6,80),glowMat(0xff6fae,.55),0,760,0,hub); parts.halo2=halo2;
+    const cap=label("CENTENNIAL JUBILEE","#ffe7a3",1.5); cap.position.set(0,570,0); hub.add(cap);
+    /* string lights around the stage edge and up the roof */
+    const pos=[], col=[], cc=new THREE.Color();
+    for(let i=0;i<96;i++){ const a=i/96*Math.PI*2; pos.push(Math.cos(a)*372,-2,Math.sin(a)*372); cc.set(FEST[i%7]); col.push(cc.r,cc.g,cc.b); }
+    for(let s=0;s<16;s++){ const a=s/16*Math.PI*2; for(let i=1;i<9;i++){ const t=i/9;
+      pos.push(Math.cos(a)*395*(1-t),270+170*t,Math.sin(a)*395*(1-t)); cc.set(s%2?"#ffd166":"#fff3d6"); col.push(cc.r,cc.g,cc.b); } }
+    const bl=pointCloud(new Float32Array(pos),new Float32Array(col),new Float32Array(pos.length/3).fill(30),null,null,.45); hub.add(bl);
+    /* the plaque, on a pedestal in front of the stage */
+    const plq=new THREE.Group(); plq.position.set(0,0,520); hub.add(plq);
+    mesh(new THREE.CylinderGeometry(40,60,90,8),M.gold,0,-40,0,plq);
+    mesh(new THREE.BoxGeometry(300,160,14),M.gold,0,70,0,plq);
+    const pTex=canvasTex(1024,544,(c,w,h)=>{
+      const gr=c.createLinearGradient(0,0,0,h); gr.addColorStop(0,"#2b1c08"); gr.addColorStop(1,"#120b02");
+      c.fillStyle=gr; c.fillRect(0,0,w,h); c.strokeStyle="#ffd166"; c.lineWidth=10; c.strokeRect(18,18,w-36,h-36);
+      c.lineWidth=2; c.strokeRect(36,36,w-72,h-72);
+      c.fillStyle="#ffd98a"; c.textAlign="center"; c.textBaseline="middle"; c.shadowColor="#ffb703"; c.shadowBlur=12;
+      c.font="bold 54px Georgia, serif"; c.fillText("CENTENNIAL JUBILEE",w/2,120);
+      c.font="bold 150px Georgia, serif"; c.fillText("BUILD 100",w/2,270);
+      c.font="44px Georgia, serif"; c.fillText("made by Ian and Claude",w/2,410);
+      c.font="30px Georgia, serif"; c.fillStyle="#d9b56a"; c.fillText("STELLAR FRONTIER · DECEMBER 2026",w/2,475); });
+    for(const sgn of [1,-1]){ const pm=mesh(new THREE.PlaneGeometry(282,150),new THREE.MeshBasicMaterial({map:pTex,fog:false}),0,70,sgn*7.6,plq);
+      if(sgn<0) pm.rotation.y=Math.PI; }
+    parts.plaque=plq;
+  }
+
+  function bargeHull(color){
+    const s=new THREE.Shape(); s.moveTo(-210,-80); s.lineTo(140,-80); s.quadraticCurveTo(240,-60,260,0); s.quadraticCurveTo(240,60,140,80);
+    s.lineTo(-210,80); s.quadraticCurveTo(-240,0,-210,-80);
+    const geo=new THREE.ExtrudeGeometry(s,{depth:70,bevelEnabled:true,bevelThickness:10,bevelSize:10,bevelSegments:2,curveSegments:10});
+    geo.rotateX(Math.PI/2); geo.translate(0,10,0);         /* deck at y=10, keel at y=-60 */
+    return {geo, shape:s};
+  }
+  function buildBarge(def){
+    const b=new THREE.Group(), {geo,shape}=bargeHull();
+    mesh(geo,M[def.hull]||M.royal,0,0,0,b);
+    const deck=new THREE.Mesh(new THREE.ShapeGeometry(shape,10),M.wood); deck.rotation.x=-Math.PI/2; deck.position.y=21; deck.scale.set(.93,.88,1); b.add(deck);
+    const stripe=mesh(new THREE.BoxGeometry(430,8,4),M.gold2,-10,-6,82,b); mesh(new THREE.BoxGeometry(430,8,4),M.gold2,-10,-6,-82,b);
+    void stripe;
+    /* railing lights round the deck edge */
+    const pos=[], col=[], cc=new THREE.Color(), pts=shape.getSpacedPoints(48);
+    pts.forEach((p,i)=>{ pos.push(p.x*.97,34,p.y*.95); cc.set(FEST[i%6]); col.push(cc.r,cc.g,cc.b); });
+    b.add(pointCloud(new Float32Array(pos),new Float32Array(col),new Float32Array(pos.length/3).fill(24),null,null,.5));
+    /* mast: the light ropes tie on here */
+    mesh(new THREE.CylinderGeometry(6,9,240,8),M.gold,-150,140,0,b);
+    mesh(new THREE.SphereGeometry(14,10,8),M.gold2,-150,264,0,b);
+    const sign=label(def.name,"#ffe7a3",1.0); sign.position.set(0,330,0); b.add(sign);
+    const L=(x,y,z,c,r)=>{ const m=mesh(new THREE.SphereGeometry(r||13,10,8),glowMat(c),x,y,z,b); return m; };
+    switch(def.kind){
+      case "lantern":{
+        for(const z of [-50,50]) for(const x of [-60,180]) mesh(new THREE.CylinderGeometry(5,5,150,6),M.gold,x,95,z,b);
+        for(const z of [-50,50]) { const bar=mesh(new THREE.CylinderGeometry(4,4,240,6),M.gold,60,170,z,b); bar.rotation.z=Math.PI/2; }
+        let k=0; for(const z of [-50,50]) for(let x=-40;x<=160;x+=40){
+          const c=FEST[k++%6]; mesh(new THREE.CylinderGeometry(3,3,26,4),M.gold,x,152,z,b);
+          const lan=mesh(new THREE.CylinderGeometry(15,15,30,10),glowMat(c),x,124,z,b);
+          mesh(new THREE.CylinderGeometry(17,17,4,10),M.gold,x,141,z,b); mesh(new THREE.CylinderGeometry(17,17,4,10),M.gold,x,107,z,b);
+          parts.bob.push({o:lan,base:124,amp:3,sp:1.6,ph:k}); }
+        break; }
+      case "fireworks":{
+        for(let i=0;i<5;i++){ const t=mesh(new THREE.CylinderGeometry(16,20,90,10,1,true),M.dark,-10+i*42,62,((i%2)?28:-28),b);
+          t.rotation.z=-.18+i*.09; mesh(new THREE.TorusGeometry(17,3,6,14),M.gold2,-10+i*42,106,((i%2)?28:-28),b).rotation.x=Math.PI/2; }
+        for(let i=0;i<4;i++){ const c=mesh(new THREE.BoxGeometry(50,40,50),i%2?M.red:M.gold,170-i*24,42+(i===3?40:0),(i%2?-40:40),b); c.rotation.y=i*.4; }
+        b.userData.launch=[V3(-10,110,-28),V3(32,110,28),V3(74,110,-28),V3(116,110,28),V3(158,110,-28)];
+        break; }
+      case "carousel":{
+        const plat=new THREE.Group(); plat.position.set(40,22,0); b.add(plat); parts.spin.push({o:plat,sp:.55});
+        mesh(new THREE.CylinderGeometry(150,150,14,24),M.ivory,0,8,0,plat);
+        mesh(new THREE.CylinderGeometry(20,20,170,10),M.gold,0,95,0,plat);
+        let cap=new THREE.ConeGeometry(165,70,16,1,true); mesh(cap,M.red,0,215,0,plat);
+        mesh(new THREE.TorusGeometry(165,6,6,32),M.gold2,0,180,0,plat).rotation.x=Math.PI/2;
+        const cols=[0xffd166,0xff6fae,0x5fd8e8,0x8fe36a,0xd46bff,0xff7a45];
+        for(let i=0;i<6;i++){ const a=i/6*Math.PI*2;
+          mesh(new THREE.CylinderGeometry(3,3,170,6),M.gold,Math.cos(a)*115,95,Math.sin(a)*115,plat);
+          const s=buildShipMesh(cols[i],0xffffff,.75); s.position.set(Math.cos(a)*115,80,Math.sin(a)*115); s.rotation.y=-a; plat.add(s);
+          parts.bob.push({o:s,base:80,amp:26,sp:1.8,ph:i*1.05}); }
+        break; }
+      case "livery":{
+        const turn=new THREE.Group(); turn.position.set(40,24,0); b.add(turn); parts.spin.push({o:turn,sp:.35});
+        mesh(new THREE.CylinderGeometry(110,120,16,24),M.dark,0,6,0,turn);
+        const show=buildShipMesh(0xf2c14e,0xfff1c0,1.7); show.position.set(0,46,0); turn.add(show); parts.showShip=show;
+        mesh(new THREE.CylinderGeometry(42,42,90,16),M.gold,-110,66,-50,b);
+        mesh(new THREE.CylinderGeometry(44,44,8,16),M.ivory,-110,112,-50,b);
+        const arm=mesh(new THREE.CylinderGeometry(6,6,160,8),M.brass,-60,140,50,b); arm.rotation.z=.9;
+        mesh(new THREE.ConeGeometry(14,30,10),M.dark,-2,182,50,b).rotation.z=-.7;
+        break; }
+      case "sweets":{
+        const tw=new THREE.Group(); tw.position.set(20,22,0); b.add(tw); parts.spin.push({o:tw,sp:.8});
+        for(let i=0;i<9;i++){ const r=100-i*10, t=mesh(new THREE.TorusGeometry(r,24-i*1.5,10,28),i%2?M.pink:M.white,0,24+i*30,0,tw);
+          t.rotation.x=Math.PI/2; t.rotation.z=i*.5; }
+        mesh(new THREE.ConeGeometry(18,46,10),M.pink,0,310,0,tw);
+        const ball=mesh(new THREE.SphereGeometry(46,16,12),M.red,-140,70,40,b); parts.spin.push({o:ball,sp:1.4});
+        mesh(new THREE.TorusGeometry(46,5,6,20),M.white,-140,70,40,b).rotation.y=.6;
+        break; }
+      case "band":{
+        for(let i=0;i<3;i++){ const h=new THREE.Group(); h.position.set(-20+i*90,70,(i-1)*40); b.add(h);
+          const bell=mesh(new THREE.ConeGeometry(48,110,18,1,true),M.brass,0,0,0,h); bell.rotation.z=-Math.PI/2; bell.position.x=40;
+          mesh(new THREE.CylinderGeometry(8,8,110,8),M.brass,-50,0,0,h).rotation.z=Math.PI/2;
+          h.rotation.y=-.5+i*.5; h.rotation.z=.35; parts.horn.push(h); }
+        for(const x of [140,190]){ mesh(new THREE.SphereGeometry(40,16,10,0,Math.PI*2,0,Math.PI/2),M.drum,x,30,-50,b);
+          mesh(new THREE.CylinderGeometry(40,40,4,16),M.ivory,x,31,-50,b); }
+        const beat=mesh(new THREE.TorusGeometry(80,4,6,32),glowMat(0xffd166,.8),40,120,0,b); beat.rotation.x=Math.PI/2; parts.beat=beat;
+        break; }
+    }
+    return b;
+  }
+
+  function buildRings(g){
+    const geo=new THREE.TorusGeometry(RING_R,9,8,44);
+    const im=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),RING_N);
+    const d=new THREE.Object3D(), c=new THREE.Color();
+    COURSE.rings.forEach((r,i)=>{ d.position.set(r.x,0,r.y); d.rotation.set(0,Math.atan2(r.tx,r.ty),0); d.updateMatrix();
+      im.setMatrixAt(i,d.matrix); im.setColorAt(i,c.set(ringHue(i)).multiplyScalar(.4)); });
+    im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.frustumCulled=false;
+    g.add(im); parts.rings=im;
+    const nx=mesh(new THREE.TorusGeometry(RING_R*1.08,14,10,48),glowMat(0xfff3c4,.95),0,0,0,g); nx.visible=false; parts.next=nx;
+    const nx2=mesh(new THREE.TorusGeometry(RING_R*1.25,4,6,48),glowMat(0xffd166,.6),0,0,0,g); nx2.visible=false; parts.next2=nx2;
+    const can=document.createElement("canvas"); can.width=256; can.height=128; parts.numCan=can;
+    const tex=new THREE.CanvasTexture(can); parts.numTex=tex;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false})); sp.scale.set(220,110,1); sp.visible=false; sp.renderOrder=7;
+    g.add(sp); parts.numSp=sp;
+    /* start and finish beacons */
+    const st=label("LANTERN RUN · START","#8fe36a",1.2), r0=COURSE.rings[0]; st.position.set(r0.x,RING_R+90,r0.y); g.add(st); parts.startLbl=st;
+  }
+  function ringHue(i){ return i===RING_N-1?"#fff3c4":TIER_HEX[Math.floor(i/(RING_N/TIER_HEX.length))%TIER_HEX.length]; }
+  function drawNum(n){
+    const c=parts.numCan.getContext("2d"); c.clearRect(0,0,256,128);
+    c.font="bold 84px Georgia, serif"; c.textAlign="center"; c.textBaseline="middle";
+    c.shadowColor="#ffb703"; c.shadowBlur=18; c.fillStyle="#fff1c4"; c.fillText(String(n),128,68);
+    parts.numTex.needsUpdate=true;
+  }
+
+  function build(){
+    if(G) return G;
+    G=new THREE.Group(); G.name="sfjJubilee"; G.visible=false; G.userData.sfrSkip=true;
+    buildBandstand(G);
+    const hubTop=V3(0,452,0), ropeCols=["#ffd166","#ff6fae","#5fd8e8","#8fe36a","#d46bff","#fff3d6"];
+    const ropePos=[], ropeCol=[], ends=[];
+    BARGES.forEach((def,k)=>{
+      const a=BARGE_ANG[k], b=buildBarge(def);
+      b.position.set(Math.cos(a)*BARGE_R,-10,Math.sin(a)*BARGE_R);
+      b.rotation.y=-a-Math.PI/2;           /* broadside to the hub: bow points along the loop */
+      G.add(b); parts.barges.push(b); b.userData.def=def; b.userData.ang=a;
+      b.updateMatrix(); ends.push(V3(-150,264,0).applyMatrix4(b.matrix));
+      parts.bob.push({o:b,base:-10,amp:12,sp:.7,ph:k*1.3,rock:true});
+    });
+    for(let k=0;k<6;k++){
+      for(const [a,b,sag] of [[hubTop,ends[k],360],[ends[k],ends[(k+1)%6],420]]){
+        const r=lightRope(a,b,sag,70,G,ropeCols); ropePos.push(...r.pos); ropeCol.push(...r.col);
+      }
+    }
+    G.add(pointCloud(new Float32Array(ropePos),new Float32Array(ropeCol),new Float32Array(ropePos.length/3).fill(34),null,null,.6));
+    buildRings(G);
+    G.traverse(o=>{ o.userData.sfrSkip=true; });
+    scene.add(G);
+    return G;
+  }
+  J.build=build;
+
+  /* ---------- particles: fireworks and confetti (world space) ---------- */
+  const PN=8000;
+  let P=null;
+  function particles(){
+    if(P) return P;
+    const pos=new Float32Array(PN*3), col=new Float32Array(PN*3), size=new Float32Array(PN), alpha=new Float32Array(PN);
+    const pts=pointCloud(pos,col,size,alpha,null,0);
+    pts.material.uniforms.uTw.value=0;
+    scene.add(pts);
+    P={pts,pos,col,size,alpha,vel:new Float32Array(PN*3),life:new Float32Array(PN),max:new Float32Array(PN),
+       grav:new Float32Array(PN),drag:new Float32Array(PN),tw:new Float32Array(PN),base:new Float32Array(PN),fade:new Float32Array(PN),cur:0,alive:0};
+    return P;
+  }
+  const tmpC=new THREE.Color();
+  function spark(x,y,z,vx,vy,vz,col,sz,life,grav,drag,tw){
+    const p=particles(), i=p.cur; p.cur=(p.cur+1)%PN;
+    p.pos[i*3]=x; p.pos[i*3+1]=y; p.pos[i*3+2]=z; p.vel[i*3]=vx; p.vel[i*3+1]=vy; p.vel[i*3+2]=vz;
+    tmpC.set(col); p.col[i*3]=tmpC.r; p.col[i*3+1]=tmpC.g; p.col[i*3+2]=tmpC.b;
+    p.size[i]=p.base[i]=sz; p.life[i]=p.max[i]=life; p.alpha[i]=1; p.grav[i]=grav||0; p.drag[i]=drag||0; p.tw[i]=tw||0;
+  }
+  const rockets=[];
+  function rocket(x,y,z,vx,vy,vz,fuse,shell){ rockets.push({x,y,z,vx,vy,vz,t:0,fuse,shell}); if(rockets.length>40) rockets.shift(); whistle(x,z); }
+  const pickCol=()=>FEST[Math.floor(Math.random()*FEST.length)];
+  function burst(x,y,z,shell){
+    const type=shell.type, c1=shell.c1||pickCol(), c2=shell.c2||pickCol(), s=shell.scale||1;
+    const R=()=>{ let a,b,c,l; do{ a=Math.random()*2-1; b=Math.random()*2-1; c=Math.random()*2-1; l=a*a+b*b+c*c; }while(l>1||l<.04); l=Math.sqrt(l); return [a/l,b/l,c/l]; };
+    if(type==="peony"||type==="crackle"){
+      const n=type==="crackle"?120:150;
+      for(let i=0;i<n;i++){ const d=R(), v=(250+Math.random()*60)*s;
+        spark(x,y,z,d[0]*v,d[1]*v,d[2]*v,i%3?c1:c2,24*s,1.7+Math.random()*.6,45,1.5,type==="crackle"?1:0); }
+    } else if(type==="ring"){
+      const ax=Math.random()*Math.PI, az=Math.random()*Math.PI, e=new THREE.Euler(ax,0,az), v3=new THREE.Vector3();
+      for(let i=0;i<100;i++){ const a=i/100*Math.PI*2; v3.set(Math.cos(a),0,Math.sin(a)).applyEuler(e).multiplyScalar(320*s);
+        spark(x,y,z,v3.x,v3.y,v3.z,c1,26*s,1.8,30,1.4,0); }
+      for(let i=0;i<40;i++){ const d=R(); spark(x,y,z,d[0]*90*s,d[1]*90*s,d[2]*90*s,c2,20*s,1.4,30,1.5,0); }
+    } else if(type==="willow"){
+      for(let i=0;i<130;i++){ const d=R(), v=(170+Math.random()*50)*s;
+        spark(x,y,z,d[0]*v,d[1]*v+40,d[2]*v,"#ffcf6b",20*s,3.2+Math.random(),95,.9,.8); }
+    } else if(type==="heart"){
+      const right=V3(), up=V3(); camera.matrixWorld.extractBasis(right,up,V3());
+      for(let i=0;i<110;i++){ const t=i/110*Math.PI*2, hx=16*Math.pow(Math.sin(t),3), hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+        const v=right.clone().multiplyScalar(hx*21*s).addScaledVector(up,hy*21*s);
+        spark(x,y,z,v.x,v.y,v.z,"#ff6fae",24*s,2.1,10,2.2,0); }
+    } else if(type==="hundred"){
+      /* the number 100 drawn in sparks, facing the camera */
+      const right=V3(), up=V3(); camera.matrixWorld.extractBasis(right,up,V3());
+      const g=[]; const W=150*s, H=210*s;
+      for(let i=0;i<=14;i++) g.push([-W*2.2,-H/2+i*H/14]);                          /* 1 */
+      for(let i=1;i<=4;i++) g.push([-W*2.2-i*W*.13,H/2-i*H*.06]);
+      for(let i=-3;i<=3;i++) g.push([-W*2.2+i*W*.12,-H/2]);
+      for(const cx of [0,W*2.1]) for(let i=0;i<34;i++){ const a=i/34*Math.PI*2; g.push([cx+Math.cos(a)*W*.78,Math.sin(a)*H/2]); }
+      for(const q of g){ const v=right.clone().multiplyScalar(q[0]*2.6).addScaledVector(up,q[1]*2.6);
+        spark(x,y,z,v.x,v.y,v.z,"#ffd166",28*s,2.6,6,2.6,.35);
+        spark(x,y,z,v.x*1.02,v.y*1.02,v.z*1.02,"#fff6d0",14*s,2.2,6,2.6,.6); }
+      for(let i=0;i<60;i++){ const d=R(); spark(x,y,z,d[0]*420*s,d[1]*420*s,d[2]*420*s,c1,18*s,1.3,40,1.6,1); }
+    }
+    for(let i=0;i<10;i++) spark(x,y,z,0,0,0,"#ffffff",(90+i*14)*s,.18+i*.012,0,0,0);   /* the flash */
+    pop(x,z,type);
+  }
+  /* sound: built from the game's own synth; quiet with distance */
+  function nearVol(x,z){ const d=Math.hypot(x-ship.x,z-ship.y); return clamp(1-d/12000,0,1); }
+  function whistle(x,z){ const v=nearVol(x,z); if(v<.05||!SND.tone) return; SND.tone({f:900+Math.random()*300,f2:2200,dur:.9,type:"sine",vol:.05*v}); }
+  function pop(x,z,type){ const v=nearVol(x,z); if(v<.03) return;
+    if(SND.tone){ SND.tone({f:120,f2:40,dur:.5,type:"sawtooth",vol:.2*v});
+      if(type==="crackle"||type==="willow"||type==="hundred") for(let i=0;i<6;i++) SND.tone({f:2400+Math.random()*1800,dur:.04,type:"square",vol:.04*v,delay:.35+Math.random()*.6}); }
+    else if(SND.smallBoom) SND.smallBoom(); }
+  function fanfare(){ if(!SND.tone) { if(SND.levelUp) SND.levelUp(); return; }
+    [[523,0],[659,.12],[784,.24],[1046,.42],[784,.62],[1046,.74]].forEach(([f,d])=>SND.tone({f,dur:.34,type:"triangle",vol:.16,delay:d})); }
+  function chime(i){ if(!SND.tone) return; const f=440*Math.pow(2,(i%24)/12); SND.tone({f,dur:.22,type:"sine",vol:.12}); SND.tone({f:f*1.5,dur:.18,type:"sine",vol:.05,delay:.05}); }
+
+  function stepParticles(dt){
+    if(!P) return;
+    const p=P; let alive=0;
+    for(const r of rockets){ r.t+=dt; r.vy-=60*dt; r.x+=r.vx*dt; r.y+=r.vy*dt; r.z+=r.vz*dt;
+      spark(r.x,r.y,r.z,(Math.random()-.5)*30,(Math.random()-.5)*30-20,(Math.random()-.5)*30,"#ffcf8a",14,.55,20,1,0); }
+    for(let k=rockets.length-1;k>=0;k--){ const r=rockets[k]; if(r.t>=r.fuse){ rockets.splice(k,1); burst(r.x,r.y,r.z,r.shell); } }
+    for(let i=0;i<PN;i++){
+      if(p.life[i]<=0){ if(p.alpha[i]!==0) p.alpha[i]=0; continue; }
+      alive++;
+      p.life[i]-=dt; const f=Math.max(0,p.life[i]/p.max[i]), dr=Math.exp(-p.drag[i]*dt);
+      p.vel[i*3]*=dr; p.vel[i*3+1]=p.vel[i*3+1]*dr-p.grav[i]*dt; p.vel[i*3+2]*=dr;
+      p.pos[i*3]+=p.vel[i*3]*dt; p.pos[i*3+1]+=p.vel[i*3+1]*dt; p.pos[i*3+2]+=p.vel[i*3+2]*dt;
+      let a=f<.35?f/.35:1; if(p.tw[i]>0) a*=1-p.tw[i]*(Math.random()<.5?.85:0);
+      p.alpha[i]=a; p.size[i]=p.base[i]*(.6+.4*f);
+    }
+    p.alive=alive;
+    const g=p.pts.geometry;
+    g.attributes.position.needsUpdate=true; g.attributes.pcol.needsUpdate=true; g.attributes.palpha.needsUpdate=true; g.attributes.psize.needsUpdate=true;
+  }
+  J.burst=burst; J.rocket=rocket; J.particleCount=()=>P?P.alive:0;
+
+  const SHELLS=["peony","peony","ring","willow","crackle","heart","peony","ring"];
+  function volley(big){
+    if(!G) return;
+    const n=big?6:1+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++){
+      const k=Math.floor(Math.random()*6), b=parts.barges[k], wp=V3();
+      if(b.userData.def.kind==="fireworks"&&b.userData.launch) wp.copy(b.userData.launch[i%5]).applyMatrix4(b.matrixWorld);
+      else b.getWorldPosition(wp);
+      const tier=TIER_HEX[Math.floor(Math.random()*TIER_HEX.length)];
+      rocket(wp.x,wp.y+60,wp.z,(Math.random()-.5)*120,560+Math.random()*180,(Math.random()-.5)*120,1.25+Math.random()*.5,
+        {type:SHELLS[Math.floor(Math.random()*SHELLS.length)],c1:tier,c2:pickCol(),scale:1.4+Math.random()*.6});
+    }
+    if(big||Math.random()<.16){ const h=V3(); G.getWorldPosition(h);
+      rocket(h.x,h.y+520,h.z,0,620,0,1.4,{type:"hundred",c1:"#ffd166",scale:1.2}); }
+  }
+
+  /* ---------- the Lantern Run ---------- */
+  let run=null;
+  J.run=()=>run;
+  function startRun(){
+    run={phase:"armed",next:0,t:0,sector:ship.sector,lastX:ship.x,lastY:ship.y,splits:[]};
+    lockHost=ship.sector;
+    toast("LANTERN RUN — FLY THROUGH RING 1 TO START THE CLOCK","#ffd166",5,true);
+    if(SND.questAccept) SND.questAccept();
+    drawNum(1);
+  }
+  function endRun(msg,col){ run=null; lockHost=null; if(msg) toast(msg,col||"var(--hud-amber)",4); hudRun(); }
+  J.endRun=endRun; J.startRun=startRun;
+  function finishRun(){
+    const d=D(), t=run.t, first=!d.fin, newBest=!d.best||t<d.best;
+    d.fin=(d.fin||0)+1; if(newBest) d.best=Math.round(t*100)/100;
+    let gift=first?25:3;
+    d.fw=(d.fw||0)+gift;
+    if(first){ d.paint=true; d.on=true; }
+    run=null; lockHost=null;
+    toast((newBest?"NEW BEST! ":"")+"LANTERN RUN COMPLETE · "+fmtT(t)+(first?" · JUBILEE LIVERY UNLOCKED":"")+" · +"+gift+" FIREWORKS","#ffd166",7,true);
+    fanfare(); addXp("explore",first?150:30);
+    finale=4.2; hudRun(); hudChip(true);
+    try{ saveGame(false); }catch(e){}
+  }
+  let finale=0;
+  const fmtT=t=>{ const m=Math.floor(t/60), s=t-m*60; return m+":"+(s<10?"0":"")+s.toFixed(1); };
+  J.fmtT=fmtT;
+  function stepRun(dt,hub){
+    if(!run) return;
+    if(!started||ship.dead){ endRun(ship.dead?"LANTERN RUN ENDED":"",null); return; }
+    if(ship.sector!==run.sector){ endRun("LANTERN RUN ABANDONED — YOU LEFT THE SECTOR"); return; }
+    if(Math.hypot(ship.x-hub.x,ship.y-hub.y)>COURSE_CLEAR+3500){ endRun("LANTERN RUN ABANDONED — TOO FAR FROM THE COURSE"); return; }
+    if(run.phase==="go"&&!paused()){ run.t+=dt; if(run.t>RUN_MAX){ endRun("LANTERN RUN TIMED OUT"); return; } }
+    const r=COURSE.rings[run.next], cx=hub.x+r.x, cy=hub.y+r.y;
+    const s0=(run.lastX-cx)*r.tx+(run.lastY-cy)*r.ty, s1=(ship.x-cx)*r.tx+(ship.y-cy)*r.ty;
+    let hit=Math.hypot(ship.x-cx,ship.y-cy)<RING_R*.85;
+    if(!hit&&s0<0&&s1>=0){ const f=s0/(s0-s1), px=run.lastX+(ship.x-run.lastX)*f, py=run.lastY+(ship.y-run.lastY)*f;
+      hit=Math.hypot(px-cx,py-cy)<RING_R*1.05; }
+    run.lastX=ship.x; run.lastY=ship.y;
+    if(hit){
+      if(run.phase==="armed"){ run.phase="go"; run.t=0; toast("GO!","#8fe36a",1.4,true); }
+      chime(run.next); run.splits.push(run.t);
+      spark(cx,0,cy,0,0,0,ringHue(run.next),240,.35,0,0,0);
+      run.next++;
+      if(run.next>=RING_N){ finishRun(); return; }
+      drawNum(run.next+1);
+      if(run.next%25===0) toast("RING "+run.next+" · "+fmtT(run.t),"#ffd166",2);
+    }
+  }
+  J.stepRun=stepRun;
+
+  /* ---------- Jubilee livery: gold paint and a confetti trail ---------- */
+  let paintedMesh=null, paintScan=0;
+  function paint(on){
+    if(typeof playerMesh==="undefined"||!playerMesh) return;
+    playerMesh.traverse(o=>{
+      if(!o.isMesh||o===shieldMesh) return;
+      if(!on){ if(o.userData.sfjOrig){ o.material=o.userData.sfjOrig; delete o.userData.sfjOrig; } return; }
+      if(o.userData.sfjOrig||Array.isArray(o.material)) return;
+      const m=o.material; if(!m||!(m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial)) return;
+      if(m.transparent||m.blending===THREE.AdditiveBlending) return;
+      const em=m.emissive?(m.emissive.r+m.emissive.g+m.emissive.b)*(m.emissiveIntensity||1):0;
+      if(em>.5) return;                                   /* engines and nav lights keep their glow */
+      const L=m.color?(.3*m.color.r+.59*m.color.g+.11*m.color.b):.5, n=m.clone();
+      n.color.setHex(L>.42?0xf2c14e:(L>.16?0xc8902a:0x3a1d5c));
+      if(n.isMeshStandardMaterial){ n.metalness=Math.max(n.metalness||0,.8); n.roughness=Math.min(n.roughness===undefined?.5:n.roughness,.3); n.envMapIntensity=1.2; }
+      if(n.emissive) n.emissive.setHex(L>.16?0x2a1a00:0x0c0414);
+      n.userData=Object.assign({},m.userData,{sfjPaint:true});
+      o.userData.sfjOrig=m; o.material=n;
+    });
+    paintedMesh=on?playerMesh:null;
+  }
+  J.paint=paint;
+  function stepPaint(dt){
+    const d=D(), on=!!(d.paint&&d.on&&started);
+    if(!on){ if(paintedMesh) paint(false); return; }
+    paintScan-=dt;
+    if(paintedMesh!==playerMesh||paintScan<=0){ paint(true); paintScan=2; }
+    const v=Math.hypot(ship.vx,ship.vy);
+    if(v>70&&!ship.dead&&playerMesh&&playerMesh.visible){
+      const n=Math.min(4,Math.ceil(dt*(30+v*.08))), ca=Math.cos(ship.angle), sa=Math.sin(ship.angle);
+      for(let i=0;i<n;i++){ const off=(Math.random()-.5)*36;
+        spark(ship.x-ca*34-sa*off,6+(Math.random()-.5)*14,ship.y-sa*34+ca*off,
+          -ca*40+(Math.random()-.5)*60,(Math.random()-.5)*40,-sa*40+(Math.random()-.5)*60,
+          FEST[Math.floor(Math.random()*7)],9+Math.random()*7,1.3+Math.random()*.6,0,1.2,.7); }
+    }
+  }
+
+  /* ---------- player fireworks ---------- */
+  function launchFirework(){
+    const d=D();
+    if(!started||ship.dead||docked||paused()) return false;
+    if(!(d.fw>0)){ toast("NO FIREWORKS IN THE HOLD — FIND THE CENTENNIAL JUBILEE","var(--hud-amber)",3); return false; }
+    d.fw--; const ca=Math.cos(ship.angle), sa=Math.sin(ship.angle);
+    const shells=["peony","ring","willow","crackle","heart","hundred"];
+    const sh=shells[Math.floor(Math.random()*shells.length)];
+    rocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+ca*720,300,ship.vy+sa*720,1.5,{type:sh,c1:pickCol(),c2:pickCol(),scale:sh==="hundred"?.75:1});
+    hudChip(true);
+    if(d.fw===0||d.fw%5===0) try{ saveGame(false); }catch(e){}
+    return true;
+  }
+  J.launchFirework=launchFirework;
+  addEventListener("keydown",e=>{ if(e.code==="KeyJ"&&!e.repeat){ if(launchFirework()) e.preventDefault(); } });
+
+  /* ---------- HUD: firework chip, run panel, arrow to the next ring ---------- */
+  let chipEl=null, runEl=null, arrowEl=null, chipKey="", chipT=0;
+  function css(el,s){ for(const k in s) el.style[k]=s[k]; return el; }
+  function ensureHud(){
+    if(chipEl) return;
+    chipEl=css(document.createElement("button"),{position:"fixed",zIndex:6,display:"none",font:"bold 12px 'Lucida Console',monospace",letterSpacing:"1px",
+      color:"#ffd166",background:"rgba(20,12,2,.78)",border:"1px solid rgba(255,209,102,.6)",borderRadius:"14px",padding:"6px 12px",cursor:"pointer",
+      boxShadow:"0 0 12px rgba(255,183,3,.25)",whiteSpace:"nowrap"});
+    chipEl.id="sfjchip"; chipEl.title="Launch a firework (J)";
+    chipEl.addEventListener("click",ev=>{ ev.stopPropagation(); launchFirework(); });
+    if(chipEl.addEventListener) chipEl.addEventListener("pointerdown",ev=>ev.stopPropagation());
+    document.body.appendChild(chipEl);
+    runEl=css(document.createElement("div"),{position:"fixed",zIndex:6,display:"none",left:"50%",top:"64px",transform:"translateX(-50%)",
+      font:"12px 'Lucida Console',monospace",letterSpacing:"1px",color:"#ffe7a3",background:"linear-gradient(180deg,rgba(40,24,4,.86),rgba(16,9,2,.86))",
+      border:"1px solid rgba(255,209,102,.55)",borderRadius:"10px",padding:"8px 16px",textAlign:"center",pointerEvents:"none",boxShadow:"0 0 18px rgba(255,183,3,.22)"});
+    runEl.id="sfjrun"; document.body.appendChild(runEl);
+    arrowEl=css(document.createElement("div"),{position:"fixed",zIndex:6,display:"none",width:"0",height:"0",pointerEvents:"none",
+      borderTop:"14px solid transparent",borderBottom:"14px solid transparent",borderLeft:"26px solid #ffd166",filter:"drop-shadow(0 0 6px #ffb703)"});
+    arrowEl.id="sfjarrow"; document.body.appendChild(arrowEl);
+  }
+  function hudChip(force){
+    ensureHud(); const d=D();
+    const show=started&&!ship.dead&&(d.fw>0||inHost);
+    const txt="✦ FIREWORKS ×"+(d.fw||0)+(IS_TOUCH?"":"  [J]");
+    const key=show+"|"+txt;
+    if(key!==chipKey||force){ chipKey=key; chipEl.style.display=show?"block":"none"; chipEl.textContent=txt; }
+    if(show){ const rc=$("radar"), r=rc&&rc.getBoundingClientRect?rc.getBoundingClientRect():null;
+      if(r&&r.width>0){ const below=r.bottom+40<innerHeight;
+        css(chipEl,{left:Math.round(r.left+r.width/2)+"px",top:Math.round(below?r.bottom+8:r.top-38)+"px",transform:"translateX(-50%)",right:"",bottom:""}); }
+      else css(chipEl,{right:"16px",bottom:"16px",left:"",top:"",transform:""}); }
+  }
+  function hudRun(){
+    ensureHud();
+    if(!run){ runEl.style.display="none"; arrowEl.style.display="none"; return; }
+    const d=D();
+    runEl.style.display="block";
+    runEl.innerHTML='<div style="font-size:10px;color:#d9b56a;letter-spacing:3px">LANTERN RUN</div>'+
+      '<div style="font-size:22px;color:#fff3d6;margin:2px 0">'+(run.phase==="go"?fmtT(run.t):"READY")+'</div>'+
+      '<div>RING <b style="color:#ffd166">'+Math.min(RING_N,run.next+1)+'</b> / '+RING_N+(d.best?' &nbsp;·&nbsp; BEST '+fmtT(d.best):'')+'</div>';
+  }
+  const pv=new THREE.Vector3();
+  function hudArrow(hub){
+    if(!run||paused()){ if(arrowEl) arrowEl.style.display="none"; return; }
+    const r=COURSE.rings[run.next]; pv.set(hub.x+r.x,0,hub.y+r.y).project(camera);
+    const behind=pv.z>1; let x=pv.x, y=pv.y; if(behind){ x=-x; y=-y; }
+    if(!behind&&Math.abs(x)<.92&&Math.abs(y)<.88){ arrowEl.style.display="none"; return; }
+    const a=Math.atan2(-y,x), m=Math.max(Math.abs(Math.cos(a))/.9,Math.abs(Math.sin(a))/.84);
+    const sx=innerWidth/2+Math.cos(a)/m*innerWidth/2, sy=innerHeight/2+Math.sin(a)/m*innerHeight/2;
+    css(arrowEl,{display:"block",left:(sx-13)+"px",top:(sy-14)+"px",transform:"rotate("+a+"rad)"});
+  }
+
+  /* ---------- interaction: the bandmaster, the plaque and the barges ---------- */
+  function hubWorld(){ return site(host()); }
+  function nearest(){
+    if(!G||!inHost) return null;
+    const h=hubWorld();
+    const pq=V3(); parts.plaque.getWorldPosition(pq);
+    if(Math.hypot(ship.x-pq.x,ship.y-pq.z)<PLAQUE_REACH) return {kind:"plaque"};
+    if(Math.hypot(ship.x-h.x,ship.y-h.y)<HUB_REACH) return {kind:"hub"};
+    for(const b of parts.barges){ const w=V3(); b.getWorldPosition(w);
+      if(Math.hypot(ship.x-w.x,ship.y-w.z)<BARGE_REACH) return {kind:"barge",def:b.userData.def}; }
+    return null;
+  }
+  J.nearest=nearest;
+  J.prompt=function(pr){
+    const n=nearest(); if(!n) return pr;
+    if(n.kind==="plaque") return "PRESS [E] — READ THE CENTENNIAL PLAQUE";
+    if(n.kind==="hub") return run?"PRESS [E] — CALL OFF THE LANTERN RUN":"PRESS [E] — HAIL THE BANDMASTER ✦ LANTERN RUN";
+    const def=n.def, d=D();
+    if(def.kind==="fireworks") return "PRESS [E] — "+(d.ration===stopIx(Date.now())?"VISIT":"COLLECT FREE FIREWORKS AT")+" THE FIREWORK BARGE";
+    if(def.kind==="livery") return "PRESS [E] — "+(d.paint?(d.on?"REMOVE":"APPLY")+" THE JUBILEE LIVERY":"VISIT THE LIVERY BARGE");
+    return "PRESS [E] — VISIT THE "+def.name;
+  };
+  const GOLD="#ffd166";
+  const LINES={
+    lantern:"Every lantern on this barge was lit by hand. One hundred of them light the Run tonight. Fly straight through, captain, and mind the paper.",
+    carousel:"Round and round, just like the galaxy! Six little ships, one for every barge. The gold one is everyone's favourite.",
+    sweets:"Stardust floss, comet brittle, nebula fudge. On the house tonight. Don't tell the Syndicate.",
+    band:"We play the same tune in every sector we visit. You'll know us by the brass before you see the lanterns."
+  };
+  J.interact=function(){
+    const n=nearest(); if(!n) return false;
+    const d=D();
+    if(n.kind==="plaque"){
+      openNpcChat("Centennial Plaque","BUILD 100 · DECEMBER 2026",
+        "Stellar Frontier — build 100. Made by Ian and Claude.\n\n"+
+        "One hundred builds: new skies, thirty sectors, a galaxy redrawn, and a lot of late nights.\n\n"+
+        "This carnival travels the frontier so that every captain can share the celebration. Raise a firework for the next hundred.",
+        {color:GOLD});
+      if(!d.plaque){ d.plaque=1; addXp("explore",25); }
+      return true;
+    }
+    if(n.kind==="hub"){
+      if(run){ endRun("LANTERN RUN CALLED OFF","var(--hud-amber)"); return true; }
+      const best=d.best?"Your best: "+fmtT(d.best)+". ":"";
+      openNpcChat("Bandmaster Oriel Vance","CENTENNIAL JUBILEE · BANDMASTER",
+        "Welcome to the Centennial Jubilee, captain! One hundred builds of this old frontier, and we're celebrating in every sector, two hours at a time.\n\n"+
+        "The Lantern Run: one hundred rings, through the barges and round the grand loop, then home to the bandstand. "+best+
+        (d.fin?"Beat your time and the Firework Barge sends you three more rockets.":"Finish it once and the Livery Barge paints your ship Jubilee gold, with a stack of fireworks besides."),
+        {color:GOLD, offer:{kind:"JUBILEE · TIME TRIAL", objective:"Fly through all 100 rings in order. The clock starts at ring 1.",
+          location:"Lantern Run, "+sectors[ship.sector].name, note:d.best?"YOUR BEST "+fmtT(d.best):"FIRST FINISH: JUBILEE LIVERY + 25 FIREWORKS"},
+         onAccept:()=>startRun()});
+      try{ const h=document.querySelector("#ndoffer .ndofhead span"); if(h) h.textContent="JUBILEE EVENT";
+        const a=$("ndaccept"); if(a&&a.firstChild&&a.firstChild.nodeType===3) a.firstChild.nodeValue="START THE RUN"; }catch(e){}
+      return true;
+    }
+    const def=n.def;
+    if(def.kind==="fireworks"){
+      const k=stopIx(Date.now());
+      if(d.ration!==k){ d.ration=k; d.fw=(d.fw||0)+3; hudChip(true); if(SND.pickupItem) SND.pickupItem();
+        openNpcChat(def.keeper,def.name,"Three rockets for the captain, with the Jubilee's compliments! Press J, or tap the firework button, and aim for the sky. Come back at our next stop for more.",{color:"#ff7a45"});
+        try{ saveGame(false); }catch(e){} }
+      else openNpcChat(def.keeper,def.name,"That's your ration for this stop. The Lantern Run pays out in rockets too, if you're quick.",{color:"#ff7a45"});
+      return true;
+    }
+    if(def.kind==="livery"){
+      if(d.paint){ d.on=!d.on; toast(d.on?"JUBILEE LIVERY APPLIED":"JUBILEE LIVERY REMOVED",GOLD,3); if(SND.equip) SND.equip(); try{ saveGame(false); }catch(e){} }
+      else openNpcChat(def.keeper,def.name,"Gold leaf, a lacquer finish and a confetti trail you can see from the next sector. I only paint ships that have finished the Lantern Run. Go on, captain, the bandmaster's waiting.",{color:GOLD});
+      return true;
+    }
+    openNpcChat(def.keeper,def.name,LINES[def.kind]||"Welcome to the Jubilee!",{color:"#ff9ac8"});
+    return true;
+  };
+
+  /* ---------- radar and galaxy map ---------- */
+  J.radar=function(){
+    if(!started||!G||!inHost) return;
+    const W=radarC.width, R=W/2, k=W/170, range=(window.SFR&&SFR.radarRange)||3200, Ri=R-11*k, sc=Ri/range, c=rctx;
+    const h=hubWorld(), Pp=(x,y)=>[R+(x-ship.x)*sc, R+(y-ship.y)*sc];
+    c.save(); c.setTransform(1,0,0,1,0,0);
+    const clampRim=p=>{ const dx=p[0]-R, dy=p[1]-R, l=Math.hypot(dx,dy), lim=Ri-6*k; return l>lim?[R+dx/l*lim,R+dy/l*lim,true]:[p[0],p[1],false]; };
+    const star=(x,y,s,col)=>{ c.fillStyle=col; c.beginPath(); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2-Math.PI/2, r=i%2?s*.45:s; c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } c.closePath(); c.fill(); };
+    const hp=clampRim(Pp(h.x,h.y)); c.globalAlpha=hp[2]?.85:1; star(hp[0],hp[1],7*k,"#ffd166");
+    if(run){ const r=COURSE.rings[run.next], q=clampRim(Pp(h.x+r.x,h.y+r.y));
+      c.globalAlpha=1; c.strokeStyle="#fff3c4"; c.lineWidth=2*k; c.beginPath(); c.arc(q[0],q[1],4.5*k,0,Math.PI*2); c.stroke(); }
+    c.restore();
+  };
+  J.gmapSvg=function(out,W,H){
+    const i=host(); if(!out||!out.S) return "";
+    if(typeof gmShown==="function"&&!gmShown(i)) return "";
+    const x=W/2+(SECTOR_LAYOUT[i][0]-GM.cx)*out.S, y=H/2+(SECTOR_LAYOUT[i][1]-GM.cy)*out.S, R=(out.R||10)+14;
+    const pts=[]; for(let k=0;k<8;k++){ const a=k/8*Math.PI*2-Math.PI/2, r=k%2?R*.32:R*.72; pts.push((x+Math.cos(a)*r).toFixed(1)+","+(y+Math.sin(a)*r).toFixed(1)); }
+    return `<g class="sfjgm" pointer-events="none"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R.toFixed(1)}" fill="none" stroke="#ffd166" stroke-width="1.6" stroke-dasharray="3 5" opacity=".9">`+
+      `<animateTransform attributeName="transform" type="rotate" from="0 ${x.toFixed(1)} ${y.toFixed(1)}" to="360 ${x.toFixed(1)} ${y.toFixed(1)}" dur="9s" repeatCount="indefinite"/></circle>`+
+      `<polygon points="${pts.join(" ")}" fill="#ffd166" opacity=".95" transform="translate(${(R*.78).toFixed(1)},${(-R*.78).toFixed(1)})">`+
+      `<animate attributeName="opacity" values=".95;.35;.95" dur="1.6s" repeatCount="indefinite"/></polygon></g>`;
+  };
+  J.gmapChip=function(){
+    const i=host();
+    return `<span class="gmchip" style="--tc:#ffd166">✦ JUBILEE IN <b>${sectors[i].name.toUpperCase()}</b>${PREVIEW?"":" · SAILS IN "+fmtLeft(leavesInMs())}</span>`;
+  };
+  J.gmapTip=function(i){ if(i!==host()) return "";
+    return `<div style="margin-top:6px;color:#ffd166;font-weight:bold">✦ THE CENTENNIAL JUBILEE IS HERE</div>`+
+      `<div style="color:#d9b56a">Lantern Run, fireworks and the build 100 plaque.${PREVIEW?"":" Sails on in "+fmtLeft(leavesInMs())+"."}</div>`; };
+
+  /* ---------- per-frame ---------- */
+  let inHost=false, lastHost=null, wasIn=false, showT=2, tAcc=0, announced={}, lastStop=null;
+  J.reset=function(){ try{ delete ship.jubilee; }catch(e){} if(run){ run=null; lockHost=null; } finale=0; rockets.length=0; if(paintedMesh) paint(false); paintedMesh=null; hudRun(); };
+  J.tick=function(dt){
+    tAcc+=dt;
+    const hi=host(); const sec=sectors[ship.sector];
+    inHost=started&&ship.sector===hi&&!!sec;
+    if(lastStop!==null&&!PREVIEW&&stopIx(Date.now())!==lastStop&&started&&ship.sector===lastHost&&lastHost!==hi&&!run)
+      toast("THE CENTENNIAL JUBILEE PACKS UP AND SAILS FOR "+sectors[hi].name.toUpperCase(),"#ffd166",6);
+    lastStop=stopIx(Date.now());
+    if(inHost){ build(); const s=site(hi);
+      if(lastHost!==hi){ G.position.set(s.x,0,s.y); G.updateMatrixWorld(true); }
+      G.visible=true;
+      if(!wasIn){ const k=hi+":"+lastStop;
+        if(!announced[k]){ announced[k]=1; toast("♪ THE CENTENNIAL JUBILEE IS IN "+sec.name.toUpperCase()+" ♪","#ffd166",6,true); showT=1.2; } }
+    } else if(G) G.visible=false;
+    wasIn=inHost; lastHost=hi;
+    const scale=(canvas&&canvas.height?canvas.height:innerHeight)/(2*Math.tan(camera.fov*Math.PI/360));
+    for(const m of ptMats){ m.uniforms.uScale.value=scale; m.uniforms.uTime.value=tAcc; }
+    if(inHost){
+      const h=site(hi);
+      /* life on the barges */
+      for(const s of parts.spin) s.o.rotation.y+=s.sp*dt;
+      for(const b of parts.bob){ const v=Math.sin(tAcc*b.sp+(b.ph||0));
+        b.o.position.y=b.base+v*b.amp; if(b.rock) b.o.rotation.z=v*.03;
+        if(b.pulse) { const s=b.pulse*(1+.12*Math.sin(tAcc*5)); b.o.scale.set(s,s,1); } }
+      const beat=.5+.5*Math.sin(tAcc*Math.PI*2*1.1);
+      for(const hn of parts.horn) hn.scale.setScalar(1+.06*beat);
+      if(parts.beat){ const s=1+beat*.35; parts.beat.scale.set(s,s,s); parts.beat.material.opacity=.25+.6*(1-beat); }
+      parts.holo.position.y=760+Math.sin(tAcc*1.3)*16; parts.holo.material.opacity=.85+.15*Math.sin(tAcc*3.1);
+      parts.halo.rotation.set(Math.PI/2+Math.sin(tAcc*.6)*.35,tAcc*.4,0); parts.halo2.rotation.set(Math.PI/2+Math.cos(tAcc*.5)*.4,-tAcc*.3,0);
+      parts.halo.position.y=parts.halo2.position.y=parts.holo.position.y;
+      /* rings: a chasing wave of light when idle, progress colours during a run */
+      const im=parts.rings, c=tmpC;
+      for(let i=0;i<RING_N;i++){
+        let k;
+        if(run){ k=i<run.next?.12:(i===run.next?0:(i<run.next+6?.85-(i-run.next)*.08:.32)); }
+        else { const w=(tAcc*14-i)%RING_N, wv=w<0?w+RING_N:w; k=.32+.68*Math.exp(-wv*.45); }
+        im.setColorAt(i,c.set(ringHue(i)).multiplyScalar(k));
+      }
+      if(im.instanceColor) im.instanceColor.needsUpdate=true;
+      if(run){ const r=COURSE.rings[run.next], pul=1+.08*Math.sin(tAcc*7);
+        parts.next.visible=parts.next2.visible=parts.numSp.visible=true;
+        for(const o of [parts.next,parts.next2]){ o.position.set(r.x,0,r.y); o.rotation.set(0,Math.atan2(r.tx,r.ty),0); }
+        parts.next.scale.setScalar(pul); parts.next2.scale.setScalar(1+.25*((tAcc*1.5)%1)); parts.next2.material.opacity=.7*(1-((tAcc*1.5)%1));
+        parts.numSp.position.set(r.x,RING_R+110,r.y); parts.startLbl.visible=false;
+      } else { parts.next.visible=parts.next2.visible=parts.numSp.visible=false; parts.startLbl.visible=true; }
+      /* the show */
+      const dh=Math.hypot(ship.x-h.x,ship.y-h.y);
+      if(dh<16000){ showT-=dt; if(showT<=0){ volley(false); showT=2.4+Math.random()*3.2; } }
+      if(finale>0){ finale-=dt; if(Math.random()<dt*3.2) volley(true); }
+      stepRun(dt,h);
+      hudArrow(h);
+    } else if(run&&!lockHost) endRun("");
+    else if(run) stepRun(dt,site(run.sector));
+    stepPaint(dt);
+    stepParticles(dt);
+    chipT-=dt; if(chipT<=0){ chipT=.5; hudChip(); }
+    if(run&&Math.floor(tAcc*10)!==Math.floor((tAcc-dt)*10)) hudRun();
+  };
+  /* galaxy map hooks: sparkle on the host sector, a chip with where it is, a line in the tooltip */
+  try{
+    const gb=gmBuild; gmBuild=function(W,H){ const o=gb(W,H);
+      try{ const add=J.gmapSvg(o,W,H); if(add) o.svg=o.svg.replace(/<\/svg>$/,add+"</svg>"); }catch(e){} return o; };
+    const rg=renderGmap; renderGmap=function(){ rg.apply(this,arguments);
+      try{ const el=$("gmapsub"); if(el) el.innerHTML+=J.gmapChip(); }catch(e){} };
+    const gt=gmapTipHtml; gmapTipHtml=function(i){ return gt(i)+(J.gmapTip(i)||""); };
+  }catch(e){ console.warn("SFJ map hooks",e); }
+  return J;
+})();
+window.SFJ=SFJ;
+
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
   update(dt);
   syncScene(dt);
+  try{ SFJ.tick(dt); }catch(e){ console.warn(e); }
   renderFrame();
   drawRadar(sectors[ship.sector]);
+  try{ SFJ.radar(); }catch(e){}
   requestAnimationFrame(frame);
 }
 initTouchControls();
