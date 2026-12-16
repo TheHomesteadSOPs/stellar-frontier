@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.27.0 pre-alpha · build 100</title>
+<title>Stellar Frontier v5.28.0 pre-alpha · build 101</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.27.0-pre-alpha · b100</span></div>
+    <span style="color:#3d525a">BUILD v5.28.0-pre-alpha · b101</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6326,6 +6326,92 @@
   }
   SFR.fitStation=function(g){ try{ return g?fitStation(g):g; }catch(e){ console.warn("art: station size skipped",e); return g; } };
   SFR.sizeOf=(name)=>SIZE_H[name]?{h:SIZE_H[name]}:(SIZE_W[name]?{w:SIZE_W[name]}:null);
+  /* ===== unique stations (b101) ===== */
+  /* Highpoint Spire (Obsidian Rift): a tiered black-glass spire on an upturned basalt peak, lava falling from its underside, three docking arms high up and a ring of floating shards */
+  function buildHighpointSpire(sz){
+    const O=obsKit(), g=new THREE.Group(), s=sz, R=rng(8801);
+    const peak=add(g,new THREE.ConeGeometry(s*.34,s*.62,7),O.basalt,0,-s*.33,0,Math.PI,0,0); peak.scale.set(1,1,.85);
+    for(let i=0;i<9;i++){ const a=R()*TAU2, d=s*(.08+R()*.2); add(g,rockGeo(i),O.rock,Math.cos(a)*d,-s*(.1+R()*.2),Math.sin(a)*d).scale.setScalar(s*(.05+R()*.05)); }
+    for(let i=0;i<5;i++){ const a=i/5*TAU2+.3; tFil(g,[[Math.cos(a)*s*.26,-s*.06,Math.sin(a)*s*.26],[Math.cos(a)*s*.2,-s*.3,Math.sin(a)*s*.2],[Math.cos(a)*s*.08,-s*.58,Math.sin(a)*s*.08]],s*.012,O.magma); }
+    wGlow(g,0xff5a18,s*.5,.4,0,-s*.66,0);
+    add(g,new THREE.CylinderGeometry(s*.36,s*.34,s*.05,7),O.iron,0,-s*.02,0);
+    add(g,new THREE.TorusGeometry(s*.36,s*.012,4,7),O.magma2,0,s*.005,0,Math.PI/2);
+    const tiers=[[.3,.26],[.23,.24],[.16,.24],[.1,.22]]; let y=0;
+    tiers.forEach(([r,h],i)=>{ add(g,new THREE.CylinderGeometry(r*s*.82,r*s,h*s,6),i%2?O.glass2:O.glass,0,y+h*s/2,0);
+      add(g,new THREE.TorusGeometry(r*s*.86,s*.008,4,6),O.magma,0,y+h*s,0,Math.PI/2); y+=h*s; });
+    for(let i=0;i<6;i++){ const a=i/6*TAU2; tFil(g,[[Math.cos(a)*s*.21,s*.02,Math.sin(a)*s*.21],[Math.cos(a+.1)*s*.15,s*.35,Math.sin(a+.1)*s*.15],[Math.cos(a)*s*.07,s*.8,Math.sin(a)*s*.07]],s*.005,O.magma2); }
+    const top=y; add(g,new THREE.ConeGeometry(s*.05,s*.34,6),O.glass2,0,top+s*.17,0);
+    add(g,new THREE.OctahedronGeometry(s*.05),O.violet,0,top+s*.42,0); wGlow(g,0xb478ff,s*.4,.55,0,top+s*.42,0);
+    wBeam(g,0,top+s*.42,0,s*.03,s*.5,0xb478ff,.18);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.5, x=Math.cos(a), z=Math.sin(a), ay=s*.62;
+      add(g,new THREE.BoxGeometry(s*.4,s*.03,s*.05),O.iron,x*s*.36,ay,z*s*.3,0,-a,0);
+      add(g,new THREE.CylinderGeometry(s*.09,s*.08,s*.025,6),O.iron,x*s*.54,ay-s*.01,z*s*.54);
+      add(g,new THREE.TorusGeometry(s*.085,s*.006,4,24),O.magma2,x*s*.54,ay+s*.005,z*s*.54,Math.PI/2);
+      add(g,new THREE.SphereGeometry(s*.014,6,5),O.lamp,x*s*.62,ay+s*.03,z*s*.62); wGlow(g,0xffc070,s*.12,.5,x*s*.62,ay+s*.03,z*s*.62);
+      add(g,new THREE.ConeGeometry(s*.02,s*.12,4),O.iron,x*s*.54,ay-s*.08,z*s*.54,Math.PI,0,0); }
+    const spin=new THREE.Group(); spin.position.y=s*.3; g.add(spin); g.userData.spin=spin;
+    for(let i=0;i<14;i++){ const a=i/14*TAU2, d=s*(.46+R()*.06); oShard(spin,Math.cos(a)*d,(R()-.5)*s*.12,Math.sin(a)*d,s*(.07+R()*.07),s*.025,R()<.25?O.violet:O.glass2,(R()-.5)*.6,(R()-.5)*.6); }
+    wRing(g,0,s*.3,0,s*.5,s*.012,0xb478ff,.25);
+    wSeal(g); return g;
+  }
+  /* Drift Haven (Emberfall Rift): a raft of habitat pods hung on cables under a wide hexagonal heat shield, its underside lit orange, ember radiators and a docking ring below */
+  function buildDriftHaven(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz, R=rng(1011);
+    const sh=add(g,new THREE.CylinderGeometry(s*.32,s*.29,s*.05,6),E.dark,0,s*.32,0);
+    add(g,new THREE.CylinderGeometry(s*.28,s*.32,s*.012,6),E.lava,0,s*.29,0);
+    add(g,new THREE.TorusGeometry(s*.32,s*.012,4,6),E.haz,0,s*.345,0,Math.PI/2);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2+Math.PI/6; add(g,new THREE.BoxGeometry(s*.32,s*.02,s*.04),E.steel,Math.cos(a)*s*.15,s*.36,Math.sin(a)*s*.15,0,-a,0); }
+    add(g,new THREE.CylinderGeometry(s*.1,s*.12,s*.08,6),E.steel,0,s*.39,0);
+    add(g,new THREE.SphereGeometry(s*.05,10,8),E.ember,0,s*.45,0); wGlow(g,0xffb040,s*.35,.5,0,s*.45,0);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.05,s*.62,10),E.steel,0,0,0);
+    for(let i=0;i<6;i++){ const a=i/6*TAU2, d=s*(.4+(i%2)*.07), x=Math.cos(a)*d, z=Math.sin(a)*d, py=s*(.02-(i%2)*.1);
+      tFil(g,[[x*.72,s*.3,z*.72],[x,py+s*.12,z]],s*.005,E.steel);
+      add(g,new THREE.CylinderGeometry(s*.07,s*.07,s*.16,12),E.white,x,py,z);
+      add(g,new THREE.CylinderGeometry(s*.072,s*.072,s*.03,12),E.glass,x,py+s*.03,z);
+      add(g,new THREE.SphereGeometry(s*.07,12,6,0,TAU2,0,Math.PI/2),E.white,x,py+s*.08,z);
+      add(g,new THREE.SphereGeometry(s*.07,12,6,0,TAU2,Math.PI/2,Math.PI/2),E.orange,x,py-s*.08,z);
+      add(g,new THREE.SphereGeometry(s*.012,6,5),E.ember,x,py-s*.15,z); wGlow(g,0xff8020,s*.1,.5,x,py-s*.15,z);
+      add(g,new THREE.BoxGeometry(d,s*.014,s*.025),E.steel,x/2,py,z/2,0,-a,0); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4; for(let k=0;k<4;k++) add(g,new THREE.BoxGeometry(s*.012,s*.14,s*.06),E.orange,Math.cos(a)*s*(.14+k*.035),-s*.08,Math.sin(a)*s*(.14+k*.035),0,-a,0); }
+    add(g,new THREE.TorusGeometry(s*.2,s*.02,6,32),E.dark,0,-s*.3,0,Math.PI/2);
+    for(let i=0;i<12;i++){ const a=i/12*TAU2; add(g,new THREE.BoxGeometry(s*.03,s*.022,s*.03),i%2?E.haz:E.dark,Math.cos(a)*s*.2,-s*.3,Math.sin(a)*s*.2,0,-a,0); }
+    for(let i=0;i<4;i++){ const a=i/4*TAU2; add(g,new THREE.SphereGeometry(s*.012,6,5),E.green,Math.cos(a)*s*.2,-s*.28,Math.sin(a)*s*.2); }
+    wRing(g,0,s*.285,0,s*.3,s*.03,0xff6a1a,.35);
+    wMotes(g,R,0,-s*.2,0,s*.55,s*.5,26,s*.008,E.ember);
+    wSeal(g); return g;
+  }
+  /* Argent Market (Argent Bazaar): a silver keel with market decks hung off it at different heights, striped canopy stalls, onion domes and strings of coloured lanterns between the decks */
+  function buildArgentBazaarMarket(sz){
+    const K=kit(), A=argentKit(), g=new THREE.Group(), s=sz, R=rng(2808);
+    add(g,new THREE.CylinderGeometry(s*.05,s*.07,s*1.05,10),A.steel,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.1,16,12),A.silver,0,s*.56,0).scale.set(1,1.25,1);
+    add(g,new THREE.ConeGeometry(s*.03,s*.16,10),A.silver,0,s*.74,0);
+    add(g,new THREE.SphereGeometry(s*.022,8,6),A.glint,0,s*.83,0); wGlow(g,0xcfe8ff,s*.3,.45,0,s*.83,0);
+    add(g,new THREE.ConeGeometry(s*.07,s*.2,10),A.steel,0,-s*.62,0,Math.PI,0,0);
+    const decks=[[0,.36,-.18,.17],[2.1,.36,.06,.15],[4.2,.34,.28,.14],[1.05,.2,-.38,.1],[3.15,.22,.42,.1]];
+    const pos=[];
+    decks.forEach(([a,d,y,r],i)=>{ const x=Math.cos(a)*s*d, z=Math.sin(a)*s*d, yy=s*y; pos.push([x,yy,z,r]);
+      add(g,new THREE.BoxGeometry(s*d,s*.03,s*.04),A.steel,x/2,yy,z/2,0,-a,0);
+      add(g,new THREE.CylinderGeometry(s*r,s*r*.9,s*.03,6),A.ink,x,yy,z);
+      add(g,new THREE.TorusGeometry(s*r,s*.006,4,6),K.gold,x,yy+s*.016,z,Math.PI/2);
+      const n=r>.12?4:2;
+      for(let k=0;k<n;k++){ const b=k/n*TAU2+a, sx=x+Math.cos(b)*s*r*.55, sz2=z+Math.sin(b)*s*r*.55;
+        add(g,new THREE.BoxGeometry(s*.05,s*.04,s*.05),K.crate[(k+i)%4],sx,yy+s*.035,sz2,0,-b,0);
+        add(g,new THREE.ConeGeometry(s*.05,s*.05,4),A.ad[(k+i)%3],sx,yy+s*.08,sz2,0,Math.PI/4-b,0); }
+      add(g,new THREE.CylinderGeometry(s*.025,s*.03,s*.06,10),A.silver,x,yy+s*.045,z);
+      add(g,new THREE.SphereGeometry(s*.035,12,10),A.silver,x,yy+s*.1,z).scale.set(1,1.3,1);
+      add(g,new THREE.ConeGeometry(s*.01,s*.05,6),A.silver,x,yy+s*.16,z);
+      add(g,new THREE.ConeGeometry(s*.03,s*.08,6),A.steel,x,yy-s*.055,z,Math.PI,0,0); });
+    for(let i=0;i<pos.length;i++){ const p=pos[i], q=pos[(i+1)%pos.length], m=[(p[0]+q[0])/2,Math.min(p[1],q[1])-s*.06,(p[2]+q[2])/2];
+      const t1=[p[0],p[1]+s*.05,p[2]], t2=[q[0],q[1]+s*.05,q[2]]; tFil(g,[t1,m,t2],s*.003,A.steel);
+      for(let k=1;k<6;k++){ const t=k/6, u=1-t, x=u*u*t1[0]+2*u*t*m[0]+t*t*t2[0], yy=u*u*t1[1]+2*u*t*m[1]+t*t*t2[1], z=u*u*t1[2]+2*u*t*m[2]+t*t*t2[2];
+        add(g,new THREE.SphereGeometry(s*.01,6,5),A.ad[(k+i)%3],x,yy-s*.006,z); } }
+    const spin=new THREE.Group(); spin.position.y=s*.4; g.add(spin); g.userData.spin=spin;
+    add(spin,new THREE.TorusGeometry(s*.16,s*.012,6,40),K.gold,0,0,0,Math.PI/2);
+    for(let k=0;k<8;k++){ const a=k/8*TAU2; add(spin,new THREE.BoxGeometry(s*.04,s*.025,s*.025),A.ad[k%3],Math.cos(a)*s*.16,0,Math.sin(a)*s*.16,0,-a,0); }
+    wRing(g,0,-s*.2,0,s*.58,s*.01,0xffd24f,.18);
+    wSeal(g); return g;
+  }
   SFR.station=function(name, sz, idx){
     try{
       const g = idx===22 ? buildGoldhaven(sz) : idx===20 ? buildWarforgeKeep(sz) : idx===21 ? buildHarmonySpire(sz) : STATION_SET[idx] ? STATION_SET[idx](sz) : null;
@@ -6336,7 +6422,7 @@
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
   const POI_SETS={29:UMB_POI, 19:MAW_POI, 16:NF_POI, 10:EMB_POI, 8:OBS_POI, 7:REDL_POI, 4:PHAN_POI, 2:WAKE_POI, 13:ELY_WOW, 11:STAR_WOW, 6:VERD_WOW, 9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, };
+  const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentBazaarMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, 8:buildHighpointSpire, 10:buildDriftHaven, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
