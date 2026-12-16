@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.28.0 pre-alpha · build 101</title>
+<title>Stellar Frontier v5.29.0 pre-alpha · build 102</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.28.0-pre-alpha · b101</span></div>
+    <span style="color:#3d525a">BUILD v5.29.0-pre-alpha · b102</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -3060,7 +3060,7 @@
     for(const d of [1,-1]) add(g,new THREE.SphereGeometry(s*.014,8,6),K.red,d*s*.17,-s*.39,s*.12);
     return g;
   }
-  const SAPPHIRE_POI={"Shattered Prism Gate":buildShatteredPrism,"Fractured Prism Gate":buildFracturedPrism,"Crystal Nursery":buildCrystalNursery,
+  const SAPPHIRE_POI={"Shattered Prism Gate":buildShatteredRing,"Fractured Prism Gate":buildFracturedPrism,"Crystal Nursery":buildCrystalNursery,
     "Prismatic Crystal Spire":buildPrismaticSpire,"Deepblue Research Lab":buildDeepblueLab,"Resonance Observatory":buildResonanceObs,"Shardfield Mining Beacon":buildShardBeacon};
   const LAYOUT5={
     gates:{0:[4150,24800], 12:[30150,14200], 18:[19600,30150]}, station:[17000,17000],
@@ -3952,7 +3952,7 @@
     for(let i=0;i<10;i++) add(g,new THREE.BoxGeometry(s*(.01+R()*.03),s*.01,s*(.01+R()*.02)),i%2?I.rust:I.steel,(R()-.5)*s*.7,(R()-.5)*s*.1,(R()-.5)*s*.5,R()*3,R()*3,0);
     return g;
   }
-  const IRON_POI={"Ironreach Forge":buildIronForge,"Slagfall Forge":buildSlagfall,"Abandoned Strip Rigs":buildAbandonedRigs,"Contested Strip Rigs":buildContestedRigs,
+  const IRON_POI={"Ironreach Forge":buildIronForge,"Slagfall Forge":buildSlagfall,"Abandoned Strip Rigs":buildAbandonedRigs,"Contested Strip Rigs":buildTugOfWarRigs,
     "Tailings Catcher Array":buildTailings,"Combine Ore Relay":buildCombineRelay,"Foreman's Wreck":buildForemanWreck};
   const LAYOUT3={
     gates:{7:[4150,10600], 1:[4150,23400], 6:[12400,4150]}, station:[17000,17000],
@@ -4933,7 +4933,7 @@
     wRing(g,0,s*.02,0,s*.25,s*.006,0x90ffd8,.5); wBeam(g,0,s*.12,0,s*.02,s*.3,0xe0fff0,.3);
     wSeal(g); return g;
   }
-  const PHAN_POI={"Vanished Fleet Convoy":buildVanishedFleet,"The Lost Convoy":buildLostConvoy4,"Phantom Relay":buildPhantomRelay,"Whispering Echo Node":buildEchoNode,
+  const PHAN_POI={"Vanished Fleet Convoy":buildVanishedFleet,"The Lost Convoy":buildLostHauler,"Phantom Relay":buildPhantomRelay,"Whispering Echo Node":buildWhisperChimes,
     "Hollow Relay Station":buildHollowRelay,"Palefield Ore Beacon":buildPalefieldBeacon,"Mourner's Shrine":buildMournerShrine};
   const LAYOUT4={
     gates:{8:[16600,4150], 11:[11200,30150], 2:[30150,22400]}, station:null,
@@ -5368,7 +5368,7 @@
     wSeal(g); return g;
   }
   const EMB_POI={"Emberfall Proving Grounds":buildProvingGrounds,"Magma Core Lab":buildMagmaCoreLab,"Live-Fire Proving Range":buildLiveFireRange,"Plasma Core Lab":buildPlasmaCoreLab,
-    "Ordnance Catcher Array":buildCatcherArray,"Target-Drone Wreck":buildTargetDroneWreck,"Eruption Watch Beacon":buildEruptionBeacon};
+    "Ordnance Catcher Array":buildCatcherFunnel,"Target-Drone Wreck":buildTargetDroneWreck,"Eruption Watch Beacon":buildEruptionBeacon};
   const LAYOUT10={
     gates:{2:[4150,21400], 19:[9400,4150], 16:[4150,11800]}, station:[17000,17000],
     pois:{"Emberfall Proving Grounds":[27400,27800],"Magma Core Lab":[30000,20200],"Live-Fire Proving Range":[22600,4800],"Plasma Core Lab":[29800,10400],
@@ -5630,7 +5630,7 @@
     wGlow(g,0xffb050,s*.12,.6,0,s*.22,-s*.02); wGlow(g,0xffa040,s*.08,.4,0,s*.04,0); wBeam(g,0,s*.24,0,s*.008,s*.15,0xffc070,.2);
     wSeal(g); return g;
   }
-  const MAW_POI={"Event Horizon Gate":buildEventHorizonGate,"Event Horizon Watch":buildHorizonWatch,"Maw Perimeter Station":buildMawPerimeter,"Maw Watch Perimeter Station":buildMawWatchPerimeter,
+  const MAW_POI={"Event Horizon Gate":buildEventHorizonGate,"Event Horizon Watch":buildHorizonWatch,"Maw Perimeter Station":buildMawPerimeter,"Maw Watch Perimeter Station":buildMawNeedle,
     "Gravewell Mining Rigs":buildGravewellRigs,"Sunken Fleet Graveyard":buildSunkenFleet,"Forbidden Shrine":buildForbiddenShrine};
   const LAYOUT19={
     gates:{6:[30150,12000], 10:[22000,30150], 17:[4150,17000]}, station:null,
@@ -5734,7 +5734,7 @@
     wGlow(g,0x40f0d8,s*.15,.6,0,s*.2,0); wBeam(g,0,s*.3,0,s*.008,s*.15,0x60f0e0,.25);
     wSeal(g); return g;
   }
-  const UMB_POI={"The Black Orchard":buildBlackOrchard,"Umbral Orchard Reef":buildUmbralReef,"Sovereign's Rest":buildSovereignsRest,"Sovereign's Watch Citadel":buildSovereignsWatch,
+  const UMB_POI={"The Black Orchard":buildBlackOrchard,"Umbral Orchard Reef":buildCrystalCoralArch,"Sovereign's Rest":buildSovereignsRest,"Sovereign's Watch Citadel":buildSovereignsWatch,
     "Voidbloom Shrine":buildVoidbloom,"Umbral Convoy Wreck":buildUmbralConvoy,"Black Seam Beacon":buildBlackSeamBeacon};
   const LAYOUT29={
     gates:{16:[17000,17000]}, station:null,
@@ -6410,6 +6410,138 @@
     add(spin,new THREE.TorusGeometry(s*.16,s*.012,6,40),K.gold,0,0,0,Math.PI/2);
     for(let k=0;k<8;k++){ const a=k/8*TAU2; add(spin,new THREE.BoxGeometry(s*.04,s*.025,s*.025),A.ad[k%3],Math.cos(a)*s*.16,0,Math.sin(a)*s*.16,0,-a,0); }
     wRing(g,0,-s*.2,0,s*.58,s*.01,0xffd24f,.18);
+    wSeal(g); return g;
+  }
+  /* ===== unique landmarks (b102): replacements for lookalike pairs ===== */
+  /* Whispering Echo Node (Phantom Horizon): a giant listening horn of pale bone ribs curling out of a drifting rock, ghost light pooled in its mouth and faint echo rings spreading from it */
+  function buildWhisperChimes(sz){
+    const P=phanKit(), g=new THREE.Group(), s=sz, R=rng(4442);
+    const n=13, C=[];
+    for(let i=0;i<n;i++){ const t=i/(n-1), a=t*Math.PI*1.15; C.push({x:-s*.42+Math.sin(a)*s*.42+t*s*.18, y:s*.25-Math.cos(a)*s*.3-t*s*.05, z:0, r:s*(.03+t*t*.27), a}); }
+    C.forEach((c,i)=>{ const ring=add(g,new THREE.TorusGeometry(c.r,s*(.008+i*.0012),6,28),i%3===2?P.ghost:P.bone,c.x,c.y,c.z,0,Math.PI/2,0); ring.rotation.set(0,Math.PI/2,0); ring.rotateX(0); ring.rotation.z=-(c.a-Math.PI/2)*.9; });
+    for(let k=0;k<8;k++){ const b=k/8*TAU2; tFil(g,C.map(c=>{ const nx=Math.cos(c.a-Math.PI/2*0), ny=Math.sin(c.a); return [c.x+Math.sin(b)*c.r*Math.sin(c.a*.9)*.0+Math.cos(b)*c.r*Math.sin(-(c.a-Math.PI/2)*.9)*0, c.y+Math.cos(b)*c.r*Math.cos((c.a-Math.PI/2)*.9), c.z+Math.sin(b)*c.r]; }),s*.006,P.pale); }
+    const m=C[n-1]; add(g,new THREE.CircleGeometry(m.r*.9,28),P.shade,m.x,m.y,m.z,0,Math.PI/2,-(m.a-Math.PI/2)*.9).material=P.shade;
+    wGlow(g,0x80ffd0,s*.9,.45,m.x,m.y,m.z); wGlow(g,0xc0ffe8,s*.35,.6,C[n-4].x,C[n-4].y,0);
+    add(g,rockGeo(44),P.rock,C[0].x-s*.05,C[0].y-s*.06,0).scale.set(s*.14,s*.1,s*.13);
+    add(g,new THREE.CylinderGeometry(s*.008,s*.008,s*.3,5),P.steel,C[0].x-s*.08,C[0].y+s*.1,0); add(g,new THREE.SphereGeometry(s*.018,8,6),P.ghost,C[0].x-s*.08,C[0].y+s*.26,0);
+    for(let k=1;k<4;k++) wRing(g,m.x+k*s*.12,m.y-k*s*.02,0,m.r*(1+k*.35),s*.008,0x80ffd0,.28/k,0,Math.PI/2);
+    wMotes(g,R,m.x,m.y-s*.3,0,s*.4,s*.6,20,s*.006,P.ghost);
+    wSeal(g); return g;
+  }
+  /* The Lost Convoy (Phantom Horizon): one long hauler broken in three, the pieces drifting apart in a line, ghost light at the windows and its cargo spilling between them */
+  function buildLostHauler(sz){
+    const P=phanKit(), K=kit(), g=new THREE.Group(), s=sz, R=rng(4451);
+    const parts=[[-1.05,.14,.05,.46],[-.38,-.04,-.08,.5],[.3,.08,.07,.48],[.95,-.02,-.05,.42]];
+    parts.forEach(([x,y,rz,L],i)=>{ const p=new THREE.Group(); p.position.set(x*s,y*s,i*s*.03); p.rotation.set(0,(i-1.5)*.08,rz); g.add(p);
+      add(p,new THREE.BoxGeometry(L*s,s*.1,s*.12),P.pale,0,0,0);
+      add(p,new THREE.BoxGeometry(L*s*.9,s*.03,s*.125),P.dark,0,s*.03,0);
+      for(let k=0;k<5;k++) add(p,new THREE.BoxGeometry(s*.025,s*.02,s*.126),P.ghost,-L*s*.4+k*L*s*.2,s*.032,0);
+      if(i===0){ add(p,new THREE.ConeGeometry(s*.07,s*.14,4),P.pale,-L*s*.5-s*.07,0,0,0,0,Math.PI/2); add(p,new THREE.BoxGeometry(s*.06,s*.05,s*.08),P.lamp,-L*s*.3,s*.07,0); }
+      if(i===3) for(const zz of [-1,1]){ add(p,new THREE.CylinderGeometry(s*.04,s*.05,s*.1,10),P.steel,L*s*.5+s*.04,0,zz*s*.035,0,0,Math.PI/2); add(p,new THREE.SphereGeometry(s*.03,8,6),P.ghost2,L*s*.5+s*.1,0,zz*s*.035); }
+      for(const sx of [-1,1]) if(!(i===0&&sx<0)&&!(i===3&&sx>0)) for(let k=0;k<5;k++) add(p,new THREE.BoxGeometry(s*.02,s*(.03+R()*.05),s*.02),P.steel,sx*L*s*.5+sx*R()*s*.03,(R()-.5)*s*.08,(R()-.5)*s*.1,R(),R(),R()); });
+    for(let i=0;i<16;i++){ const x=(R()-.5)*s*2, y=(R()-.5)*s*.3, z=(R()-.5)*s*.3; add(g,new THREE.BoxGeometry(s*.06,s*.04,s*.04),K.crate[i%4],x,y,z,R(),R(),R()); }
+    tFil(g,[[-s*1.5,s*.14,0],[-s*.7,s*.08,s*.02],[0,s*.02,0],[s*.7,s*.04,-s*.02],[s*1.4,-s*.02,0]],s*.03,P.shade);
+    wGlow(g,0x80ffd0,s*.4,.35,0,0,0); wMotes(g,R,0,-s*.2,0,s*1.1,s*.4,30,s*.006,P.ghost);
+    wSeal(g); return g;
+  }
+  /* Ordnance Catcher Array (Emberfall Rift): a giant funnel of hoops and struts on a rock, spent shells piled in its throat, hazard lamps round the rim */
+  function buildCatcherFunnel(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz, R=rng(1041);
+    add(g,rockGeo(41),E.rock,0,-s*.32,0).scale.set(s*.3,s*.14,s*.26);
+    add(g,new THREE.CylinderGeometry(s*.06,s*.08,s*.2,8),E.dark,0,-s*.16,0);
+    const hoops=[[.06,-.06],[.18,.06],[.3,.18],[.42,.3]];
+    hoops.forEach(([r,y],i)=>{ add(g,new THREE.TorusGeometry(s*r,s*.012,6,36),i===3?E.haz:E.steel,0,s*y,0,Math.PI/2); });
+    for(let i=0;i<12;i++){ const a=i/12*TAU2; tFil(g,[[Math.cos(a)*s*.06,-s*.06,Math.sin(a)*s*.06],[Math.cos(a)*s*.42,s*.3,Math.sin(a)*s*.42]],s*.007,E.steel);
+      if(i%2===0){ add(g,new THREE.SphereGeometry(s*.014,6,5),i%4?E.red:E.ember,Math.cos(a)*s*.42,s*.32,Math.sin(a)*s*.42); } }
+    for(let i=0;i<28;i++){ const a=R()*TAU2, t=R(), r=s*(.04+t*.2), y=-s*.04+t*s*.14; add(g,new THREE.CylinderGeometry(s*.012,s*.016,s*.07,6),R()<.5?E.steel:E.orange,Math.cos(a)*r,y,Math.sin(a)*r,R()*3,R()*3,R()*3); }
+    add(g,new THREE.SphereGeometry(s*.04,8,6),E.lava,0,-s*.02,0); wGlow(g,0xff6a1a,s*.35,.4,0,0,0);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2+.4; add(g,new THREE.BoxGeometry(s*.06,s*.03,s*.06),E.dark,Math.cos(a)*s*.6,s*.4,Math.sin(a)*s*.6); add(g,new THREE.SphereGeometry(s*.01,6,5),E.green,Math.cos(a)*s*.6,s*.42,Math.sin(a)*s*.6);
+      tFil(g,[[Math.cos(a)*s*.6,s*.39,Math.sin(a)*s*.6],[Math.cos(a)*s*.5,s*.3,Math.sin(a)*s*.5],[Math.cos(a)*s*.43,s*.31,Math.sin(a)*s*.43]],s*.003,E.steel); }
+    wRing(g,0,s*.3,0,s*.42,s*.02,0xffb040,.3);
+    wSeal(g); return g;
+  }
+  /* Plasma Core Lab (Emberfall Rift): three glass plasma bottles stacked in a tall gantry, blue arcs jumping between them, a control deck and cooling fins on the rock below */
+  function buildPlasmaTower(sz){
+    const E=embKit(), g=new THREE.Group(), s=sz, R=rng(1051);
+    add(g,rockGeo(51),E.rock,0,-s*.4,0).scale.set(s*.3,s*.12,s*.26);
+    add(g,new THREE.CylinderGeometry(s*.24,s*.26,s*.05,8),E.dark,0,-s*.28,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4; add(g,new THREE.BoxGeometry(s*.03,s*.9,s*.03),E.steel,Math.cos(a)*s*.17,s*.17,Math.sin(a)*s*.17); }
+    [-.12,.17,.46].forEach((y,i)=>{ add(g,new THREE.CylinderGeometry(s*.19,s*.19,s*.025,8),E.dark,0,s*(y-.13),0);
+      const gl=add(g,new THREE.SphereGeometry(s*.12,18,12),E.glass,0,s*y,0); gl.material=E.glass.clone(); gl.material.transparent=true; gl.material.opacity=.45;
+      add(g,new THREE.SphereGeometry(s*.06,12,8),E.plasma,0,s*y,0); wGlow(g,0x20b8ff,s*.4,.5,0,s*y,0);
+      add(g,new THREE.TorusGeometry(s*.125,s*.012,6,28),E.steel,0,s*y,0,Math.PI/2); });
+    add(g,new THREE.CylinderGeometry(s*.19,s*.19,s*.025,8),E.dark,0,s*.6,0);
+    add(g,new THREE.ConeGeometry(s*.05,s*.16,8),E.steel,0,s*.7,0); wBeam(g,0,s*.78,0,s*.03,s*.4,0x70e8ff,.25);
+    for(let i=0;i<6;i++){ const y1=[-.12,.17,.46][i%3], y2=y1+.29; if(y2>.5) continue; const a=R()*TAU2;
+      tFil(g,[[Math.cos(a)*s*.08,s*(y1+.08),Math.sin(a)*s*.08],[Math.cos(a+.6)*s*.16,s*(y1+.15),Math.sin(a+.6)*s*.16],[Math.cos(a-.3)*s*.1,s*(y2-.08),Math.sin(a-.3)*s*.1]],s*.005,E.plasma); }
+    add(g,new THREE.BoxGeometry(s*.2,s*.08,s*.14),E.white,s*.34,-s*.22,0); add(g,new THREE.BoxGeometry(s*.21,s*.02,s*.15),E.glass,s*.34,-s*.2,0);
+    for(let k=0;k<5;k++) add(g,new THREE.BoxGeometry(s*.012,s*.12,s*.1),E.orange,-s*.3-k*s*.03,-s*.24,0);
+    wRing(g,0,-s*.28,0,s*.4,s*.012,0x70e8ff,.25);
+    wSeal(g); return g;
+  }
+  /* Maw Watch Perimeter Station (The Silent Maw): a tall needle mast on a rock, stacked sensor dishes all turned toward the Maw, blue lamps and a slim habitat ring halfway up */
+  function buildMawNeedle(sz){
+    const M=mawKit(), g=new THREE.Group(), s=sz, R=rng(1951);
+    add(g,rockGeo(19),M.rock,0,-s*.42,0).scale.set(s*.22,s*.12,s*.2);
+    add(g,new THREE.CylinderGeometry(s*.03,s*.08,s*1.3,8),M.hull,0,s*.2,0);
+    add(g,new THREE.TorusGeometry(s*.22,s*.03,8,36),M.white,0,s*.1,0,Math.PI/2);
+    for(let i=0;i<3;i++){ const a=i/3*TAU2; add(g,new THREE.BoxGeometry(s*.2,s*.02,s*.02),M.dark,Math.cos(a)*s*.11,s*.1,Math.sin(a)*s*.11,0,-a,0); }
+    for(let i=0;i<12;i++){ const a=i/12*TAU2; add(g,new THREE.BoxGeometry(s*.03,s*.02,s*.031),M.blue,Math.cos(a)*s*.22,s*.1,Math.sin(a)*s*.22,0,-a,0); }
+    [[-.15,.1],[.3,.13],[.55,.09],[.72,.06]].forEach(([y,r],i)=>{ const d=new THREE.Group(); d.position.set(s*.04,s*y,0); d.rotation.set(0,0,-Math.PI/2+.3); g.add(d);
+      const dish=add(d,new THREE.SphereGeometry(s*r,16,8,0,TAU2,0,Math.PI*.38),M.white,0,0,0); dish.material=M.white.clone(); dish.material.side=THREE.DoubleSide; dish.scale.y=.35;
+      add(d,new THREE.CylinderGeometry(s*.006,s*.006,s*r*.9,4),M.dark,0,s*r*.4,0); add(d,new THREE.SphereGeometry(s*.012,6,5),M.blue,0,s*r*.85,0); });
+    add(g,new THREE.SphereGeometry(s*.025,8,6),M.red,0,s*.86,0); wGlow(g,0xff3a30,s*.2,.5,0,s*.86,0);
+    wBeam(g,s*.2,s*.3,0,s*.02,s*.5,0x80c8ff,.15).rotation.z=-Math.PI/2+.3;
+    wRing(g,0,s*.1,0,s*.3,s*.01,0x80c8ff,.3);
+    wSeal(g); return g;
+  }
+  /* Umbral Orchard Reef (Umbral Reach): a broken rock arch overgrown with crystal coral, curling branches lit violet and teal, glowing fruit vines hanging under the span */
+  function buildCrystalCoralArch(sz){
+    const U=umbKit(), g=new THREE.Group(), s=sz, R=rng(2951);
+    const COL=[U.rune,U.teal,Mt(0xff5ab8,{e:0xff2a90,ei:1.5}),Mt(0xffc84a,{e:0xffa020,ei:1.5}),Mt(0x6aff8a,{e:0x20e060,ei:1.4}),Mt(0x5a9aff,{e:0x2a60ff,ei:1.5}),Mt(0xff7a4a,{e:0xff4a20,ei:1.4})];
+    const pts=[]; for(let i=0;i<=10;i++){ const t=i/10, a=Math.PI*t; pts.push([-Math.cos(a)*s*.45,Math.sin(a)*s*.38-s*.2,0]); }
+    pts.forEach(([x,y,z],i)=>{ if(i===6) return; add(g,rockGeo(i+30),U.rock,x,y,z,R(),R(),R()).scale.setScalar(s*(.09+R()*.03)); });
+    add(g,rockGeo(3),U.stone,-s*.45,-s*.3,0).scale.set(s*.14,s*.12,s*.14); add(g,rockGeo(4),U.stone,s*.45,-s*.3,0).scale.set(s*.14,s*.12,s*.14);
+    for(let i=0;i<22;i++){ const p=pts[1+Math.floor(R()*9)], a=R()*TAU2, h=s*(.2+R()*.18), m=COL[i%COL.length];
+      const b=[[p[0],p[1]+s*.04,p[2]],[p[0]+Math.cos(a)*h*.3,p[1]+h*.6,p[2]+Math.sin(a)*h*.3],[p[0]+Math.cos(a)*h*.5,p[1]+h,p[2]+Math.sin(a)*h*.5]];
+      tFil(g,b,s*.016,i%4===3?U.crystal:m); add(g,new THREE.OctahedronGeometry(s*.032),m,b[2][0],b[2][1],b[2][2]);
+      tFil(g,[[b[1][0],b[1][1],b[1][2]],[b[1][0]+Math.cos(a+1.5)*h*.25,b[1][1]+h*.3,b[1][2]+Math.sin(a+1.5)*h*.25]],s*.007,U.crystal); }
+    for(let i=0;i<9;i++){ const p=pts[2+i%7], L=s*(.1+R()*.14); tFil(g,[[p[0],p[1]-s*.04,p[2]],[p[0]+(R()-.5)*s*.04,p[1]-L,p[2]+(R()-.5)*s*.04]],s*.004,U.teal);
+      add(g,new THREE.OctahedronGeometry(s*.024),COL[(i+3)%COL.length],p[0],p[1]-L-s*.02,p[2]); }
+    wGlow(g,0xb060ff,s*.5,.3,0,s*.1,0); wMotes(g,R,0,-s*.3,0,s*.5,s*.7,26,s*.007,U.pale);
+    wSeal(g); return g;
+  }
+  /* Shattered Prism Gate (Sapphire Drift): a round crystal gate ring blown apart, its segments floating in a broken circle round a cluster of loose glowing shards */
+  function buildShatteredRing(sz){
+    const S=sapphireKit(), g=new THREE.Group(), s=sz, R=rng(5551);
+    const n=14; for(let i=0;i<n;i++){ if(i===3||i===4) continue; const a=i/n*TAU2, push=(i===2||i===5)?1.18:1+R()*.06, r=s*.4*push;
+      const seg=new THREE.Group(); seg.position.set(Math.cos(a)*r,Math.sin(a)*r,(R()-.5)*s*.06); seg.rotation.set((R()-.5)*.3,(R()-.5)*.3,a+Math.PI/2+(R()-.5)*.2); g.add(seg);
+      add(seg,new THREE.BoxGeometry(s*.16,s*.08,s*.1),i%2?S.gem:S.violet,0,0,0); add(seg,new THREE.BoxGeometry(s*.165,s*.02,s*.105),S.steel,0,s*.045,0); }
+    for(let i=0;i<10;i++){ const a=R()*TAU2, d=R()*s*.14; const c=add(g,new THREE.OctahedronGeometry(s*(.03+R()*.04)),R()<.5?S.prism:S.pale,Math.cos(a)*d,Math.sin(a)*d,(R()-.5)*s*.1,R(),R(),R()); c.scale.y=1.8; }
+    for(let i=0;i<8;i++){ const a=(3.5/n)*TAU2+(R()-.5)*.4, d=s*(.5+R()*.35); add(g,new THREE.BoxGeometry(s*.05,s*.03,s*.04),S.gem,Math.cos(a)*d,Math.sin(a)*d,(R()-.5)*s*.2,R(),R(),R()); }
+    wGlow(g,0x6aa8ff,s*.6,.45,0,0,0);
+    const rg=wRing(g,0,0,0,s*.33,s*.015,0x8ec8ff,.3,0,0);
+    g.rotation.x=-.25;
+    wSeal(g); return g;
+  }
+  /* Contested Strip Rigs (Ironreach Expanse): two rival rigs on two rocks, Combine yellow against claim-jumper red, both hauling on the same ore boulder between them with taut chains */
+  function buildTugOfWarRigs(sz){
+    const I=ironKit(), g=new THREE.Group(), s=sz, R=rng(3351);
+    for(const sd of [-1,1]){ const x=sd*s*.4, c=sd<0?I.haz:I.red;
+      add(g,rockGeo(sd<0?11:12),I.rock,x,-s*.16,0).scale.set(s*.2,s*.11,s*.18);
+      add(g,new THREE.BoxGeometry(s*.18,s*.03,s*.16),I.iron,x,-s*.06,0);
+      add(g,new THREE.BoxGeometry(s*.08,s*.1,s*.08),c,x+sd*s*.04,0,0);
+      add(g,new THREE.CylinderGeometry(s*.04,s*.04,s*.1,10),I.steel,x-sd*s*.05,-s*.02,0,Math.PI/2,0,0);
+      for(const z of [-1,1]) add(g,new THREE.BoxGeometry(s*.015,s*.24,s*.015),c,x+sd*s*.02,s*.06,z*s*.06,0,0,-sd*.25);
+      add(g,new THREE.BoxGeometry(s*.015,s*.015,s*.13),c,x-sd*s*.01,s*.17,0);
+      add(g,new THREE.SphereGeometry(s*.014,6,5),I.warn,x+sd*s*.04,s*.06,0);
+      for(let k=0;k<3;k++) add(g,new THREE.BoxGeometry(s*.04,s*.03,s*.04),I.dark,x+sd*s*.07,-s*.04+k*s*.0,(k-1)*s*.05); }
+    const ore=add(g,rockGeo(77),I.slag,0,s*.02,0); ore.scale.set(s*.12,s*.1,s*.11);
+    for(let i=0;i<6;i++){ const a=R()*TAU2; add(g,new THREE.OctahedronGeometry(s*.02),I.melt,Math.cos(a)*s*.1,s*.02+(R()-.5)*s*.12,Math.sin(a)*s*.1); }
+    wGlow(g,0xff8a30,s*.3,.35,0,s*.02,0);
+    for(const sd of [-1,1]) for(const z of [-1,1]){ const c=sd<0?I.haz:I.steel; tFil(g,[[sd*s*.35,-s*.02,z*s*.02],[sd*s*.22,s*.0,z*s*.03],[sd*s*.1,s*.02,z*s*.04]],s*.008,c); }
+    for(let i=0;i<5;i++) add(g,new THREE.BoxGeometry(s*.03,s*.08,s*.01),I.iron,(R()-.5)*s*.06,-s*.2,(i-2)*s*.05,0,R()*.5,R()*.3);
+    wRing(g,0,-s*.2,0,s*.62,s*.01,0xffd040,.15);
     wSeal(g); return g;
   }
   SFR.station=function(name, sz, idx){
