@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.40.0 pre-alpha · build 115</title>
+<title>Stellar Frontier v5.41.0 pre-alpha · build 116</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.40.0-pre-alpha · b115</span></div>
+    <span style="color:#3d525a">BUILD v5.41.0-pre-alpha · b116</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -8504,12 +8504,12 @@ const RACES=[
     bonus:{ beamDmg:1.22, missileRange:1.30, projReload:0.80 },
     bonusText:["+22% beam damage","+30% missile range","+20% projectile reload speed"],
     skill:"invert", skillName:"SHIELD INVERSION",
-    skillDesc:"For 5s, incoming fire that strikes your shield is reflected back at its source." },
+    skillDesc:"For 5s, fire that strikes your shield is reflected back at its source, and your shield takes only half the hit." },
   { id:"syndicate", name:"Meridian Syndicate", home:22, hue:44,
     personality:"money", influence:[22,27,28],
     blurb:"Everything has a price, and the Syndicate sets it. Efficient to a fault, they squeeze more out of every beam capacitor, missile, and gun-run than anyone.",
-    bonus:{ beamReload:0.78, missileDmg:1.25, projRange:1.30 },
-    bonusText:["+22% beam reload speed","+25% missile damage","+30% projectile range"],
+    bonus:{ beamReload:0.78, beamDmg:1.12, missileDmg:1.25, projRange:1.30 },
+    bonusText:["+12% beam damage, 22% less beam energy use","+25% missile damage","+30% projectile range"],
     skill:"siphon", skillName:"SHIELD SIPHON",
     skillDesc:"For 6s, a share of the damage you deal is converted into shield restoration." },
 ];
@@ -10313,9 +10313,9 @@ function renderSkillHud(){
         return '<h4 style="color:'+col+'">'+S.name+'</h4>'+
           '<div style="color:'+col+';font-size:9px;letter-spacing:2px;margin-bottom:3px">'+
             S.kind.toUpperCase()+'</div>'+
-          '<div style="color:#9fc4d4">'+S.desc+'</div>'+
+          '<div style="color:#9fc4d4">'+skillDescAt(id,skillRank(id))+'</div>'+
           '<div class="tipfit" style="margin-top:4px">KEY ['+(i+1)+
-          '] · LASTS '+S.dur+'s · COOLDOWN '+S.cd+'s'+
+          '] · RANK '+skillRank(id)+' · LASTS '+skillDur(id)+'s · COOLDOWN '+skillCd(id)+'s'+
           (t>0?" · ACTIVE "+Math.ceil(t)+"s":cd>0?" · READY IN "+Math.ceil(cd)+"s":" · READY")+'</div>';
       };
       cell.onmouseenter=ev=>showTip(tipFor(),ev);
@@ -10334,8 +10334,8 @@ function renderSkillHud(){
     const col=SKILL_KIND_COL[S.kind]||rcol;
     const t=ship.skT[id]||0, cd=ship.skCd[id]||0;
     let pct, barcol, glow, dim;
-    if(t>0){ pct=t/S.dur*100; barcol=col; glow="0 0 11px "+col; dim=false; }
-    else if(cd>0){ pct=(1-cd/S.cd)*100; barcol="#6a8a96"; glow="none"; dim=true; }
+    if(t>0){ pct=Math.min(100,t/skillDur(id)*100); barcol=col; glow="0 0 11px "+col; dim=false; }
+    else if(cd>0){ pct=(1-cd/skillCd(id))*100; barcol="#6a8a96"; glow="none"; dim=true; }
     else { pct=100; barcol="#7be07b"; glow="0 0 8px "+col+"88"; dim=false; }
     const icon=cell.querySelector(".sicon");
     if(icon){ icon.style.boxShadow=glow; icon.style.opacity=dim?.42:1; }
@@ -10695,7 +10695,7 @@ function completeQuest(q,silent){
   const ix=ship.quests.indexOf(q);
   if(ix<0) return;
   ship.quests.splice(ix,1);
-  ship.credits+=q.rewardCr;
+  ship.credits+=Math.round(q.rewardCr*treeContractMul());
   addXp(q.rewardXp.track,q.rewardXp.amt);
   SND.questDone();
   if(!silent) toast("CONTRACT COMPLETE: ⌬"+q.rewardCr.toLocaleString()+" WIRED","var(--hud-green)");
@@ -11074,41 +11074,86 @@ function raceMul(key){ const r=raceDef(); return (r&&r.bonus[key])?r.bonus[key]:
    Each race fields its original signature skill plus an offensive, a defensive
    and a utility option. All are activated, all share the same cooldown model. */
 const SKILLS={
+  /* ================= RACIAL COMBAT SKILLS (racial skills rework, Dec 17) =================
+     Four per race. Ability 1 is open from the start; abilities 2-4 unlock at overall
+     level 10, 20 and 30 (captains from before this update keep all four).
+     Each ability has 5 ranks: rank 1 comes with the unlock, ranks 2-4 each add +1 s,
+     -2 s cooldown and one step of strength (mag[1]), rank 5 adds a twist (r5).
+     Ranks are bought with skill points (see SKILL TREE). */
   /* ---- Kahn War-Clans ---- */
-  mark:    {name:"CHAMPION'S MARK",kind:"offensive",dur:8, cd:22, icon:"mark",
-    desc:"Call out the nearest foe for single combat: your weapons hit it 60% harder, and if it falls while marked your shield is refilled."},
-  frenzy:  {name:"BLOOD FRENZY",  kind:"offensive",dur:8, cd:30, icon:"frenzy",
-    desc:"The clans fight hardest when bleeding: +55% weapon damage, but you take 15% more."},
-  ironhide:{name:"IRONHIDE",      kind:"defensive",dur:7, cd:28, icon:"ironhide",
-    desc:"Battle-plate locks down. Incoming damage reduced by 45%."},
-  warcry:  {name:"WAR CRY",       kind:"control",  dur:6, cd:34, icon:"warcry",
-    desc:"A clan howl that breaks nerve: nearby hostiles lose your lock and are slowed 55%."},
+  mark:    {name:"CHAMPION'S MARK",kind:"offensive",dur:8, cd:22, icon:"mark", mag:[.60,.10],
+    r5:"Slaying the marked foe marks the next nearest one, once per use."},
+  frenzy:  {name:"BLOOD FRENZY",  kind:"offensive",dur:8, cd:30, icon:"frenzy", mag:[.55,.08],
+    r5:"Each kill during the frenzy adds 1 s, up to 6 s."},
+  ironhide:{name:"IRONHIDE",      kind:"defensive",dur:7, cd:28, icon:"ironhide", mag:[.45,.04],
+    r5:"A fifth of the damage it blocks hits the nearest foe."},
+  warcry:  {name:"WAR CRY",       kind:"control",  dur:6, cd:34, icon:"warcry", mag:[.55,.05],
+    r5:"Shaken foes also take 20% more damage while slowed."},
   /* ---- Veil-Concord ---- */
-  invert:  {name:"SHIELD INVERSION",kind:"defensive",dur:5, cd:22, icon:"invert",
-    desc:"Fire striking your shield is reflected at its source, and your shield is not drained."},
-  lance:   {name:"HARMONIC LANCE", kind:"offensive",dur:7, cd:30, icon:"lance",
-    desc:"The Veil sharpens your fire: +50% weapon damage and +25% range."},
-  aegis:   {name:"AEGIS VEIL",     kind:"defensive",dur:7, cd:28, icon:"aegis",
-    desc:"Shield regeneration multiplied fivefold and capacity raised 30%."},
-  phase:   {name:"PHASE DRIFT",    kind:"utility",  dur:5, cd:32, icon:"phase",
-    desc:"Slip half out of realspace: +70% thrust and hostiles lose their firing solution."},
+  invert:  {name:"SHIELD INVERSION",kind:"defensive",dur:5, cd:22, icon:"invert", mag:[.50,-.10],
+    r5:"Reflected fire hits twice as hard."},
+  lance:   {name:"HARMONIC LANCE", kind:"offensive",dur:7, cd:30, icon:"lance", mag:[.50,.07],
+    r5:"Your hits slow their target by 25%."},
+  aegis:   {name:"AEGIS VEIL",     kind:"defensive",dur:7, cd:28, icon:"aegis", mag:[5,1],
+    r5:"Ending with a full shield grants a 20% overshield for 10 s."},
+  phase:   {name:"PHASE DRIFT",    kind:"utility",  dur:5, cd:32, icon:"phase", mag:[.70,.10],
+    r5:"For 1.5 s after you leave phase, your weapons deal double."},
   /* ---- Meridian Syndicate ---- */
-  siphon:  {name:"SHIELD SIPHON", kind:"sustain",  dur:6, cd:22, icon:"siphon",
-    desc:"A share of the damage you deal is converted into shield restoration."},
-  overclock:{name:"OVERCLOCK",    kind:"offensive",dur:7, cd:30, icon:"overclock",
-    desc:"Pay the maintenance later: weapon reload cut by 45%."},
-  bulwark: {name:"BULWARK CONTRACT",kind:"defensive",dur:8, cd:28, icon:"bulwark",
-    desc:"An underwritten barrier soaks a flat pool of damage before your shield is touched."},
-  windfall:{name:"WINDFALL",      kind:"utility",  dur:10,cd:36, icon:"windfall",
-    desc:"Every kill pays double, and wrecks give up extra salvage."},
+  siphon:  {name:"SHIELD SIPHON", kind:"sustain",  dur:6, cd:22, icon:"siphon", mag:[.20,.03],
+    r5:"Shield it would restore past full repairs your hull at half rate."},
+  overclock:{name:"OVERCLOCK",    kind:"offensive",dur:7, cd:30, icon:"overclock", mag:[.60,.08],
+    r5:"Your energy stays full while it runs."},
+  bulwark: {name:"BULWARK CONTRACT",kind:"defensive",dur:8, cd:28, icon:"bulwark", mag:[.80,.10],
+    r5:"Any absorb left at the end comes back as shield."},
+  windfall:{name:"WINDFALL",      kind:"utility",  dur:10,cd:36, icon:"windfall", mag:[1,.25],
+    r5:"Every kill during Windfall also drops a component."},
 };
 const RACE_SKILLS={
   kahn:     ["mark","frenzy","ironhide","warcry"],
   concord:  ["invert","lance","aegis","phase"],
   syndicate:["siphon","overclock","bulwark","windfall"],
 };
-function raceSkillList(){ const r=raceDef(); return r?(RACE_SKILLS[r.id]||[]):[]; }
-/* per-skill timers live on the ship so they save/load cleanly */
+const SKILL_UNLOCK=[0,10,20,30];          /* overall level that opens ability 1-4 */
+const SKILL_MAX_RANK=5;
+function raceSkillAll(){ const r=raceDef(); return r?(RACE_SKILLS[r.id]||[]):[]; }
+function skillUnlockedAt(i){
+  return !!(ship.skLegacy) || overallLvl()>=(SKILL_UNLOCK[i]||0);
+}
+/* only the abilities this captain has unlocked, in key order (1-4) */
+function raceSkillList(){ return raceSkillAll().filter((id,i)=>skillUnlockedAt(i)); }
+function skillRank(id){
+  const i=raceSkillAll().indexOf(id);
+  if(i<0||!skillUnlockedAt(i)) return 0;
+  return Math.min(SKILL_MAX_RANK, 1+((ship.tree&&ship.tree["r:"+id])|0));
+}
+const skillSteps=id=>Math.max(0,Math.min(3,skillRank(id)-1));       /* ranks 2-4 */
+function skillTwist(id){ return skillRank(id)>=5; }
+function skillMag(id,r){ const S=SKILLS[id]; const k=r===undefined?skillSteps(id):Math.max(0,Math.min(3,r-1));
+  return S.mag[0]+S.mag[1]*k; }
+function skillDur(id,r){ const k=r===undefined?skillSteps(id):Math.max(0,Math.min(3,r-1));
+  return SKILLS[id].dur+k+(treeRank("ace")?5:0); }
+function skillCd(id,r){ const k=r===undefined?skillSteps(id):Math.max(0,Math.min(3,r-1));
+  return Math.round((SKILLS[id].cd-2*k)*(1-.05*treeRank("focus"))*10)/10; }
+/* what an ability does at rank r, with the numbers that rank gives */
+function skillDescAt(id,r){
+  const m=skillMag(id,r), p=v=>Math.round(v*100)+"%";
+  switch(id){
+    case "mark": return "Call out the nearest foe for single combat: your weapons hit it "+p(m)+" harder, and if it falls while marked your shield is refilled.";
+    case "frenzy": return "The clans fight hardest when bleeding: +"+p(m)+" weapon damage, but you take 15% more.";
+    case "ironhide": return "Battle-plate locks down. Incoming damage reduced by "+p(m)+".";
+    case "warcry": return "A clan howl that breaks nerve: nearby hostiles lose your lock and are slowed "+p(m)+".";
+    case "invert": return "Fire striking your shield is reflected at its source. Your shield takes only "+p(m)+" of each hit.";
+    case "lance": return "The Veil sharpens your fire: +"+p(m)+" weapon damage and +25% range.";
+    case "aegis": return "Shield regeneration multiplied "+m+"x and capacity raised 30%.";
+    case "phase": return "Slip half out of realspace: +"+p(m)+" thrust and hostiles lose their firing solution.";
+    case "siphon": return p(m)+" of the damage you deal becomes shield, up to "+p(.12+.02*(Math.max(0,Math.min(3,(r||skillRank(id))-1))))+" of your shield each second.";
+    case "overclock": return "Pay the maintenance later: guns and missiles fire "+p(m)+" faster, beams deal +"+p(.40+.06*Math.max(0,Math.min(3,(r||skillRank(id))-1)))+" damage.";
+    case "bulwark": return "An underwritten barrier soaks damage equal to "+p(m)+" of your shield before your shield is touched.";
+    case "windfall": return "Every kill pays "+(1+m)+"x the credits.";
+  }
+  return "";
+}
+/* per-skill timers live on the ship (not saved) */
 function ensureSkillState(){
   if(!ship.skT) ship.skT={};
   if(!ship.skCd) ship.skCd={};
@@ -11122,20 +11167,24 @@ function activateSkillById(id){
     toast(S.name+" RECHARGING — "+Math.ceil(ship.skCd[id])+"s","var(--hud-red)",1.6); return;
   }
   if((ship.skT[id]||0)>0) return;
-  if(id==="mark" && !markPickTarget()) return;
-  ship.skT[id]=S.dur;
-  ship.skCd[id]=S.cd;
+  if(id==="mark"){ ship._markChain=false; if(!markPickTarget()) return; }
+  ship.skT[id]=skillDur(id);
+  ship.skCd[id]=skillCd(id);
+  if(id==="frenzy") ship._frzExt=0;
   if(typeof tutorialNote==="function") tutorialNote("skill");
   SND.equip();
   toast("★ "+S.name+" ENGAGED","var(--hud-green)",3,true);
   /* instant-effect skills fire once on activation */
   if(id==="warcry"||id==="phase") breakEnemyLock(id==="warcry");
-  if(id==="bulwark") ship.absorb=(ship.absorb||0)+120+ship.shieldMax*0.6;
+  if(id==="bulwark") ship.absorb=(ship.absorb||0)+ship.shieldMax*skillMag("bulwark");
   if(id==="aegis")   ship.shield=Math.min(ship.shieldMax*1.3, ship.shield+ship.shieldMax*.15);
 }
 function activateSkillSlot(n){
-  const list=raceSkillList();
-  if(list[n]) activateSkillById(list[n]);
+  const all=raceSkillAll();
+  if(all[n] && !skillUnlockedAt(n)){
+    toast(SKILLS[all[n]].name+" UNLOCKS AT OVERALL LEVEL "+SKILL_UNLOCK[n],"var(--hud-cyan-dim)",2); return;
+  }
+  if(all[n]) activateSkillById(all[n]);
 }
 /* War Cry / Phase Drift: scatter enemy targeting around the player */
 function breakEnemyLock(slow){
@@ -11145,7 +11194,8 @@ function breakEnemyLock(slow){
     e.state="patrol";
     e.px=clamp(e.x+rand(-1200,1200),300,SEC_SIZE-300);
     e.py=clamp(e.y+rand(-1200,1200),300,SEC_SIZE-300);
-    if(slow){ e.slowT=SKILLS.warcry.dur; }
+    if(slow){ e.slowT=skillDur("warcry"); e.slowMul=1-skillMag("warcry");
+      if(skillTwist("warcry")) e._cryT=e.slowT; }
     spawnParticles(sec,e.x,e.y,e.h,"#ff6b5e",5);
   }
 }
@@ -11154,41 +11204,121 @@ function tickSkill(dt){
   for(const id in ship.skT){
     if(ship.skT[id]>0){
       ship.skT[id]-=dt;
-      if(ship.skT[id]<=0 && id==="bulwark") ship.absorb=0;
+      if(ship.skT[id]<=0) skillEnded(id);
     }
   }
   for(const id in ship.skCd) if(ship.skCd[id]>0) ship.skCd[id]-=dt;
+  if(ship._ovT>0){ ship._ovT-=dt; if(ship._ovT<=0 && !skillActive("bulwark")) ship.absorb=0; }
+  if(ship._phaseAfterT>0) ship._phaseAfterT-=dt;
+  if(ship._lsT>0) ship._lsT-=dt;
+  if(ship._lsCd>0) ship._lsCd-=dt;
+  ship._noHitT=(ship._noHitT||0)+dt;
+  /* Shield Siphon: at most a set share of the shield per second */
+  if(skillActive("siphon")){ const cap=ship.shieldMax*(.12+.02*skillSteps("siphon"));
+    ship._sipBud=Math.min(cap,(ship._sipBud||0)+cap*dt); } else ship._sipBud=0;
+  if(skillActive("overclock") && skillTwist("overclock")) ship.energy=ship.energyMax;
+  /* Field Repair (skill tree): slow hull repair after 6 s without taking a hit */
+  const fr=treeRank("fieldRepair");
+  if(fr && ship._noHitT>6 && ship.hull>0 && ship.hull<ship.hullMax && !ship.dead)
+    ship.hull=Math.min(ship.hullMax, ship.hull+ship.hullMax*.005*fr*dt);
   if(typeof renderSkillHud==="function") renderSkillHud();
 }
+function skillEnded(id){
+  if(id==="bulwark"){
+    if(skillTwist("bulwark") && ship.absorb>0) ship.shield=Math.min(ship.shieldMax, ship.shield+ship.absorb);
+    ship.absorb=0;
+  }
+  if(id==="aegis" && skillTwist("aegis") && ship.shieldMax>0 && ship.shield>=ship.shieldMax*.98){
+    ship.absorb=(ship.absorb||0)+ship.shieldMax*.2; ship._ovT=10;
+    toast("AEGIS OVERSHIELD","var(--hud-cyan)",2);
+  }
+  if(id==="phase" && skillTwist("phase")) ship._phaseAfterT=1.5;
+}
 /* ---- effect helpers consumed by the combat paths ---- */
-function skillDmgMul(){
-  let m=1;
-  if(skillActive("frenzy")) m*=1.55;
-  if(skillActive("lance"))  m*=1.50;
+/* boosts from abilities ADD together (Mark +60% and Frenzy +55% make +115%) */
+function skillDmgBonus(){
+  let b=0;
+  if(skillActive("frenzy")) b+=skillMag("frenzy");
+  if(skillActive("lance"))  b+=skillMag("lance");
+  if(skillActive("overclock") && ship.weapon && ship.weapon.wtype==="beam") b+=.40+.06*skillSteps("overclock");
+  if(ship._phaseAfterT>0) b+=1;
+  return b;
+}
+function skillDmgMul(){ return 1+skillDmgBonus(); }
+function markDmgMul(){ const S=skillDmgMul(); return (S+skillMag("mark"))/S; }
+/* per-hit extras on enemy e (skill tree + rank 5 twists) */
+function skillHitMul(e){
+  let m=1; if(!e) return m;
+  const ex=treeRank("executioner");
+  if(ex && e.hullMax>0 && e.hull<e.hullMax*.3) m*=1+.15*ex;
+  if(e._cryT>0 && e.slowT>0) m*=1.2;
+  if(skillActive("lance") && skillTwist("lance")){ e.slowT=Math.max(e.slowT||0,1); e.slowMul=.75; }
   return m;
 }
 function skillReloadMul(){
   let m=1;
-  if(skillActive("overclock")) m*=0.55;
+  if(skillActive("overclock")) m/=1+skillMag("overclock");
   return m;
 }
 function skillRangeMul(){ return skillActive("lance")?1.25:1; }
-function skillSpeedMul(){ return (skillActive("phase")?1.70:1)*(window.SFZ?SFZ.speedMul():1); }
+function skillSpeedMul(){ return (skillActive("phase")?1+skillMag("phase"):1)*(window.SFZ?SFZ.speedMul():1); }
 function skillIncomingMul(){
   let m=1;
-  if(skillActive("ironhide")) m*=0.55;
+  if(skillActive("ironhide")) m*=1-skillMag("ironhide");
   if(skillActive("frenzy"))   m*=1.15;   /* frenzy is a genuine trade-off */
   return m;
 }
-function skillShieldRegenMul(){ return skillActive("aegis")?5:1; }
+/* incoming damage after abilities; Ironhide rank 5 throws some back */
+function skillIncoming(dmg){
+  ship._noHitT=0;
+  if(ship._lsT>0) return 0;          /* Last Stand safety window */
+  const out=dmg*skillIncomingMul();
+  if(skillActive("ironhide") && skillTwist("ironhide")){
+    const blocked=dmg*skillMag("ironhide");
+    const tgt=skillNearestFoe(1600);
+    if(tgt && blocked>0){ tgt.hull-=blocked*.2; tgt.flash=.15; if(tgt.hull<=0) killEnemy(sectors[ship.sector],tgt); }
+  }
+  return out;
+}
+function skillNearestFoe(r){
+  const sec=sectors[ship.sector]; if(!sec) return null;
+  let best=null,bd=r;
+  for(const e of sec.enemies){ const d=dist(ship.x,ship.y,e.x,e.y); if(d<bd){bd=d;best=e;} }
+  return best;
+}
+function invertDrain(){ return Math.max(0,skillMag("invert")); }
+function invertReflect(){ return skillTwist("invert")?2.2:1.1; }
+function skillShieldRegenMul(){ return skillActive("aegis")?skillMag("aegis"):1; }
 function skillShieldCapMul(){ return skillActive("aegis")?1.3:1; }
-function skillLootMul(){ return skillActive("windfall")?2:1; }
+function skillLootMul(){
+  return (skillActive("windfall")?1+skillMag("windfall"):1)*(1+.1*treeRank("bountyHunter"))*(treeRank("tycoon")?1.15:1);
+}
+/* Champion's Mark rank 5: the mark jumps to the next foe once per use */
+function markChainNext(sec,e){
+  if(!skillTwist("mark")||ship._markChain) return null;
+  let best=null,bd=MARK_RANGE;
+  for(const o of sec.enemies){ if(o===e||o.hull<=0) continue; const d=dist(ship.x,ship.y,o.x,o.y); if(d<bd){bd=d;best=o;} }
+  if(best) ship._markChain=true;
+  return best;
+}
+/* called from killEnemy for every kill */
+function skillOnKill(sec,e){
+  if(skillActive("frenzy") && skillTwist("frenzy") && (ship._frzExt||0)<6){ ship.skT.frenzy+=1; ship._frzExt=(ship._frzExt||0)+1; }
+  if(skillActive("windfall") && skillTwist("windfall"))
+    sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"comp",comp:pick(Object.keys(COMPS))});
+}
 /* called whenever the player deals damage to an enemy */
 function onPlayerDamage(amount){
   try{ if(window.SFZ) SFZ.onDealt(amount); }catch(e){}
-  if(skillActive("siphon")) ship.shield=Math.min(ship.shieldMax, ship.shield+amount*0.45);
+  if(skillActive("siphon") && amount>0){
+    const give=Math.min(amount*skillMag("siphon"), ship._sipBud||0);
+    ship._sipBud=(ship._sipBud||0)-give;
+    let sh=ship.shield+give;
+    if(sh>ship.shieldMax){ const over=sh-ship.shieldMax; sh=ship.shieldMax;
+      if(skillTwist("siphon")) ship.hull=Math.min(ship.hullMax, ship.hull+over*.5); }
+    ship.shield=sh;
+  }
 }
-
 /* what a lore-keeper says about a local landmark: an opener, a fact drawn from
    the POI's own event archetype, and a closing rumour. */
 const LORE_OPEN=["They say ","Old hands will tell you ","The charts note ",
@@ -16518,6 +16648,7 @@ function sellHoldEntry(ix){
     total=Math.round(ORES[oi].base*st.priceMod[oi])*e.qty;
     what=oreById(e.ore).name+" ×"+e.qty;
   }
+  total=Math.round(total*treeSellMul(e));
   ship.hold.splice(ix,1);
   ship.credits+=total;
   addXp("trade",Math.round(total*((e.kind==="ore"||e.kind==="gas")?.35:.2)));
@@ -17318,7 +17449,8 @@ async function saveGameCore(showToast){
     boss:sectors.map(sc=>sc.bossKilledAt||0),
     itemUid,
     jubilee:ship.jubilee||null,
-    zc:ship.zc||null
+    zc:ship.zc||null,
+    stree:{t:ship.tree||{},legacy:ship.skLegacy?1:0}
   };
   if(activeSlot===null) return;   /* no slot chosen — never guess and overwrite one */
   setSaveState("saving");
@@ -17339,6 +17471,8 @@ function loadGame(data){
   resetRunState();
   ship.jubilee=data.jubilee||null;
   ship.zc=data.zc||null;
+  ship.tree=(data.stree&&data.stree.t)||{};
+  ship.skLegacy=data.stree?!!data.stree.legacy:true;   /* saves from before the skill tree keep all four abilities */
   ship.credits=data.credits; Object.assign(ship.xp,data.xp||{});
   if(data.v3hold){
     ship.hold=data.v3hold.map(e=>{
@@ -17632,7 +17766,7 @@ function beginNewGame(raceId){
   ship.sagaUntracked=false; mtCache=null; mtKey="";
   resetRunState();
   const r=RACES.find(x=>x.id===raceId);
-  ship.race=raceId;
+  ship.race=raceId; ship.tree={}; ship.skLegacy=false;
   ship.playSecs=0; ship.playSince=Date.now(); ship.playPartial=0;
   ship.captainName=""; ship.shipName=""; ensureNames();
   ship.sector=r.home;
@@ -18117,13 +18251,13 @@ function update(dt){
     const thr=clamp((touch.mag-0.18)/0.62,0,1);
     ship.vx+=Math.cos(ship.angle)*thrust*thr*dt;
     ship.vy+=Math.sin(ship.angle)*thrust*thr*dt;
-    if(ship.warping) ship.energy-=14*dt*thr;
+    if(ship.warping) ship.energy-=14*dt*thr*treeWarpMul();
     tut.flown+=dt*thr;
   }
   if(keys.KeyW){
     ship.vx+=Math.cos(ship.angle)*thrust*dt;
     ship.vy+=Math.sin(ship.angle)*thrust*dt;
-    if(ship.warping) ship.energy-=14*dt;
+    if(ship.warping) ship.energy-=14*dt*treeWarpMul();
   }
   if(keys.KeyS && !ship.warping){
     /* retro thrusters: reverse flight at half the forward power */
@@ -18235,7 +18369,7 @@ function update(dt){
         } else {
           best.yield--; best.flash=.3;
           asteroidDepleteFX(best);
-          addOre(best.ore,1); if(window.SFZ&&SFZ.perk("prospector")&&Math.random()<.25) addOre(best.ore,1);
+          addOre(best.ore,1); if(window.SFZ&&SFZ.perk("prospector")&&Math.random()<.25) addOre(best.ore,1); if(Math.random()<.08*treeRank("refiner")) addOre(best.ore,1);
           mineToast(oreById(best.ore).name, oreById(best.ore).color, 1);
           tutorialNote("mine");
           addXp("explore",4);
@@ -18320,7 +18454,7 @@ function update(dt){
     }
     e.angle=lerpAngle(e.angle,want,clamp((e.species==="vesper"?4.2:2.6)*dt,0,1));
     if(e.slowT>0) e.slowT-=dt;
-    const slowMul = e.slowT>0 ? .45 : 1;
+    const slowMul = e.slowT>0 ? (e.slowMul||.45) : 1;
     const spd = (e.state==="hunt"? e.speed : e.speed*.5)*slowMul;
     const hold = e.state==="hunt" && !flee && ((e.slotA!=null && standoff>0) ? dist(e.x,e.y,tx,ty)<90 : dToShip<standoff);
     if(!hold){
@@ -18563,7 +18697,7 @@ function update(dt){
       vx:rand(-20,20),vy:rand(-20,20),vh:rand(-10,10),life:.35,color:WFX.trailCol(m)});
     let boom=false;
     if(m.hostile){
-      if(dist(m.x,m.y,ship.x,ship.y)<34 && ship.iframes<=0){ damageShip(m.dmg); boom=true; }
+      if(dist(m.x,m.y,ship.x,ship.y)<34 && ship.iframes<=0){ damageShip(m.dmg*treeMissileMul()); boom=true; }
     } else {
       for(const e of sec.enemies){
         if(dist(m.x,m.y,e.x,e.y)<e.rad+8){
@@ -18749,7 +18883,7 @@ function update(dt){
 }
 
 function damageShip(dmg, soft){
-  dmg*=skillIncomingMul();
+  dmg=skillIncoming(dmg);
   if(ship.absorb>0){                    /* Bulwark Contract soaks first */
     const take=Math.min(ship.absorb,dmg);
     ship.absorb-=take; dmg-=take;
@@ -18763,10 +18897,10 @@ function damageShip(dmg, soft){
       const sec2=sectors[ship.sector];
       let tgt=null,bd=2200;
       for(const e of sec2.enemies){ const d=dist(ship.x,ship.y,e.x,e.y); if(d<bd){bd=d;tgt=e;} }
-      if(tgt){ tgt.hull-=absorbed*1.1; tgt.flash=.25;
+      if(tgt){ tgt.hull-=absorbed*invertReflect(); tgt.flash=.25;
         spawnParticles(sec2,ship.x,ship.y,0,"#9df0cf",6);
         if(tgt.hull<=0) killEnemy(sec2,tgt); }
-      dmg-=absorbed;   // shield not consumed while inverting
+      ship.shield-=absorbed*invertDrain(); dmg-=absorbed;   // inversion: shield takes only part of the hit
     } else {
       ship.shield-=absorbed; dmg-=absorbed;
       try{ if(window.SFZ) SFZ.shieldHit(absorbed); }catch(e){}
@@ -18776,6 +18910,7 @@ function damageShip(dmg, soft){
   }
   if(dmg>0 && ship.dmgSndCd<=0){ SND.hitHull(); ship.dmgSndCd=.25; }
   if(window.SFZ) dmg=SFZ.hullHit(dmg);
+  dmg=treeHullHit(dmg);
   ship.hull-=dmg;
   if(!soft) ship.iframes=.06;
   if(ship.hull<=0 && !ship.dead && trialActive()){ ship.hull=1; trialCastOut(); return; }
@@ -18801,6 +18936,7 @@ function killEnemy(sec,e){
   if(typeof tutorialNote==="function") tutorialNote("kill");
   sec.enemies.splice(ix,1);
   try{ markOnKill(sec,e); }catch(err){ console.warn(err); }
+  try{ skillOnKill(sec,e); }catch(err){ console.warn(err); }
   try{ if(window.SFZ) SFZ.onKill(sec,e); }catch(err){ console.warn(err); }
   const R=ENEMY_RARITY[e.erar];
   if(e.boss && !e.zc && !e.trialLite){
@@ -20529,9 +20665,9 @@ function markPickTarget(){
   return true;
 }
 /* damage multiplier for a player hit on enemy e */
-function markMul(e){ return markMul0(e)*(window.SFZ?SFZ.dmgMul(e):1); }
+function markMul(e){ return markMul0(e)*skillHitMul(e)*(window.SFZ?SFZ.dmgMul(e):1); }
 function markMul0(e){
-  if(e && e===markTarget()){ e._markHit=.22; return MARK_DMG; }
+  if(e && e===markTarget()){ e._markHit=.22; return markDmgMul(); }
   return 1;
 }
 /* called from killEnemy: the champion falls, the clans reward the duel */
@@ -20540,9 +20676,10 @@ function markOnKill(sec,e){
   const live=skillActive("mark");
   ship.markE=null;
   if(!live) return;
-  ship.skT.mark=0;
   if(ship.shieldMax>0) ship.shield=ship.shieldMax;
-  try{ MARKFX.slain(e); }catch(err){}
+  const nx=markChainNext(sec,e);
+  if(nx){ ship.markE=nx; ship.skT.mark=Math.max(ship.skT.mark,4); try{ MARKFX.start(nx); }catch(err){} }
+  else { ship.skT.mark=0; try{ MARKFX.slain(e); }catch(err){} }
   spawnParticles(sec,e.x,e.y,e.h,"#ff3b2a",22);
   spawnParticles(sec,e.x,e.y,e.h,"#ffd166",12);
   spawnShock(sec,e.x,e.y,e.h,true);
@@ -22945,6 +23082,272 @@ const SFV=(()=>{
   return V;
 })();
 window.SFV=SFV;
+
+/* ================= SKILL TREE (racial skills rework, Dec 17, 2026) =================
+   Skill points: 1 per track level gained (up to 72) + 1 per saga finished (7).
+   One shared pool, spent in four columns: COMBAT, TRADE, EXPLORE (nodes in rows that
+   open after 0/5/15/20 points spent in that column) and RACIAL (ranks 2-5 of each
+   unlocked ability). Build choices: row 3 can be opened in at most two columns, and a
+   captain gets one capstone. Saved as ship.tree {nodeId:rank, "r:<skill>":extra ranks}.
+   Reset: docked at your home port, for a credit fee. */
+const TREE_COLS=[["combat","COMBAT"],["trade","TRADE"],["explore","EXPLORE"]];
+const TREE_ROW_GATE=[0,5,15,20];
+const TREE_ROW3_MAX=2, TREE_CAP_MAX=1;
+const TREE={
+  /* combat */
+  gunnery:     {col:"combat",row:0,max:5,name:"GUNNERY",        per:"+3% weapon damage"},
+  hardShields: {col:"combat",row:0,max:5,name:"HARDENED SHIELDS",per:"+5% shield capacity"},
+  ironHull:    {col:"combat",row:0,max:3,name:"REINFORCED HULL",per:"hull takes 5% less damage"},
+  quickHands:  {col:"combat",row:1,max:3,name:"QUICK HANDS",    per:"4% faster reload, 4% less beam energy"},
+  recharge:    {col:"combat",row:1,max:3,name:"RECHARGE",       per:"+8% shield regen"},
+  focus:       {col:"combat",row:1,max:3,name:"FOCUS",          per:"5% shorter ability cooldowns"},
+  executioner: {col:"combat",row:2,max:2,name:"EXECUTIONER",    per:"+15% damage to foes under 30% hull"},
+  lastStand:   {col:"combat",row:2,max:1,name:"LAST STAND",     per:"once every 90 s, a killing blow leaves 1 hull and 3 s of safety"},
+  fieldRepair: {col:"combat",row:2,max:2,name:"FIELD REPAIR",   per:"hull repairs 0.5%/s after 6 s without a hit"},
+  ace:         {col:"combat",row:3,max:1,name:"ACE",            per:"every racial ability lasts 5 s longer"},
+  /* trade */
+  richVeins:   {col:"trade",row:0,max:5,name:"RICH VEINS",      per:"+6% mining rate"},
+  haggler:     {col:"trade",row:0,max:3,name:"HAGGLER",         per:"+3% sell price for ore, gas and parts"},
+  deepHolds:   {col:"trade",row:0,max:2,name:"DEEP HOLDS",      per:"+2 cargo slots"},
+  refiner:     {col:"trade",row:1,max:3,name:"REFINER",         per:"8% chance of an extra ore"},
+  broker:      {col:"trade",row:1,max:3,name:"BROKER",          per:"+10% contract pay"},
+  merchant:    {col:"trade",row:1,max:3,name:"MERCHANT'S EYE",  per:"+10% trade XP"},
+  fence:       {col:"trade",row:2,max:2,name:"FENCE",           per:"+10% sell price for gear"},
+  bountyHunter:{col:"trade",row:2,max:2,name:"BOUNTY HUNTER",   per:"+10% credits from kills"},
+  tycoon:      {col:"trade",row:3,max:1,name:"TYCOON",          per:"+15% credits from kills, contracts and sales"},
+  /* explore */
+  thrusters:   {col:"explore",row:0,max:5,name:"THRUSTERS",     per:"+4% thrust"},
+  reactorTuning:{col:"explore",row:0,max:3,name:"REACTOR TUNING",per:"+5% energy regen"},
+  surveyor:    {col:"explore",row:0,max:3,name:"SURVEYOR",      per:"+10% explore XP"},
+  warpEff:     {col:"explore",row:1,max:3,name:"WARP EFFICIENCY",per:"warp uses 10% less energy"},
+  slipstream:  {col:"explore",row:1,max:2,name:"SLIPSTREAM",    per:"+10% warp speed"},
+  evasive:     {col:"explore",row:1,max:2,name:"EVASIVE",       per:"missiles hit you 5% less hard"},
+  capacitor:   {col:"explore",row:2,max:2,name:"CAPACITOR",     per:"+8% energy capacity"},
+  quickStudy:  {col:"explore",row:2,max:2,name:"QUICK STUDY",   per:"+5% XP from everything"},
+  wayfarer:    {col:"explore",row:3,max:1,name:"WAYFARER",      per:"+20% thrust and +20% warp speed"},
+};
+function treeRank(id){ const t=ship&&ship.tree; return t?(t[id]|0):0; }
+function sagasDone(){ return Math.max(0,Math.min(SAGA_COUNT,Math.floor((ship.raceStep||0)/SAGA_LEN))); }
+function treeEarned(){ return Math.max(0,overallLvl()-3)+sagasDone(); }
+function treeSpent(){ let n=0; const t=ship.tree||{}; for(const k in t) n+=Math.max(0,t[k]|0); return n; }
+function treeFree(){ return treeEarned()-treeSpent(); }
+/* columns other than `col` that already have points in a row */
+function treeColsWithRow(row,col){ const out=new Set();
+  for(const id in TREE){ const N=TREE[id]; if(N.row===row && N.col!==col && treeRank(id)>0) out.add(N.col); }
+  return out.size; }
+function treeColHasRow(col,row){ for(const id in TREE){ const N=TREE[id]; if(N.row===row && N.col===col && treeRank(id)>0) return true; } return false; }
+/* why this column's row can't be opened by the build limits ("" when it can) */
+function treeRowLimit(col,row){
+  if(row===2 && !treeColHasRow(col,2) && treeColsWithRow(2,col)>=TREE_ROW3_MAX) return "ROW 3 IS ALREADY OPEN IN TWO OTHER COLUMNS";
+  if(row===3 && !treeColHasRow(col,3) && treeColsWithRow(3,col)>=TREE_CAP_MAX) return "YOU ALREADY HAVE A CAPSTONE";
+  return "";
+}
+function treeColSpent(col){ let n=0; for(const id in TREE) if(TREE[id].col===col) n+=treeRank(id); return n; }
+/* "" when the point can be spent, else the reason it can't */
+function treeCanBuy(id){
+  if(treeFree()<1) return "NO SKILL POINTS";
+  if(id.startsWith("r:")){
+    const sk=id.slice(2), i=raceSkillAll().indexOf(sk);
+    if(i<0) return "NOT YOUR RACE";
+    if(!skillUnlockedAt(i)) return "UNLOCKS AT OVERALL LEVEL "+SKILL_UNLOCK[i];
+    if(skillRank(sk)>=SKILL_MAX_RANK) return "MAX RANK";
+    return "";
+  }
+  const N=TREE[id]; if(!N) return "UNKNOWN";
+  if(treeRank(id)>=N.max) return "MAX RANK";
+  const need=TREE_ROW_GATE[N.row];
+  if(treeColSpent(N.col)<need) return "NEEDS "+need+" POINTS IN "+N.col.toUpperCase();
+  return treeRowLimit(N.col,N.row);
+}
+function treeBuy(id){
+  const why=treeCanBuy(id);
+  if(why){ try{ SND.deny(); }catch(e){} toast(why,"var(--hud-red)",2); return false; }
+  if(!ship.tree) ship.tree={};
+  ship.tree[id]=(ship.tree[id]|0)+1;
+  treeApply();
+  try{ SND.equip(); }catch(e){}
+  const nm=id.startsWith("r:")?SKILLS[id.slice(2)].name+" RANK "+skillRank(id.slice(2)):TREE[id].name+" "+treeRank(id)+"/"+TREE[id].max;
+  toast("SKILL LEARNED: "+nm,"var(--hud-green)",2.4);
+  try{ saveGame(false); }catch(e){}
+  return true;
+}
+function treeResetFee(){ return 150*overallLvl(); }
+function treeCanReset(){
+  if(treeSpent()<1) return "NOTHING TO RESET";
+  if(!docked||ship.registered!==ship.sector) return "DOCK AT YOUR HOME PORT TO RESET";
+  if(ship.credits<treeResetFee()) return "NEEDS ⌬"+treeResetFee().toLocaleString();
+  return "";
+}
+function treeReset(){
+  const why=treeCanReset();
+  if(why){ try{ SND.deny(); }catch(e){} toast(why,"var(--hud-red)",2.4); return false; }
+  ship.credits-=treeResetFee();
+  ship.tree={};
+  treeApply();
+  toast("SKILLS RESET — "+treeEarned()+" POINTS TO SPEND","var(--hud-amber)",3);
+  try{ saveGame(false); }catch(e){}
+  return true;
+}
+/* re-derive every stat the tree touches */
+function treeApply(){
+  try{ applyEquip(); }catch(e){}
+  try{ syncHoldMax(); }catch(e){}
+  try{ if(typeof buildTouchSkills==="function") buildTouchSkills(); }catch(e){}
+  try{ if(typeof invOpen!=="undefined"&&invOpen) renderCharPanes(true); }catch(e){}
+  try{ updateHud(true); }catch(e){}
+}
+function treeWarpMul(){ return 1-.1*treeRank("warpEff"); }
+function treeMissileMul(){ return 1-.05*treeRank("evasive"); }
+function treeContractMul(){ return (1+.1*treeRank("broker"))*(treeRank("tycoon")?1.15:1); }
+function treeSellMul(e){
+  const base=e&&e.kind==="item"?1+.1*treeRank("fence"):1+.03*treeRank("haggler");
+  return base*(treeRank("tycoon")?1.15:1);
+}
+function treeXpMul(track){
+  let m=1+.05*treeRank("quickStudy");
+  if(track==="explore") m+=.1*treeRank("surveyor");
+  if(track==="trade") m+=.1*treeRank("merchant");
+  return m;
+}
+/* Reinforced Hull and Last Stand, applied to damage that reaches the hull */
+function treeHullHit(dmg){
+  dmg*=1-.05*treeRank("ironHull");
+  if(treeRank("lastStand") && dmg>=ship.hull && ship.hull>1 && !(ship._lsCd>0) && !ship.dead){
+    dmg=ship.hull-1; ship._lsT=3; ship._lsCd=90;
+    toast("LAST STAND — 3 SECONDS TO GET CLEAR","var(--hud-amber)",3,true);
+  }
+  return dmg;
+}
+
+/* ---- wrap the game's own stat and XP paths ---- */
+(function(){
+  const _applyEquip=applyEquip;
+  applyEquip=function(){
+    const sh=ship.shield, en=ship.energy;
+    _applyEquip.apply(this,arguments);
+    if(!ship.tree) return;
+    const W=ship.weapon, g=1+.03*treeRank("gunnery");
+    if(W){ if(W.dmg!=null) W.dmg*=g; if(W.dps!=null) W.dps*=g; }
+    ship.shieldMax*=1+.05*treeRank("hardShields");
+    ship.shieldS*=1+.08*treeRank("recharge");
+    if(ship.minerS) ship.minerS.rate*=1+.06*treeRank("richVeins");
+    const wf=treeRank("wayfarer")?1.2:1;
+    if(ship.engineS){ ship.engineS.thrust*=(1+.04*treeRank("thrusters"))*wf;
+      ship.engineS.warpMult*=(1+.1*treeRank("slipstream"))*wf; }
+    ship.reactorS*=1+.05*treeRank("reactorTuning");
+    ship.energyMax*=1+.08*treeRank("capacitor");
+    ship.shield=clamp(sh,0,ship.shieldMax);
+    ship.energy=clamp(en,0,ship.energyMax);
+  };
+  const _raceMul=raceMul;
+  raceMul=function(key){
+    const v=_raceMul(key);
+    return /Reload$/.test(key)?v*(1-.04*treeRank("quickHands")):v;
+  };
+  const _holdMaxFor=holdMaxFor;
+  holdMaxFor=function(){ return _holdMaxFor()+2*treeRank("deepHolds"); };
+  const _addXp=addXp;
+  addXp=function(track,amt){
+    const ov=overallLvl(), free=treeFree();
+    _addXp(track,Math.round(amt*treeXpMul(track)));
+    const ov2=overallLvl();
+    if(ov2>ov && started){
+      const got=treeFree()-free;
+      if(got>0) toast("+"+got+" SKILL POINT"+(got>1?"S":"")+" — PRESS I, THEN SKILLS","var(--hud-cyan)",4);
+      raceSkillAll().forEach((id,i)=>{ const L=SKILL_UNLOCK[i];
+        if(L>ov && L<=ov2 && !ship.skLegacy){
+          toast("★ NEW ABILITY: "+SKILLS[id].name+" — KEY "+(i+1),"var(--hud-green)",5,true);
+          try{ buildTouchSkills(); }catch(e){}
+        } });
+    }
+  };
+})();
+
+/* ---- the SKILLS tab ---- */
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .sk-points{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sk-points .sk-pk b{color:var(--hud-green);font-size:15px}
+  .sk-earn{font-size:9px;color:var(--hud-cyan-dim);letter-spacing:1px}
+  .sk-rst{margin-left:auto}
+  .sk-btn{font:inherit;font-size:9px;letter-spacing:1px;padding:3px 8px;border-radius:4px;cursor:pointer;
+    border:1px solid #7be07b88;background:#0c2216;color:#9df0a0}
+  .sk-btn[disabled]{opacity:.38;cursor:default;border-color:#ffffff22;color:#8aa;background:#0a141a}
+  .sk-pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+  .sk-pips i{width:7px;height:7px;border-radius:2px;border:1px solid currentColor;opacity:.55}
+  .sk-pips i.on{background:currentColor;opacity:1}
+  .sk-next{font-size:9px;color:#9fc4d4;opacity:.8;margin-top:3px}
+  .sk-twist{font-size:9px;color:var(--hud-amber);margin-top:3px}
+  .sk-card.locked{opacity:.5}
+  .sk-row{display:flex;justify-content:space-between;align-items:center;margin-top:5px}
+  .sk-tree3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sk-tcol{border:1px solid #ffffff14;border-radius:6px;padding:6px;background:#06121866}
+  .sk-tcolh{font-size:10px;letter-spacing:2px;color:var(--hud-cyan);display:flex;justify-content:space-between}
+  .sk-tier{margin-top:6px;border-top:1px dashed #ffffff18;padding-top:4px}
+  .sk-tierh{font-size:8px;letter-spacing:1px;color:var(--hud-cyan-dim)}
+  .sk-node{border:1px solid #ffffff1c;border-radius:5px;padding:4px 5px;margin-top:4px;background:#0a1a22}
+  .sk-node.has{border-color:#7be07b77}
+  .sk-node.shut{opacity:.42}
+  .sk-nn{font-size:9.5px;letter-spacing:1px;color:#dff}
+  .sk-nd{font-size:8.5px;color:#9fc4d4;margin-top:2px}`;
+  try{ (document.head||document.documentElement).appendChild(st); }catch(e){}
+})();
+function skPips(r,col){ let h='<span class="sk-pips" style="color:'+col+'">';
+  for(let i=1;i<=SKILL_MAX_RANK;i++) h+='<i class="'+(i<=r?'on':'')+'"></i>'; return h+'</span>'; }
+renderSkillsPane=function(){
+  const r=raceDef(), col=raceColor(r), all=raceSkillAll();
+  const free=treeFree(), why=treeCanReset();
+  let h='<div class="sk-points"><div class="sk-pk">SKILL POINTS <b>'+free+'</b></div>'+
+    '<div class="sk-earn">EARNED '+treeEarned()+' · LEVELS '+Math.max(0,overallLvl()-3)+' + SAGAS '+sagasDone()+' · SPENT '+treeSpent()+'</div>'+
+    '<button class="sk-btn sk-rst" data-treset="1"'+(why?' disabled title="'+escHtml(why)+'"':'')+'>RESET ⌬'+treeResetFee().toLocaleString()+'</button></div>'+
+    '<h3 class="cp-h">RACIAL ABILITIES · KEYS 1-4</h3>';
+  if(!all.length) h+='<div class="sk-note">NO RACIAL ABILITIES.</div>';
+  else h+='<div class="sk-grid">'+all.map((id,i)=>{
+    const S=SKILLS[id]; if(!S) return "";
+    const open=skillUnlockedAt(i), rk=skillRank(id), can=treeCanBuy("r:"+id);
+    const meta=open?(S.kind.toUpperCase()+' · LASTS '+skillDur(id)+'s · COOLDOWN '+skillCd(id)+'s')
+      :('UNLOCKS AT OVERALL LEVEL '+SKILL_UNLOCK[i]+' · YOU ARE '+overallLvl());
+    let next="";
+    if(open && rk<4) next='<div class="sk-next">NEXT RANK: '+escHtml(skillDescAt(id,rk+1))+' +1s, -2s COOLDOWN.</div>';
+    else if(open && rk===4) next='<div class="sk-next">NEXT RANK ADDS THE TWIST BELOW.</div>';
+    return '<div class="sk-card'+(open?'':' locked')+'" style="border-color:'+col+'55">'+
+      '<div class="sk-ic" style="border-color:'+col+'88">'+(SKILL_ICONS[S.icon]?SKILL_ICONS[S.icon](col):"")+
+      '<span class="sk-key">'+(i+1)+'</span></div>'+
+      '<div class="sk-body"><div class="sk-nm" style="color:'+col+'">'+escHtml(S.name)+(open?skPips(rk,col):'')+'</div>'+
+      '<div class="sk-meta">'+escHtml(meta)+'</div>'+
+      '<div class="sk-desc">'+escHtml(skillDescAt(id,Math.max(1,rk)))+'</div>'+next+
+      '<div class="sk-twist">'+(rk>=5?'★ ':'RANK 5: ')+escHtml(S.r5)+'</div>'+
+      (open&&rk<SKILL_MAX_RANK?'<div class="sk-row"><span></span><button class="sk-btn" data-tbuy="r:'+id+'"'+(can?' disabled title="'+escHtml(can)+'"':'')+'>+ RANK '+(rk+1)+' · 1 PT</button></div>':'')+
+      '</div></div>';
+  }).join("")+'</div>';
+  h+='<h3 class="cp-h">SKILL TREE</h3><div class="sk-earn" style="margin-bottom:6px">CHOOSE YOUR PATH: ROW 3 OPENS IN TWO COLUMNS AT MOST, AND YOU GET ONE CAPSTONE. A RESET AT YOUR HOME PORT LETS YOU CHOOSE AGAIN.</div><div class="sk-tree3">'+TREE_COLS.map(([c,label])=>{
+    const spent=treeColSpent(c);
+    let ch='<div class="sk-tcol"><div class="sk-tcolh"><span>'+label+'</span><span>'+spent+' PTS</span></div>';
+    for(let row=0;row<4;row++){
+      const gate=TREE_ROW_GATE[row], lim=treeRowLimit(c,row), open=spent>=gate && !lim;
+      ch+='<div class="sk-tier"><div class="sk-tierh">'+(row===3?'CAPSTONE':'ROW '+(row+1))+
+        (lim?' · '+(row===3?'TAKEN ELSEWHERE':'CLOSED: TWO COLUMNS CHOSEN'):gate?' · '+(spent>=gate?'OPEN':'NEEDS '+gate+' PTS'):'')+'</div>';
+      for(const id in TREE){ const N=TREE[id]; if(N.col!==c||N.row!==row) continue;
+        const rk=treeRank(id), can=treeCanBuy(id);
+        ch+='<div class="sk-node'+(rk?' has':'')+(open?'':' shut')+'"><div class="sk-row" style="margin-top:0">'+
+          '<span class="sk-nn">'+escHtml(N.name)+' '+rk+'/'+N.max+'</span>'+
+          (rk<N.max?'<button class="sk-btn" data-tbuy="'+id+'"'+(can?' disabled title="'+escHtml(can)+'"':'')+'>+</button>':'<span class="sk-nd">MAX</span>')+
+          '</div><div class="sk-nd">'+escHtml(N.per)+(N.max>1?' per rank':'')+'</div></div>';
+      }
+      ch+='</div>';
+    }
+    return ch+'</div>';
+  }).join("")+'</div>';
+  const pane=$("invpane-skl");
+  pane.innerHTML=h;
+  pane.onclick=ev=>{
+    const t=ev.target&&ev.target.closest?ev.target.closest("[data-tbuy],[data-treset]"):null;
+    if(!t||t.disabled) return;
+    if(t.dataset.treset) treeReset(); else treeBuy(t.dataset.tbuy);
+    renderCharPanes(true);
+  };
+};
 
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
