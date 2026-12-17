@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.42.1 pre-alpha · build 118</title>
+<title>Stellar Frontier v5.42.2 pre-alpha · build 119</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.42.1-pre-alpha · b118</span></div>
+    <span style="color:#3d525a">BUILD v5.42.2-pre-alpha · b119</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -11744,6 +11744,15 @@ function sagaStationTick(sec,q){
   }
   toast("SAGA MARKER MOVED CLEAR OF THE STATION","var(--hud-amber)",4);
 }
+/* saga reach: a step at a landmark starts once you are close to the landmark itself, the same
+   distance at which you discover it plus a little, never less than the old 700 from its centre.
+   A marker moved clear of a station keeps the old 700. */
+const SAGA_REACH_MIN=700, SAGA_REACH_PAD=200;
+function sagaReach(q){
+  const P=q&&q.poi?sagaPoiAt(q.sector,q.poi):null;
+  if(!P||dist(P.x,P.y,q.x,q.y)>50) return SAGA_REACH_MIN;
+  return Math.max(SAGA_REACH_MIN+200, poiReach(P)+SAGA_REACH_PAD);
+}
 function placeRaceBeacon(step){
   const rng=mulberry((step.n*7919+step.sector*131)>>>0), sec=sectors[step.sector];
   let x=2000+rng()*(SEC_SIZE-4000), y=2000+rng()*(SEC_SIZE-4000);
@@ -18200,7 +18209,7 @@ function update(dt){
       sagaBeacon.position.copy(w2s(q.x,q.y,0));
       sagaBeacon.userData.spin.rotation.y+=dt*1.5;
       if(sagaBeacon.userData.halo) sagaBeacon.userData.halo.rotation.z+=dt*.6;
-      const near=dist(ship.x,ship.y,q.x,q.y)<700;
+      const near=dist(ship.x,ship.y,q.x,q.y)<sagaReach(q);
       if(q.type==="travel"||q.type==="attune"){
         if(near){
           if(!q.started){ q.started=true; q.t=0;
