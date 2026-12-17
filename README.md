@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.38.0 pre-alpha, build 113**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.39.0 pre-alpha, build 114**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.39.0 pre-alpha, build 114:
+
+- New music: each zone gets its own layers, beats and bass drops; arenas get rock, EDM and epic boss tracks
 
 v5.38.0 pre-alpha, build 113:
 

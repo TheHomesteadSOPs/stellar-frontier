@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.38.0 pre-alpha · build 113</title>
+<title>Stellar Frontier v5.39.0 pre-alpha · build 114</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.38.0-pre-alpha · b113</span></div>
+    <span style="color:#3d525a">BUILD v5.39.0-pre-alpha · b114</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -7105,13 +7105,14 @@ function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
    AUDIO ENGINE — fully procedural Web Audio, no assets
    ============================================================ */
 const SND = (()=>{
-  let ctx=null, master, musicBus, sfxBus, muted=false;
+  let ctx=null, master, musicBus, sfxBus, muted=false, padBus=null;
   let warpGain=null, mineGain=null, beamGain=null;
   function init(){
     if(ctx){ if(ctx.state==="suspended") ctx.resume(); return; }
     ctx = new (window.AudioContext||window.webkitAudioContext)();
     master=ctx.createGain(); master.gain.value=1; master.connect(ctx.destination);
     musicBus=ctx.createGain(); musicBus.gain.value=.16; musicBus.connect(master);
+    padBus=ctx.createGain(); padBus.gain.value=1; padBus.connect(musicBus);
     sfxBus=ctx.createGain(); sfxBus.gain.value=.34; sfxBus.connect(master);
     buildLoops(); startMusic();
   }
@@ -7197,8 +7198,10 @@ const SND = (()=>{
   let chordIx=0, musicTimer=null;
   function playPad(){
     if(!ctx) return;
+    if(window.SFM&&SFM.padOff()) return;
     const chord=profile.chords[chordIx%profile.chords.length];
     chordIx+=(Math.random()<.8?1:2);
+    if(window.SFM) SFM.chord(chord);
     const t0=ctx.currentTime+.05, len=Math.min(11,profile.interval/1000+2.5);
     chord.forEach((f,i)=>{
       const o=ctx.createOscillator(), g=ctx.createGain();
@@ -7207,12 +7210,12 @@ const SND = (()=>{
       g.gain.setValueAtTime(.0001,t0);
       g.gain.linearRampToValueAtTime(i===0?.20:.10, t0+3.2);
       g.gain.linearRampToValueAtTime(.0001, t0+len);
-      o.connect(g); g.connect(musicBus);
+      o.connect(g); g.connect(padBus||musicBus);
       o.start(t0); o.stop(t0+len+.1);
     });
     if(Math.random()<profile.leadChance){
       const f=chord[Math.floor(rand(1,chord.length))]*2;
-      tone({f,f2:f*1.001,dur:2.4,type:"sine",vol:.06,delay:rand(1,4),bus:musicBus});
+      tone({f,f2:f*1.001,dur:2.4,type:"sine",vol:.06,delay:rand(1,4),bus:padBus||musicBus});
     }
   }
   function startMusic(){
@@ -7322,6 +7325,8 @@ const SND = (()=>{
     mineLoop(on){ setLoop(mineGain,on,.20); },
     beamLoop(on,t){ if(window.WFX&&window.WFX.beamLoop(on,t)){ setLoop(beamGain,false,0); return; } setLoop(beamGain,on,.16); },
     ctxBus(){ return ctx?{ctx,bus:sfxBus}:null; },
+    musicCtx(){ return ctx?{ctx,bus:musicBus}:null; },
+    padLevel(v){ if(ctx&&padBus) padBus.gain.setTargetAtTime(v,ctx.currentTime,v?.8:.25); },
     tone(o){ tone(o); },
   };
 })();
@@ -9530,6 +9535,384 @@ function musicProfileFor(idx){
     type1:rng()<.5?"sine":"triangle", type2:rng()<.6?"triangle":"sine",
     leadChance:.25+rng()*.55};
 }
+
+/* ---------- zone + arena music (music patch) ---------- */
+/* ============================================================
+   ZONE MUSIC + ARENA MUSIC — procedural Web Audio, no assets
+   Every zone keeps its calm sector pad and adds its own layers:
+   a light beat, bass drops, arps, bells, choir or war drums.
+   Arenas and trials swap the pad for a battle track: ROCK,
+   EDM or EPIC, which builds from warm-up to boss to enrage
+   and ends on a victory fanfare.
+   ============================================================ */
+const SFM=(()=>{
+  const semi=n=>Math.pow(2,n/12);
+  const R=(a,b)=>a+Math.random()*(b-a);
+  /* ---------- zone styles: one per sector ---------- */
+  /* layers: bells, arp, arp16, choir, beat (soft|steady|broken|heart),
+     bass (sub|pulse), drop (every N bars), drums (tribal), dub (stabs) */
+  const ZS=[
+    {name:"Dawn Drift",        bpm:84,  bells:.8, beat:"shaker"},                       // 0 Aurora's Veil
+    {name:"Sunlit Arps",       bpm:96,  arp:.7, beat:"soft"},                           // 1 Solaris Crown
+    {name:"Titan Drops",       bpm:88,  bass:"sub", drop:16, beat:"soft"},              // 2 Titan's Wake
+    {name:"Ironworks",         bpm:100, beat:"steady", dub:.6, metal:1},                // 3 Ironreach Expanse
+    {name:"Phantom Choir",     bpm:76,  choir:.8, bells:.3, drop:24},                   // 4 Phantom Horizon
+    {name:"Sapphire Float",    bpm:80,  arp:.4, bells:.5},                              // 5 Sapphire Drift
+    {name:"Verdant Pulse",     bpm:86,  beat:"broken", bells:.5},                       // 6 Verdant Halo
+    {name:"Redline Run",       bpm:112, beat:"steady", bass:"pulse", drop:16},          // 7 Redline Corridor
+    {name:"Obsidian Depths",   bpm:80,  bass:"sub", drop:8, choir:.5, beat:"heart"},    // 8 Obsidian Rift
+    {name:"Rustspire Dub",     bpm:92,  dub:.8, beat:"broken"},                         // 9 Rustspire Frontier
+    {name:"Ember Drops",       bpm:94,  bass:"pulse", drop:12, beat:"soft"},            // 10 Emberfall Rift
+    {name:"Starfall Sparkle",  bpm:100, arp16:.6, beat:"shaker"},                       // 11 Starfall Verge
+    {name:"Frostglass",        bpm:72,  bells:.9, choir:.3, hi:1},                      // 12 Frostwake Reach
+    {name:"Elysian Steps",     bpm:90,  arp:.6, beat:"soft"},                           // 13 Elysian Crown
+    {name:"Celestium Calm",    bpm:70,  bells:.6},                                      // 14 Celestium Strand
+    {name:"Whisperstar",       bpm:68,  choir:.5, bells:.4},                            // 15 Whisperstar Basin
+    {name:"Nightforge",        bpm:84,  drums:.8, drop:16, choir:.4},                   // 16 Nightforge Abyss
+    {name:"Dawnspire Climb",   bpm:94,  arp:.6, beat:"broken"},                         // 17 Dawnspire Ascendant
+    {name:"Luminous Threads",  bpm:98,  arp16:.5, beat:"shaker"},                       // 18 Luminous Tangle
+    {name:"The Maw",           bpm:66,  choir:.9, drop:12, beat:"heart", bass:"sub"},   // 19 The Silent Maw
+    {name:"Kahn War Drums",    bpm:96,  drums:1},                                       // 20 Kahn Bastion
+    {name:"Concord Lounge",    bpm:88,  dub:.6, beat:"broken"},                         // 21 Concord Haven
+    {name:"Syndicate Night",   bpm:104, beat:"steady", bass:"pulse", dub:.5},           // 22 Syndicate Reach
+    {name:"Cinderwall March",  bpm:90,  drums:.7, bass:"sub"},                          // 23 Cinderwall Marches
+    {name:"Emberwatch",        bpm:92,  arp:.5, beat:"soft"},                           // 24 Emberwatch Verge
+    {name:"Stillmere",         bpm:64,  bells:.5},                                      // 25 Stillmere Drift
+    {name:"Glasswater",        bpm:78,  arp:.35, bells:.5, hi:1},                       // 26 Glasswater Expanse
+    {name:"Tollgate Dub",      bpm:100, dub:.7, beat:"steady"},                         // 27 Tollgate Passage
+    {name:"Bazaar Beat",       bpm:102, beat:"broken", arp:.5, dub:.4},                 // 28 Argent Bazaar
+    {name:"Umbral",            bpm:70,  choir:.8, drop:16, beat:"heart"}                // 29 Umbral Reach
+  ];
+  /* ---------- arena tracks ---------- */
+  const TRACKS={
+    rock:{name:"ROCK",  bpm:150, root:82.41, prog:[0,-4,-2,-5]},          /* E minor: E C D B */
+    edm: {name:"EDM",   bpm:128, root:110,   prog:[0,-4,3,-2]},           /* A minor: Am F C G */
+    epic:{name:"EPIC",  bpm:100, root:73.42, prog:[0,-4,-2,-5]}           /* D minor: Dm Bb C A */
+  };
+  const TRIAL_TRACK={hollow_throne:"epic", proving_pit:"rock", stillness:"epic", audit:"edm",
+    prism_spire:"edm", starbirth:"epic", meteor_forge:"rock", live_fire:"rock", obsidian_citadel:"epic"};
+  /* zone arenas: Rift Sanctum EDM, Slagfall Crucible ROCK, Horizon Pit EPIC; others rotate */
+  const ZONE_TRACK={0:"edm",3:"rock",19:"epic"};
+  const zoneTrack=i=>ZONE_TRACK[i]||["rock","edm","epic"][((i*7)+1)%3];
+
+  let A=null, out=null, layerOut=null, arenaOut=null, dlyIn=null, gtrIn=null, noise=null, curve=null;
+  let enabled=true, zoneIx=0, chord=null;
+  let mode="zone", track=null, trackId=null, inten=0, wantInten=0, wonAt=-1, forced=null, trialKey=null;
+  let nextT=0, step=0, bar=0, phraseOff=0, padDucked=false, refade=true, errs=0, lastErr=null;
+
+  function ac(){ try{ const m=SND.musicCtx&&SND.musicCtx(); return m||null; }catch(e){ return null; } }
+  function build(){
+    const c=A.ctx;
+    out=c.createGain(); out.gain.value=1;
+    const comp=c.createDynamicsCompressor();
+    comp.threshold.value=-16; comp.knee.value=10; comp.ratio.value=4; comp.attack.value=.006; comp.release.value=.18;
+    out.connect(comp); comp.connect(A.bus);
+    layerOut=c.createGain(); layerOut.gain.value=0; layerOut.connect(out);
+    arenaOut=c.createGain(); arenaOut.gain.value=0; arenaOut.connect(out);
+    /* echo send (dotted eighth-ish), shared */
+    dlyIn=c.createGain(); dlyIn.gain.value=1;
+    const d=c.createDelay(2); d.delayTime.value=.36;
+    const fb=c.createGain(); fb.gain.value=.38;
+    const dl=c.createBiquadFilter(); dl.type="lowpass"; dl.frequency.value=2600;
+    dlyIn.connect(d); d.connect(dl); dl.connect(fb); fb.connect(d);
+    const wet=c.createGain(); wet.gain.value=.5; dl.connect(wet); wet.connect(out);
+    /* guitar amp: shared overdrive + cabinet filter */
+    curve=new Float32Array(1024);
+    for(let i=0;i<1024;i++){ const x=i/511.5-1; curve[i]=Math.tanh(x*9)*.9; }
+    gtrIn=c.createGain(); gtrIn.gain.value=1;
+    const ws=c.createWaveShaper(); ws.curve=curve; ws.oversample="2x";
+    const cab=c.createBiquadFilter(); cab.type="lowpass"; cab.frequency.value=3200; cab.Q.value=.8;
+    const cab2=c.createBiquadFilter(); cab2.type="highpass"; cab2.frequency.value=90;
+    const gv=c.createGain(); gv.gain.value=.3;
+    gtrIn.connect(ws); ws.connect(cab); cab.connect(cab2); cab2.connect(gv); gv.connect(arenaOut);
+    noise=c.createBuffer(1,c.sampleRate,c.sampleRate);
+    const nd=noise.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  }
+
+  /* ---------- voices (all scheduled at audio time t) ---------- */
+  function env(g,t,a,peak,dur,end){ g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(peak,t+a);
+    g.gain.exponentialRampToValueAtTime(end||.0001,t+dur); }
+  function osc(type,f,t,dur,dest){ const o=A.ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t);
+    o.connect(dest); o.start(t); o.stop(t+dur+.05); return o; }
+  function gainTo(dest){ const g=A.ctx.createGain(); g.connect(dest); return g; }
+  function filt(type,f,q,dest){ const b=A.ctx.createBiquadFilter(); b.type=type; b.frequency.value=f; if(q) b.Q.value=q; b.connect(dest); return b; }
+  function nz(t,dur,vol,type,f,dest,q,f2){
+    const src=A.ctx.createBufferSource(); src.buffer=noise; src.loop=true;
+    const b=A.ctx.createBiquadFilter(); b.type=type; b.frequency.setValueAtTime(f,t); b.Q.value=q||.7;
+    const g=A.ctx.createGain(); src.connect(b); b.connect(g); g.connect(dest);
+    if(f2) b.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    if(f2) { g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+dur*.92); g.gain.linearRampToValueAtTime(.0001,t+dur); }
+    else env(g,t,.002,vol,dur);
+    src.start(t,Math.random()*.5); src.stop(t+dur+.05); return g;
+  }
+  function kick(t,vol,dest,low){
+    const g=gainTo(dest); const o=osc("sine",low?120:150,t,.45,g);
+    o.frequency.exponentialRampToValueAtTime(low?38:45,t+.32); env(g,t,.003,vol,.42);
+    nz(t,.02,vol*.25,"lowpass",3000,dest);
+  }
+  function snare(t,vol,dest,big){
+    nz(t,big?.28:.18,vol,"bandpass",big?1500:1900,dest,.6);
+    const g=gainTo(dest); const o=osc("triangle",big?170:200,t,.12,g); o.frequency.exponentialRampToValueAtTime(110,t+.1); env(g,t,.002,vol*.6,.12);
+  }
+  function clap(t,vol,dest){ for(let k=0;k<3;k++) nz(t+k*.011,.05+(k==2?.12:0),vol*(k==2?1:.6),"bandpass",1200,dest,1.2); }
+  function hat(t,vol,dest,open){ nz(t,open?.22:.04,vol,"highpass",open?6500:8000,dest); }
+  function shaker(t,vol,dest){ nz(t,.07,vol,"bandpass",5200,dest,1.5); }
+  function crash(t,vol,dest){ nz(t,1.6,vol,"highpass",4200,dest,.5); }
+  function tom(t,f,vol,dest){
+    const g=gainTo(dest); const o=osc("sine",f,t,.7,g); o.frequency.exponentialRampToValueAtTime(f*.55,t+.5); env(g,t,.004,vol,.65);
+    nz(t,.09,vol*.35,"lowpass",900,dest);
+  }
+  function sub(t,f,dur,vol,dest){ const g=gainTo(dest); osc("sine",f,t,dur,g); env(g,t,.02,vol,dur); }
+  function bass(t,f,dur,vol,dest,cut){
+    const g=gainTo(dest); const b=filt("lowpass",cut||500,3,g);
+    osc("sawtooth",f,t,dur,b); osc("square",f*.5,t,dur,b);
+    b.frequency.setValueAtTime((cut||500)*2.4,t); b.frequency.exponentialRampToValueAtTime(cut||500,t+Math.min(dur,.25));
+    env(g,t,.005,vol,dur);
+  }
+  function pluck(t,f,vol,dest,dur){
+    dur=dur||.5; const g=gainTo(dest); const b=filt("lowpass",2600,1,g);
+    osc("triangle",f,t,dur,b); osc("sawtooth",f*1.003,t,dur,b);
+    b.frequency.setValueAtTime(3400,t); b.frequency.exponentialRampToValueAtTime(600,t+dur*.8);
+    env(g,t,.004,vol,dur); const s=A.ctx.createGain(); s.gain.value=.5; g.connect(s); s.connect(dlyIn);
+  }
+  function bell(t,f,vol,dest){
+    const g=gainTo(dest); osc("sine",f,t,3,g); env(g,t,.004,vol,3);
+    const g2=gainTo(dest); osc("sine",f*2.76,t,1.2,g2); env(g2,t,.002,vol*.35,1.2);
+    const s=A.ctx.createGain(); s.gain.value=.6; g.connect(s); s.connect(dlyIn);
+  }
+  function choir(t,fs,dur,vol,dest){
+    const g=gainTo(dest); const f1=filt("bandpass",720,4,g), f2=filt("bandpass",1150,5,g);
+    fs.forEach(f=>{ for(const dt of [-.004,.004]){
+      const o=osc("sawtooth",f*(1+dt),t,dur,f1); o.connect(f2);
+      const v=A.ctx.createOscillator(), vg=A.ctx.createGain(); v.frequency.value=5.2; vg.gain.value=f*.006;
+      v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t+dur+.05); } });
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+dur*.35); g.gain.linearRampToValueAtTime(.0001,t+dur);
+  }
+  function stab(t,fs,vol,dest,dur){
+    dur=dur||.25; const g=gainTo(dest); const b=filt("lowpass",1400,2,g);
+    fs.forEach(f=>osc("sawtooth",f,t,dur,b)); b.frequency.setValueAtTime(2200,t); b.frequency.exponentialRampToValueAtTime(400,t+dur);
+    env(g,t,.004,vol,dur); const s=A.ctx.createGain(); s.gain.value=.8; g.connect(s); s.connect(dlyIn);
+  }
+  function supersaw(t,fs,dur,vol,dest,pump){
+    const g=gainTo(dest); const b=filt("lowpass",pump===0?700:4200,.7,g);
+    fs.forEach(f=>{ for(const dt of [-.012,-.005,0,.005,.012]) osc("sawtooth",f*(1+dt),t,dur,b); });
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol*.25,t+.02);
+    g.gain.linearRampToValueAtTime(vol,t+dur*.55); g.gain.linearRampToValueAtTime(.0001,t+dur);
+  }
+  function lead(t,f,dur,vol,dest,type){
+    const g=gainTo(dest); const b=filt("lowpass",3800,1.5,g);
+    const o=osc(type||"square",f,t,dur,b); osc("sawtooth",f*1.006,t,dur,b);
+    const v=A.ctx.createOscillator(), vg=A.ctx.createGain(); v.frequency.value=5.5; vg.gain.value=f*.012;
+    v.connect(vg); vg.connect(o.frequency); v.start(t+.12); v.stop(t+dur+.05);
+    env(g,t,.01,vol,dur,.002); const s=A.ctx.createGain(); s.gain.value=.35; g.connect(s); s.connect(dlyIn);
+  }
+  function brass(t,fs,dur,vol,dest){
+    const g=gainTo(dest); const b=filt("lowpass",500,2,g);
+    fs.forEach(f=>{ osc("sawtooth",f,t,dur,b); osc("sawtooth",f*1.004,t,dur,b); });
+    b.frequency.setValueAtTime(400,t); b.frequency.linearRampToValueAtTime(2600,t+Math.min(.18,dur*.5)); b.frequency.linearRampToValueAtTime(1200,t+dur);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.06); g.gain.setValueAtTime(vol,t+dur*.7); g.gain.linearRampToValueAtTime(.0001,t+dur);
+  }
+  function guitar(t,f,dur,vol,open){
+    const g=gainTo(gtrIn);
+    for(const m of (open?[1,1.4983,2]:[1,1.4983])){ osc("sawtooth",f*m,t,dur,g); osc("sawtooth",f*m*1.004,t,dur,g); }
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.004);
+    g.gain.exponentialRampToValueAtTime(vol*(open?.5:.08),t+dur*(open?.9:.6)); g.gain.linearRampToValueAtTime(.0001,t+dur);
+  }
+  function riser(t,dur,vol,dest){ nz(t,dur,vol,"bandpass",300,dest,1.4,5200); }
+  function dropBoom(t,f,vol,dest){
+    const g=gainTo(dest); const o=osc("sine",f*2.2,t,1.8,g); o.frequency.exponentialRampToValueAtTime(Math.max(30,f*.75),t+1.2);
+    env(g,t,.004,vol,1.8); kick(t,vol*.8,dest,true); nz(t,.9,vol*.25,"lowpass",600,dest,.5,80);
+  }
+
+  /* ---------- zone layers ---------- */
+  function cur(){ return chord||[110,164.8,220,329.6,220]; }
+  function octTo(f,lo,hi){ while(f>hi) f/=2; while(f<lo) f*=2; return f; }
+  function zoneStep(t,sx){
+    const z=ZS[zoneIx]; if(!z) return;
+    const s=step%16, d=layerOut, ch=cur(), root=octTo(ch[0],42,84);
+    const sixteenth=60/z.bpm/4;
+    /* beats breathe: 16 bars on, 8 off */
+    const ph=(bar+phraseOff)%24, beatOn=ph<16;
+    if(z.beat && beatOn){
+      const b=z.beat;
+      if(b==="shaker"){ if(s%2===0) shaker(t,s%4===2?.05:.025,d); }
+      if(b==="soft"){ if(s===0||s===8) kick(t,.32,d); if(s%4===2) hat(t,.03,d); if(s===12&&bar%2) shaker(t,.04,d); }
+      if(b==="steady"){ if(s%4===0) kick(t,.3,d); if(s%4===2) hat(t,z.metal?.05:.035,d,!!z.metal); if(s%2===1) shaker(t,.018,d); }
+      if(b==="broken"){ if(s===0||s===10) kick(t,.3,d); if(s===4||s===12) snare(t,.07,d); if(s%2===0) hat(t,.02,d); }
+      if(b==="heart"){ if(s===0) kick(t,.34,d,true); if(s===3) kick(t,.2,d,true); }
+    }
+    if(z.drums && beatOn){
+      const pat=[1,0,0,.5,0,0,.7,0,1,0,.4,0,.8,0,.5,.5];
+      if(pat[s]) tom(t,s%8===0?62:(s%4===0?92:120),.34*z.drums*pat[s],d);
+      if(s===4||s===12) nz(t,.06,.04*z.drums,"bandpass",2400,d,2);
+    }
+    if(z.bass==="sub" && s===0 && bar%2===0) sub(t,root,sixteenth*30,.3,d);
+    if(z.bass==="pulse" && beatOn && s%2===0) bass(t,root,sixteenth*1.6,s%4===0?.16:.1,d,260);
+    if(z.dub && beatOn && (s===6||s===14) && Math.random()<z.dub) stab(t,[ch[1]*2,ch[2]*2,ch[3]*2].map(f=>octTo(f,180,520)),.05,d,.22);
+    if(z.arp && s%2===0 && Math.random()<z.arp){
+      const n=ch[1+((step/2)|0)%(ch.length-1)]; pluck(t,octTo(n*4,260,640),.045,d,.6);
+    }
+    if(z.arp16 && Math.random()<z.arp16){
+      const n=ch[(step*3)%ch.length]; pluck(t,octTo(n*4,(s%8<4)?420:520,1100),.03,d,.25);
+    }
+    if(z.bells && s%4===0 && Math.random()<z.bells*.28){
+      const n=ch[1+Math.floor(Math.random()*(ch.length-1))]; bell(t+R(0,.03),octTo(n*8,z.hi?900:520,z.hi?1900:1200),.05,d);
+    }
+    if(z.choir && s===0 && bar%4===0 && Math.random()<z.choir) choir(t,[ch[0]*2,ch[2]*2].map(f=>octTo(f,150,420)),sixteenth*60,.07,d);
+    if(z.drop){
+      const k=bar%z.drop;
+      if(k===z.drop-1 && s===0) riser(t,sixteenth*16,.05,d);
+      if(k===0 && bar>0 && s===0){ dropBoom(t,root,.42,d); crash(t,.03,d); }
+      if(k===0 && bar>0 && (s===8)) sub(t,root,sixteenth*7,.22,d);
+      if(k===1 && s%4===0) sub(t,root,sixteenth*3,.18,d);
+    }
+  }
+
+  /* ---------- arena tracks ---------- */
+  function chordAt(T,b){ return T.root*semi(T.prog[b%T.prog.length]); }
+  function minorTri(f){ return [f,f*semi(3),f*semi(7)]; }
+  function arenaStep(t,sx){
+    const T=track; if(!T) return;
+    const s=step%16, d=arenaOut, I=inten, f=chordAt(T,bar), b8=bar%8;
+    if(trackId==="rock"){
+      const rf=octTo(f,70,124);
+      if(s===0 && (b8===0||I>=2&&b8===4)) crash(t,.12,d);
+      if([0,8,10].includes(s)||(I>=3&&s%2===0&&s>=12)) kick(t,.75,d);
+      if(I>=1 && (s===4||s===12)) snare(t,.32,d,true);
+      if(I===0 && s===12 && b8%2===1) snare(t,.18,d);
+      if(s%2===0) hat(t,I>=2?.07:.05,d,I>=2&&s%4===2);
+      if(I>=1){
+        if(s===0) guitar(t,rf,sx*3,.9,true);
+        else if(s===10) guitar(t,rf*semi(bar%2?3:-2),sx*2,.8,true);
+        else if(s%2===0) guitar(t,rf,sx*.9,.7,false);
+      } else if(s%2===0) guitar(t,rf,sx*.8,.45,false);
+      if(s%2===0) bass(t,octTo(rf,40,64),sx*1.7,.3,d,320);
+      if(I>=2){
+        /* lead: E minor pentatonic riff */
+        const pent=[0,3,5,7,10,12,15];
+        const riff=[[0,2,4,6,8,10,12,14],[0,3,6,8,10,12],[0,2,4,8,10,14],[0,4,6,8,12,14]][bar%4];
+        if(riff.includes(s)){ const k=pent[(bar*3+s*5)%pent.length]; lead(t,octTo(T.root,280,560)*semi(k),sx*(s===0?3:1.8),.08,d,"sawtooth"); }
+      }
+    }
+    if(trackId==="edm"){
+      const build=I>=1 && b8>=6, cutKick=I>=1 && b8===7;
+      if(s===0 && b8===0 && I>=1){ crash(t,.12,d); if(bar>0) dropBoom(t,octTo(f,40,70),.5,d); }
+      if(s%4===0 && !cutKick) kick(t,.8,d);
+      if(I>=1 && (s===4||s===12)) clap(t,.22,d);
+      if(s%4===2) hat(t,I>=1?.1:.06,d,true);
+      if(I>=2 && s%2===1) hat(t,.035,d);
+      if(build && s%(b8===7?1:2)===0) snare(t,.05+.012*s*(b8===7?1:.5),d);
+      if(build && b8===6 && s===0) riser(t,sx*32,.12,d);
+      /* rolling offbeat bass */
+      const bf=octTo(f,44,88);
+      if(I>=1 && !cutKick && s%4!==0) bass(t,bf,sx*.85,.22,d,s%4===2?600:380);
+      if(I===0 && s%4===2) bass(t,bf,sx*1.5,.16,d,300);
+      /* pumping supersaw chords, one swell per beat */
+      if(s%4===0 && (I>=1 && !cutKick || I===0)) supersaw(t,minorTri(octTo(f,180,330)),sx*3.9,I>=1?.09:.06,d,I>=1?1:0);
+      if(I>=2){
+        const tri=minorTri(octTo(f,330,620)); const n=[0,1,2,1,0,2,1,2][s%8];
+        lead(t,tri[n]*(s>=8&&bar%2?2:1),sx*.9,.06,d,"square");
+      }
+      if(I>=3 && s%8===0) supersaw(t,[octTo(f,600,1100)],sx*7.5,.06,d,1);
+    }
+    if(trackId==="epic"){
+      const df=octTo(f,55,98);
+      if(s===0 && (b8===0||b8===4)) crash(t,I>=2?.12:.07,d);
+      const taiko=[1,0,0,.6,0,0,.8,0,1,0,.5,0,.9,0,.6,.6];
+      if(taiko[s]) tom(t,s%8===0?58:(s%4===0?82:104),.65*taiko[s]*(I===0?.7:1),d);
+      if(I>=1 && s===8) snare(t,.3,d,true);
+      if(I>=3 && s%2===1) tom(t,140,.22,d);
+      /* strings ostinato */
+      if(I>=1){ const os=[0,0,7,0,12,0,7,3][s%8]; pluck(t,octTo(df,110,200)*semi(os),.07,d,sx*1.2); }
+      /* brass stabs and swells */
+      if(I>=1 && (s===0||s===10)) brass(t,minorTri(octTo(df,140,260)),sx*(s===0?6:5),.1,d);
+      if(s===0) choir(t,minorTri(octTo(df,140,280)).concat(I>=2?[octTo(df,140,280)*2]:[]),sx*16,I>=1?.1:.07,d);
+      if(I===0 && s===0) sub(t,octTo(df,36,60),sx*15,.3,d);
+      if(I>=1 && s%8===0) sub(t,octTo(df,36,60),sx*7,.3,d);
+      if(I>=2){
+        const mel=[[0,7],[3,5],[2,3],[0,-2]][bar%4]; /* heroic line, a note every half bar */
+        if(s===0||s===8) lead(t,octTo(T.root,290,580)*semi(mel[s/8]),sx*7.5,.075,d,"sawtooth");
+      }
+      if(I>=2 && b8===7 && s>=8) tom(t,70,.18+.03*(s-8),d);
+    }
+  }
+  function fanfare(t){
+    const T=track||TRACKS.epic, d=arenaOut, f=octTo(T.root,140,260), sx=60/T.bpm/4;
+    [0,4,7,12].forEach((k,i)=>brass(t+i*sx*2,[f*semi(k),f*semi(k)*1.5],sx*(i===3?14:2.2),.12,d));
+    brass(t+sx*8,[f*2,f*semi(16),f*semi(19)],sx*14,.09,d);
+    crash(t+sx*8,.12,d); tom(t,60,.6,d); tom(t+sx*6,70,.5,d); tom(t+sx*8,55,.7,d);
+  }
+
+  /* ---------- state: which music should play now ---------- */
+  function trialState(){
+    if(forced) return forced;
+    let tr=null; try{ tr=(typeof activeTrial!=="undefined")?activeTrial:null; }catch(e){ tr=null; }
+    if(!tr) return null;
+    const T=(typeof TRIALS!=="undefined"&&TRIALS[tr.trialId])||{};
+    const id=T.zc?zoneTrack(T.zone):(TRIAL_TRACK[tr.trialId]||"epic");
+    let I=1;
+    const ph=tr.phase;
+    if(ph==="won") I=-1;
+    else if(ph==="grace"||ph==="ready") I=0;
+    else {
+      let boss=ph==="boss"||ph==="wardens"||ph==="enrage"||tr.bossUp||(tr.zc&&tr.zc.boss);
+      if(!boss){ try{ const sec=sectors[TRIAL_SECTOR]; boss=!!(sec&&sec.enemies.some(e=>e.trialBoss)); }catch(e){} }
+      I=boss?2:1;
+      if(tr.enraged||ph==="enrage") I=3;
+    }
+    return {key:tr.instanceId||tr.trialId, id, I};
+  }
+  function fade(node,v,tc){ if(node) node.gain.setTargetAtTime(v,A.ctx.currentTime,tc||.4); }
+  function setPad(on){ if(padDucked===!on) return; padDucked=!on; try{ SND.padLevel&&SND.padLevel(on?1:0); }catch(e){} }
+
+  function tick(){
+    if(!enabled){ if(A){ fade(layerOut,0,.3); fade(arenaOut,0,.3); setPad(true); mode="off"; } return; }
+    if(mode==="off"){ mode="zone"; refade=true; }
+    const m=ac(); if(!m) return;
+    if(!A||A.ctx!==m.ctx){ A=m; build(); nextT=A.ctx.currentTime+.1; step=0; bar=0; }
+    if(A.ctx.state!=="running") return;
+    if(typeof document!=="undefined" && document.hidden){ nextT=A.ctx.currentTime+.1; return; }
+    const st=trialState();
+    /* switch modes */
+    if(st && st.I>=0){
+      if(mode!=="arena"||trialKey!==st.key||trackId!==st.id){
+        mode="arena"; trialKey=st.key; trackId=st.id; track=TRACKS[st.id]; inten=wantInten=st.I; wonAt=-1;
+        step=0; bar=0; nextT=A.ctx.currentTime+.08;
+        fade(layerOut,0,.25); arenaOut.gain.cancelScheduledValues(A.ctx.currentTime); fade(arenaOut,1.25,.15); setPad(false);
+      } else wantInten=st.I;
+    } else if(st && st.I<0){
+      if(mode==="arena"){ mode="won"; fanfare(A.ctx.currentTime+.05); wonAt=A.ctx.currentTime;
+        arenaOut.gain.setTargetAtTime(0,A.ctx.currentTime+3.2,.8); }
+      if(mode==="won" && A.ctx.currentTime-wonAt>4.5){ setPad(true); }
+    } else if(mode!=="zone"){
+      mode="zone"; trialKey=null; track=null; trackId=null;
+      fade(arenaOut,0,.35); setPad(true); fade(layerOut,1,1.2); step=0; bar=0; nextT=A.ctx.currentTime+.1;
+    } else if(refade){ refade=false; fade(layerOut,1,1.2); }
+    /* schedule a quarter second ahead */
+    const bpm=mode==="arena"?track.bpm*(inten>=3?1.06:1):(ZS[zoneIx]?ZS[zoneIx].bpm:84);
+    const sx=60/bpm/4, ahead=A.ctx.currentTime+.25;
+    if(nextT<A.ctx.currentTime-.2) nextT=A.ctx.currentTime+.05;
+    while(nextT<ahead){
+      if(step%16===0 && mode==="arena") inten=wantInten;
+      try{ if(mode==="arena") arenaStep(nextT,sx); else if(mode==="zone") zoneStep(nextT,sx); }catch(e){ errs++; lastErr=String(e&&e.stack||e); }
+      nextT+=sx; step++; if(step%16===0) bar++;
+    }
+  }
+  if(typeof setInterval!=="undefined") setInterval(tick,50);
+  return {
+    zone(i){ if(i===zoneIx) return; zoneIx=i; phraseOff=(i*5)%24; if(A&&mode==="zone"){ layerOut.gain.setTargetAtTime(0,A.ctx.currentTime,.2);
+      layerOut.gain.setTargetAtTime(1,A.ctx.currentTime+.8,1.2); step=0; bar=0; } },
+    chord(c){ chord=c; },
+    padOff(){ return enabled && mode==="arena"; },
+    setEnabled(b){ enabled=!!b; if(enabled) refade=true; },
+    /* preview/test hooks: force an arena track and intensity, or clear */
+    force(id,I){ forced=id?{key:"preview-"+id,id,I}:null; },
+    styles:ZS, tracks:TRACKS, zoneTrack, TRIAL_TRACK,
+    state(){ return {mode,zoneIx,trackId,inten,enabled,bar,errs,lastErr,padDucked}; },
+    _tick:tick
+  };
+})();
+window.SFM=SFM;
 
 /* ============================================================
    QUEST SYSTEM
@@ -14501,6 +14884,7 @@ function showSector(idx){
   sky2.material.color.setHSL((((sec.nebula.hue+50)%360)+360)%360/360, thSat*.9, thLum*.82);
   /* and the music shifts to this sector's theme */
   SND.setMusicProfile(musicProfileFor(idx));
+  if(window.SFM) SFM.zone(idx);
 }
 showSector(0);
 
