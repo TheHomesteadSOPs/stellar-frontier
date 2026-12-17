@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.36.0 pre-alpha · build 110</title>
+<title>Stellar Frontier v5.37.0 pre-alpha · build 111</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.36.0-pre-alpha · b110</span></div>
+    <span style="color:#3d525a">BUILD v5.37.0-pre-alpha · b111</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -6592,6 +6592,28 @@
     wSeal(g); return g;
   }
   /* Maw Watch Perimeter Station (The Silent Maw): a tall needle mast on a rock, stacked sensor dishes all turned toward the Maw, blue lamps and a slim habitat ring halfway up */
+  /* Maw Watch: the last station before the dark. A heavy grey ring braced against the Maw's pull by four anchor spars,
+     a sunken armoured core, a crown of blue sensor dishes all turned one way, and a red warning lamp on a tall mast */
+  function buildMawWatch(sz){
+    const M=mawKit(), g=new THREE.Group(), s=sz;
+    add(g,new THREE.TorusGeometry(s*.42,s*.05,10,48),M.hull,0,0,0,Math.PI/2);
+    add(g,new THREE.TorusGeometry(s*.42,s*.012,6,48),M.blue,0,s*.05,0,Math.PI/2);
+    add(g,new THREE.CylinderGeometry(s*.16,s*.2,s*.22,12),M.dark,0,0,0);
+    add(g,new THREE.SphereGeometry(s*.15,20,10,0,TAU2,0,Math.PI/2),M.white,0,s*.11,0);
+    for(let i=0;i<4;i++){ const a=i/4*TAU2+Math.PI/4;
+      add(g,new THREE.BoxGeometry(s*.42,s*.04,s*.05),M.hull,Math.cos(a)*s*.21,0,Math.sin(a)*s*.21,0,-a,0);
+      add(g,new THREE.CylinderGeometry(s*.025,s*.05,s*.3,6),M.dark,Math.cos(a)*s*.6,-s*.06,Math.sin(a)*s*.6,0,0,Math.PI/2.4*(i%2?1:-1));
+      add(g,new THREE.SphereGeometry(s*.02,8,6),M.amber,Math.cos(a)*s*.47,s*.03,Math.sin(a)*s*.47); }
+    for(let i=0;i<16;i++){ const a=i/16*TAU2; add(g,new THREE.BoxGeometry(s*.06,s*.05,s*.04),i%4?M.dark:M.white,Math.cos(a)*s*.42,s*.06,Math.sin(a)*s*.42,0,-a,0); }
+    for(let i=0;i<5;i++){ const d=new THREE.Group(); d.position.set(-s*.1+i*s*.05,s*.24+(i%2)*s*.04,s*.05*(i-2)); d.rotation.set(0,0,Math.PI/2.2); g.add(d);
+      const dish=add(d,new THREE.SphereGeometry(s*.07,14,6,0,TAU2,0,Math.PI*.35),M.white,0,0,0); dish.material=M.white.clone(); dish.material.side=THREE.DoubleSide; dish.scale.y=.4;
+      add(d,new THREE.SphereGeometry(s*.01,6,5),M.blue,0,s*.06,0); }
+    add(g,new THREE.CylinderGeometry(s*.012,s*.02,s*.5,6),M.hull,0,s*.42,0);
+    add(g,new THREE.SphereGeometry(s*.03,10,8),M.red,0,s*.68,0); wGlow(g,0xff3a30,s*.22,.5,0,s*.68,0);
+    add(g,new THREE.CylinderGeometry(s*.1,s*.02,s*.24,10),M.dark,0,-s*.22,0);
+    wRing(g,0,0,0,s*.55,s*.01,0x80c8ff,.25);
+    return g;
+  }
   function buildMawNeedle(sz){
     const M=mawKit(), g=new THREE.Group(), s=sz, R=rng(1951);
     add(g,rockGeo(19),M.rock,0,-s*.42,0).scale.set(s*.22,s*.12,s*.2);
@@ -6666,7 +6688,7 @@
   const KAHN_POI={"Kahn War-Shrine":buildWarShrine,"Bastion Observatory":buildBastionObservatory,"Iron Muster Hub":buildMusterHub,
     "Warforge Lab":buildWarforgeLab,"Clanhall Beacon":buildClanhallBeacon,"Bloodtithe Hideout":buildBloodtithe,"Fallen Champion Wreck":buildChampionWreck};
   const POI_SETS={29:UMB_POI, 19:MAW_POI, 16:NF_POI, 10:EMB_POI, 8:OBS_POI, 7:REDL_POI, 4:PHAN_POI, 2:WAKE_POI, 13:ELY_WOW, 11:STAR_WOW, 6:VERD_WOW, 9:RUST_POI, 3:IRON_POI, 1:SOL_POI, 18:TANGLE_POI, 17:DAWN_POI, 12:FROST_POI, 15:WHISPER_POI, 14:CELEST_POI, 5:SAPPHIRE_POI, 0:VEIL_POI, 28:ARGENT_POI, 27:TOLL_POI, 26:GLASS_POI, 25:STILL_POI, 24:EMBER_POI, 23:CINDER_POI};
-  const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentBazaarMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, 8:buildHighpointSpire, 10:buildDriftHaven, };
+  const STATION_SET={9:buildVergeOutpost, 3:buildAnchorageNine, 1:buildCrownport, 15:buildTerminusReach, 14:buildAshfallDepot, 5:buildCalderaStation, 0:buildPortMeridian, 28:buildArgentBazaarMarket, 26:buildGlasswaterRefuge, 24:buildEmberwatchPost, 8:buildHighpointSpire, 10:buildDriftHaven, 19:buildMawWatch, };
   SFR.poi=function(name, sz, idx){
     const g=poiRaw(name, sz, idx); if(!g) return null;
     try{ const t=SFR.sizeOf(name); return t?fitTo(g,t.w,t.h):g; }catch(e){ console.warn("art: size fit skipped",e); return g; }
@@ -8115,6 +8137,8 @@ function endPoiEvent(success,msg){
   }
   if(success){
     SND.questDone();
+    if(ship.raceQuest&&ship.raceQuest.type==="event"&&ship.raceQuest.sector===ev.sec&&ship.raceQuest.poi===poi.name)
+      completeRaceStep();
     if(ev.def.t==="ambush"){
       sec.drops.push({x:poi.x+rand(-80,80),y:poi.y+rand(-80,80),kind:"credits",
         credits:400+sec.danger*260});
@@ -8365,7 +8389,8 @@ const STATION_NAMES = [
   "Emberwatch Post",
   "Glasswater Refuge",
   "Argent Market",
-  "Crownport"
+  "Crownport",
+  "Maw Watch"
 ];
 /* force-directed map layout (x right, y down) — also used to aim gates */
 const SECTOR_LAYOUT = [
@@ -8412,7 +8437,7 @@ function lootTier(sec,bias){
   let t = r<0.18 ? T-1 : r<0.82 ? T : T+1;
   return clamp(t+(bias||0),1,6);
 }
-const STATION_SECTORS = [0,3,5,8,9,10,14,15,20,21,22,24,26,28,1];   /* 1 = Crownport, the tier 2 station (Dec 14 balance fix) */
+const STATION_SECTORS = [0,3,5,8,9,10,14,15,20,21,22,24,26,28,1,19];   /* 19 = Maw Watch, the tier 6 station (saga revamp) */   /* 1 = Crownport, the tier 2 station (Dec 14 balance fix) */
 /* ancient vaults (archaeology puzzles) live in the mystic sectors */
 const VAULT_SECTORS=[0,13,14,15];
 const PILLAR_HUES=[{n:"CYAN",c:0x5fd8e8},{n:"GREEN",c:0x7be07b},
@@ -8733,6 +8758,15 @@ function genSectors(){
         };
       }
     }
+    /* shared saga-giver (Sagas II to VII): one at the station of each tier, open to every race */
+    {
+      const SG={15:[2,"Warden Ilse Marrow"],1:[3,"Factor Aurelio Venn"],3:[4,"Foreman Daska Rhule"],
+                10:[5,"Range Captain Oyelaran"],8:[6,"Spire-Marshal Teodric Vale"],19:[7,"The Maw Watcher"]}[i];
+      if(SG && !sec.raceNpc && sec.station){
+        sec.raceNpc={ race:"*", hue:45, saga:SG[0],
+          npcs:[{ name:SG[1], x:clamp(sec.station.x+2600,2400,SEC_SIZE-2400), y:clamp(sec.station.y+600,2400,SEC_SIZE-2400), mesh:null, beacon:null }] };
+      }
+    }
     /* 1-2 salvageable ship wrecks per sector */
     sec.wrecks=[];
     const wn=1+Math.floor(rng()*2);
@@ -9002,16 +9036,253 @@ function trialScale(n){ n=Math.max(1,n|0); return {hp:1+(n-1)*.75, extraGuards:n
 function trialActive(){ return !!activeTrial && ship.sector===TRIAL_SECTOR; }
 function trialCenter(){ return {x:SEC_SIZE/2, y:SEC_SIZE/2}; }
 function shadowGatePoi(){ return (sectors[16].pois||[]).find(p=>p.name==="Shadow Gate"); }
+/* ---- saga trials (phase 2): one trial per saga. Saga I's three race trials and
+   the shared trials of Sagas II to VI share one arena and wave system, each with
+   its own boss and wave mix (kind:"waves" = waves, then a boss). Saga VII's
+   trial is the Hollow Throne. A first clear drops gear one tier above the trial. */
+Object.assign(TRIALS,{
+  proving_pit:{
+    id:"proving_pit", name:"The Proving Pit", saga:1, race:"kahn", kind:"waves", tier:0,
+    entrySector:23, entryPoi:"Drillmaster Proving Range",
+    arenaR:4200, minMembers:1, maxMembers:4, hue:18, color:0xff6a3a, glow:0xff3a1a,
+    tag:"The clans' sealed fighting pit beneath the proving range",
+    art:{poi:"Drillmaster Proving Range", size:1500, set:23},
+    waves:[["raider","raider","skarn"],["marauder","raider","skarn"],["marauder","marauder","skarn","raider"]],
+    boss:{sp:"marauder", name:"Clan Champion Garruk", hullMul:7, dmgMul:1.4},
+    objective:"Survive three waves, then defeat the clan champion",
+    intro:"The range drops away into the Proving Pit, where every Kahn captain is made or broken.\n\nGo down alone. Three waves, then the champion. Come back up a warrior.",
+    replay:"The pit remembers you. The champion has been waiting for a rematch.",
+    enterText:"THE PIT SEALS ABOVE YOU", graceText:"THE PIT FALLS SILENT",
+    wallText:"THE PIT IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"THE PIT THROWS YOU OUT — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK DOWN AT ONCE",
+    bossText:"CLAN CHAMPION GARRUK ENTERS THE PIT",
+    winFirst:"THE CHAMPION FALLS — SAGA I IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE CHAMPION FALLS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:1500,items:1,itemTier:1,xp:400}, repeat:{cr:300,items:0,xp:120} }
+  },
+  stillness:{
+    id:"stillness", name:"The Stillness", saga:1, race:"concord", kind:"waves", tier:0,
+    entrySector:26, entryPoi:"Stillness Shrine",
+    arenaR:4200, minMembers:1, maxMembers:4, hue:168, color:0x5ce0c8, glow:0x2aa89a,
+    tag:"The shrine's inner quiet, gone wrong",
+    art:{poi:"Stillness Shrine", size:1500, set:26},
+    waves:[["swarm","swarm","vyx"],["vyx","ceph","swarm"],["ceph","ceph","vyx","swarm"]],
+    boss:{sp:"ceph", name:"The Corrupted Warden", hullMul:7, dmgMul:1.4},
+    objective:"Hold the shrine through three waves, then free its warden",
+    intro:"Something has crept into the Stillness. The shrine's own warden has turned on the pilgrims it kept.\n\nStep inside, hold the quiet against what comes, and set the warden free.",
+    replay:"The Stillness is calm again, but the shrine still tests those who return.",
+    enterText:"THE STILLNESS CLOSES AROUND YOU", graceText:"THE SHRINE HOLDS ITS BREATH",
+    wallText:"THE STILLNESS IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"THE SHRINE SETS YOU OUTSIDE — HULL RESTORED, NOTHING LOST. YOU CAN RETURN AT ONCE",
+    bossText:"THE CORRUPTED WARDEN WAKES",
+    winFirst:"THE WARDEN IS FREE — SAGA I IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE WARDEN RESTS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:1500,items:1,itemTier:1,xp:400}, repeat:{cr:300,items:0,xp:120} }
+  },
+  audit:{
+    id:"audit", name:"The Audit", saga:1, race:"syndicate", kind:"waves", tier:0,
+    entrySector:28, entryPoi:"Trade-Pact Shrine",
+    arenaR:4200, minMembers:1, maxMembers:4, hue:44, color:0xffc44a, glow:0xc08a1a,
+    tag:"The sealed vault under the Trade-Pact Shrine",
+    art:{poi:"Trade-Pact Shrine", size:1500, set:28},
+    waves:[["corsair","raider","raider"],["corsair","corsair","skarn"],["corsair","marauder","corsair","raider"]],
+    boss:{sp:"corsair", name:"The Defaulter", hullMul:7, dmgMul:1.4},
+    objective:"Stop the raid on the vault, then settle the Defaulter's account",
+    intro:"A raid is coming for the vault under the Trade-Pact Shrine, and the Defaulter is leading it.\n\nThe vault seals once you are inside. Stop the raid and close the account.",
+    replay:"The vault reopens for those with unfinished business.",
+    enterText:"THE VAULT SEALS BEHIND YOU", graceText:"THE VAULT ALARMS ARM",
+    wallText:"THE VAULT IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"THE VAULT EJECTS YOU — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK IN AT ONCE",
+    bossText:"THE DEFAULTER ARRIVES TO COLLECT",
+    winFirst:"THE DEFAULTER'S ACCOUNT IS CLOSED — SAGA I IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE ACCOUNT IS CLOSED AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:1500,items:1,itemTier:1,xp:400}, repeat:{cr:300,items:0,xp:120} }
+  },
+  prism_spire:{
+    id:"prism_spire", name:"The Prism Heart", saga:2, kind:"waves", tier:1,
+    entrySector:5, entryPoi:"Prismatic Crystal Spire",
+    arenaR:4400, minMembers:1, maxMembers:4, hue:200, color:0x7ad8ff, glow:0x3a9aff,
+    tag:"The hollow heart of the crystal spire, grown shut around something alive",
+    art:{poi:"Prismatic Crystal Spire", size:1600, set:5},
+    waves:[["vyx","swarm","swarm"],["vyx","vyx","skarn"],["skarn","vyx","swarm","swarm"]],
+    boss:{sp:"vyx", name:"The Shardmother", hullMul:8, dmgMul:1.36},
+    objective:"Survive three waves, then shatter the Shardmother",
+    intro:"The spire's crystals have grown shut around something that feeds on the Basin's signal.\n\nGo in, survive what it sends at you, and shatter the Shardmother.",
+    replay:"The spire is growing back. The Shardmother with it.",
+    enterText:"THE CRYSTAL CLOSES BEHIND YOU", graceText:"THE SPIRE HUMS, THEN GOES QUIET",
+    wallText:"THE PRISM HEART IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"YOU ARE CAST OUT OF THE PRISM HEART — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK AT ONCE",
+    bossText:"THE SHARDMOTHER TEARS FREE OF THE CRYSTAL",
+    winFirst:"THE SHARDMOTHER SHATTERS — SAGA II IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE SHARDMOTHER SHATTERS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:3000,items:1,itemTier:2,xp:620}, repeat:{cr:600,items:0,xp:186} }
+  },
+  starbirth:{
+    id:"starbirth", name:"The Brood Nursery", saga:3, kind:"waves", tier:2,
+    entrySector:17, entryPoi:"Stellar Nursery",
+    arenaR:4400, minMembers:1, maxMembers:4, hue:28, color:0xff9a5a, glow:0xff5a2a,
+    tag:"Inside the stellar nursery, where something has been nesting in newborn stars",
+    art:{poi:"Stellar Nursery", size:1600, set:17},
+    waves:[["swarm","swarm","vesper","vyx"],["vesper","vesper","swarm","vyx"],["vesper","vyx","vyx","swarm","swarm"]],
+    boss:{sp:"vesper", name:"The Starborn Brood-Queen", hullMul:9, dmgMul:1.42},
+    objective:"Survive three waves, then kill the Brood-Queen",
+    intro:"Something has been laying in the Stellar Nursery, and its young have started hunting the lanes.\n\nGo into the nest. Three broods, then their queen.",
+    replay:"The nursery has started to stir again.",
+    enterText:"THE NURSERY'S GLOW SWALLOWS YOU", graceText:"THE BROOD GOES STILL",
+    wallText:"THE BROOD NURSERY IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"YOU ARE CAST OUT OF THE BROOD NURSERY — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK AT ONCE",
+    bossText:"THE BROOD-QUEEN RISES FROM THE STARFIRE",
+    winFirst:"THE BROOD-QUEEN BURNS — SAGA III IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE BROOD-QUEEN BURNS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:5000,items:1,itemTier:3,xp:840}, repeat:{cr:1000,items:0,xp:252} }
+  },
+  meteor_forge:{
+    id:"meteor_forge", name:"Hask's Foundry", saga:4, kind:"waves", tier:3,
+    entrySector:11, entryPoi:"Meteor Forge",
+    arenaR:4400, minMembers:1, maxMembers:4, hue:14, color:0xffb040, glow:0xff7a10,
+    tag:"The meteor forge's sealed foundry floor, held by a renegade forgemaster",
+    art:{poi:"Meteor Forge", size:1600, set:11},
+    waves:[["raider","raider","marauder","corsair"],["marauder","marauder","raider","corsair"],["marauder","corsair","corsair","raider","marauder"]],
+    boss:{sp:"marauder", name:"Forgemaster Hask", hullMul:10, dmgMul:1.48},
+    objective:"Survive three waves of his crews, then bring down Forgemaster Hask",
+    intro:"Forgemaster Hask sealed the Meteor Forge and arms anyone who pays. Anchorage wants it back.\n\nBreak his crews, then break him.",
+    replay:"Hask's crews have retaken the foundry floor.",
+    enterText:"THE FOUNDRY DOORS SLAM SHUT", graceText:"THE HAMMERS STOP",
+    wallText:"HASK'S FOUNDRY IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"YOU ARE CAST OUT OF HASK'S FOUNDRY — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK AT ONCE",
+    bossText:"FORGEMASTER HASK STEPS OUT OF THE SLAG",
+    winFirst:"FORGEMASTER HASK FALLS — SAGA IV IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"FORGEMASTER HASK FALLS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:8000,items:1,itemTier:4,xp:1060}, repeat:{cr:1600,items:0,xp:318} }
+  },
+  live_fire:{
+    id:"live_fire", name:"The Live-Fire Range", saga:5, kind:"waves", tier:4,
+    entrySector:10, entryPoi:"Live-Fire Proving Range",
+    arenaR:4400, minMembers:1, maxMembers:4, hue:4, color:0xff6030, glow:0xff2a10,
+    tag:"Drift Haven's weapons range, now run by a warden that answers to nobody",
+    art:{poi:"Live-Fire Proving Range", size:1600, set:10},
+    waves:[["corsair","corsair","marauder","raider","raider"],["marauder","marauder","corsair","corsair","skarn"],["corsair","marauder","marauder","skarn","skarn"]],
+    boss:{sp:"corsair", name:"Range Warden Mk IX", hullMul:11, dmgMul:1.54},
+    objective:"Survive three live-fire drills, then shut down the Range Warden",
+    intro:"The range's control system took itself off the network and keeps firing. Its drones no longer use practice rounds.\n\nRun its three drills, then shut the Warden down.",
+    replay:"The range has rebooted. The Warden is running drills again.",
+    enterText:"THE RANGE GOES LIVE AROUND YOU", graceText:"DRILL COMPLETE. STAND BY",
+    wallText:"THE LIVE-FIRE RANGE IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"YOU ARE CAST OUT OF THE LIVE-FIRE RANGE — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK AT ONCE",
+    bossText:"RANGE WARDEN MK IX TAKES THE FIELD",
+    winFirst:"THE RANGE WARDEN GOES DARK — SAGA V IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE RANGE WARDEN GOES DARK AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:12000,items:1,itemTier:5,xp:1280}, repeat:{cr:2400,items:0,xp:384} }
+  },
+  obsidian_citadel:{
+    id:"obsidian_citadel", name:"The Obsidian Keep", saga:6, kind:"waves", tier:5,
+    entrySector:8, entryPoi:"Obsidian Citadel",
+    arenaR:4400, minMembers:1, maxMembers:4, hue:280, color:0xb070ff, glow:0x7030ff,
+    tag:"The sealed keep inside the Obsidian Citadel, where its castellan turned to the dark",
+    art:{poi:"Obsidian Citadel", size:1600, set:8},
+    waves:[["skarn","skarn","ceph","marauder","vyx"],["ceph","ceph","skarn","marauder","marauder"],["ceph","skarn","skarn","vesper","marauder","marauder"]],
+    boss:{sp:"skarn", name:"The Obsidian Castellan", hullMul:12, dmgMul:1.60},
+    objective:"Survive three waves of the keep's turned guard, then defeat the Castellan",
+    intro:"The Obsidian Castellan has opened the citadel to whatever lives beyond the Shadow Gate.\n\nGo through the keep. Three waves of his guard, then the Castellan himself.",
+    replay:"The keep's guard has risen again.",
+    enterText:"THE KEEP'S BLACK DOORS SEAL", graceText:"THE KEEP FALLS SILENT",
+    wallText:"THE OBSIDIAN KEEP IS SEALED — USE THE PORTAL TO LEAVE",
+    castText:"YOU ARE CAST OUT OF THE OBSIDIAN KEEP — HULL RESTORED, NOTHING LOST. YOU CAN GO BACK AT ONCE",
+    bossText:"THE OBSIDIAN CASTELLAN TAKES HIS SEAT",
+    winFirst:"THE CASTELLAN IS BROKEN — SAGA VI IS YOURS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    winRepeat:"THE CASTELLAN IS BROKEN AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL",
+    rewards:{ first:{cr:18000,items:1,itemTier:6,xp:1500}, repeat:{cr:3600,items:0,xp:450} }
+  },
+});
+TRIALS.hollow_throne.saga=7;
+function trialEntryPoi(T){
+  return (sectors[T.entrySector].pois||[]).find(p=>p.name===T.entryPoi)||{x:SEC_SIZE/2,y:SEC_SIZE/2,name:T.entryPoi};
+}
+function trialFirstClear(T){
+  return T.id==="hollow_throne" ? !shadowGateOpen : !(ship.trialsCleared&&ship.trialsCleared[T.id]);
+}
+/* a saga trial answers E at its landmark while the saga's trial step is taken,
+   and afterwards for replays (race trials only for their own race) */
+function raceTrialAt(sec,poi){
+  if(!ship.race) return null;
+  for(const id in TRIALS){
+    const T=TRIALS[id];
+    if(T.kind!=="waves"||(T.race&&T.race!==ship.race)||T.entrySector!==sec.idx||T.entryPoi!==poi.name) continue;
+    const q=ship.raceQuest;
+    if(q&&q.type==="trial"&&q.trialId===T.id) return T;
+    if(ship.trialsCleared&&ship.trialsCleared[T.id]) return T;
+  }
+  return null;
+}
+function openRaceTrialGate(sec,poi,T){
+  const first=trialFirstClear(T), R=first?T.rewards.first:T.rewards.repeat;
+  const SR="SAGA "+(SAGA_ROMAN[T.saga||1]||"I")+" TRIAL";
+  const offer={kind:SR+" · INSTANCED", objective:T.objective,
+    location:T.name+", a sealed arena", cr:R.cr, xp:{track:"combat",amt:R.xp},
+    note:"SOLO · RECOMMENDED "+mapLvTxt(mapTier(T.entrySector))+" · GROUP PLAY COMING LATER · DYING CASTS YOU OUT WITH NOTHING LOST"};
+  const canEvent=!first && POI_EVENTS[poi.name] && !poiEvent && Date.now()>poi.evAt+POI_EVENT_CD;
+  trialChoiceOpen=true;
+  openNpcChat(poi.name.toUpperCase(), T.name.toUpperCase()+" · "+SR, first?T.intro:T.replay,
+    {color:"#"+T.color.toString(16).padStart(6,"0"), offer,
+     onAccept:()=>{ trialChoiceOpen=false; enterTrial(T.id); },
+     onDecline:()=>{ trialChoiceOpen=false; if(canEvent) startPoiEvent(sec,poi); }});
+  if(canEvent && $("npcclose")) $("npcclose").innerHTML='START THE LANDMARK EVENT<kbd>E</kbd>';
+}
+function trialSpawnWave(sec,T,list,erar,sc){
+  const C=trialCenter(), r=activeTrial.rng, kinds=list.slice();
+  for(let i=0;i<sc.extraGuards;i++) kinds.push(list[i%list.length]);
+  for(const k of kinds){
+    const a=r()*TAU, d=900+r()*1400;
+    const e=spawnEventEnemy(sec,k,T.tier,erar,C.x+Math.cos(a)*d,C.y+Math.sin(a)*d,{anchor:{x:C.x,y:C.y}});
+    e.evTag=false; e.trialTag=true; e.anchorR=T.arenaR*.8;
+  }
+}
+function trialSpawnChampion(sec,T,sc){
+  const C=trialCenter(), B=T.boss;
+  const e=spawnEventEnemy(sec,B.sp,T.tier,2,C.x,C.y-900,
+    {anchor:{x:C.x,y:C.y}, hullMul:B.hullMul*sc.hp, dmgMul:B.dmgMul});
+  e.evTag=false; e.trialTag=true; e.trialBoss=true; e.boss=true; e.trialLite=true;
+  e.anchorR=T.arenaR*.8; e.name=B.name; e.size*=1.6; e.rad*=1.6; e.bossColor=T.color;
+  return e;
+}
+/* waves, a short lull between them, then the champion; victory when all are down */
+function trialWavesTick(dt,sec,T,tr,sc){
+  if(tr.phase==="grace"){
+    if(tr.t>=TRIAL_GRACE){
+      tr.phase="fight"; tr.wave=1; tr.lull=0;
+      trialSpawnWave(sec,T,T.waves[0],0,sc);
+      SND.hail(); toast("WAVE 1 OF "+T.waves.length,"var(--hud-red)",3);
+      trialEmit("trial:phase",{phase:"fight",wave:1});
+    }
+    return;
+  }
+  if(tr.phase!=="fight") return;
+  if(sec.enemies.some(e=>e.trialTag)){ tr.lull=0; return; }
+  tr.lull=(tr.lull||0)+dt;
+  if(tr.lull<2.5) return;
+  tr.lull=0;
+  if(tr.wave<T.waves.length){
+    tr.wave++;
+    trialSpawnWave(sec,T,T.waves[tr.wave-1],tr.wave>=3?1:0,sc);
+    SND.hail(); toast("WAVE "+tr.wave+" OF "+T.waves.length,"var(--hud-red)",3);
+    trialEmit("trial:wave",{wave:tr.wave});
+  } else if(!tr.bossUp){
+    tr.bossUp=true;
+    trialSpawnChampion(sec,T,sc);
+    SND.hail(); toast(T.bossText||"THE CHAMPION ARRIVES","var(--hud-red)",4);
+    trialEmit("trial:phase",{phase:"boss"});
+  } else trialVictory(sec,T);
+}
 /* one sector object per trial, reused between runs so its art is built once */
 function trialSector(T){
   let sec=trialSectorCache[T.id];
   const C=trialCenter();
   if(!sec){
-    const sg=shadowGatePoi();
+    const sg=trialEntryPoi(T);
     sec={ idx:TRIAL_SECTOR, name:T.name, danger:5, tier:T.tier, visited:true, trial:T.id,
       rng:mulberry(4242), asteroids:[], gates:[], station:null, envoy:null,
       enemies:[], bullets:[], missiles:[], drops:[], particles:[], beamFX:[], shocks:[],
-      nebula:{hue:275, x:C.x, y:C.y-2600}, group:null,
+      nebula:{hue:(T.hue!=null?T.hue:275), x:C.x, y:C.y-2600}, group:null,
       haz:{t:0, warned:false, stormOn:false, sporeT:0, ghostT:0},
       oreW:ORES.map(()=>0), gasW:GASES.map(()=>0), fields:[], gasclouds:[], pois:[],
       wrecks:[], husks:[], navpoints:[], wells:[], planets:[] };
@@ -9033,11 +9304,11 @@ function trialDressArena(sec,T){
     if(art){ art.position.copy(w2s(C.x,C.y-3300,0)); sec.group.add(art); }
   }catch(e){ console.warn("trial art skipped",e); }
   const wall=new THREE.Mesh(new THREE.TorusGeometry(T.arenaR,26,8,160),
-    new THREE.MeshBasicMaterial({color:0x9b4aff,transparent:true,opacity:.55,
+    new THREE.MeshBasicMaterial({color:T.color||0x9b4aff,transparent:true,opacity:.55,
       depthWrite:false,blending:THREE.AdditiveBlending}));
   wall.rotation.x=Math.PI/2; wall.position.copy(w2s(C.x,C.y,0));
   sec.group.add(wall);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x6a2aff,
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:T.glow||0x6a2aff,
     transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));
   glow.scale.set(T.arenaR*2.2,T.arenaR*2.2,1); glow.position.copy(w2s(C.x,C.y,-400));
   sec.group.add(glow);
@@ -9048,7 +9319,7 @@ function openTrialGate(sec,poi){
   const T=TRIALS.hollow_throne;
   const first=!shadowGateOpen, R=first?T.rewards.first:T.rewards.repeat;
   const lv=mapLvTxt(mapTier(T.entrySector));
-  const offer={kind:"SAGA TRIAL · INSTANCED",
+  const offer={kind:"SAGA VII TRIAL · INSTANCED",
     objective:"Destroy the Hollow Sovereign and its wardens",
     location:T.name+", a sealed arena beyond the gate",
     cr:R.cr, xp:{track:"combat",amt:R.xp},
@@ -9057,7 +9328,7 @@ function openTrialGate(sec,poi){
     ? "The ring answers your hull. One road leads on to the Umbral Reach.\n\nThe other leads down, into the sealed throne room, where the Sovereign waits to be broken again."
     : "The gate is dead stone, and something on the other side is holding it shut.\n\nStep through and the ring will seal behind you. You face the Hollow Sovereign alone in its throne room. Break it, and the gate wakes.";
   trialChoiceOpen=true;
-  openNpcChat("THE SHADOW GATE", T.name.toUpperCase()+" · SAGA TRIAL", text,
+  openNpcChat("THE SHADOW GATE", T.name.toUpperCase()+" · SAGA VII TRIAL", text,
     {color:"#b48cff", offer,
      onAccept:()=>{ trialChoiceOpen=false; enterTrial(T.id); },
      onDecline:()=>{ trialChoiceOpen=false; if(shadowGateOpen) enterSecretSector(); }});
@@ -9065,13 +9336,15 @@ function openTrialGate(sec,poi){
 }
 function enterTrial(trialId){
   const T=TRIALS[trialId]; if(!T || activeTrial) return;
+  SECTOR_NAMES[TRIAL_SECTOR]=T.name; SECTOR_DANGER[TRIAL_SECTOR]=T.tier; SECTOR_TIER[TRIAL_SECTOR]=T.tier;
+  THEMES[TRIAL_SECTOR]={tag:T.tag||"A sealed throne room beyond the Shadow Gate",hue:(T.hue!=null?T.hue:275),sat:.5,lum:.08,pois:[]};
   if(poiEvent) endPoiEvent(false);
   const seed=((Date.now()&0x7fffffff)^Math.floor(Math.random()*0x7fffffff))>>>0;
   const sec=trialSector(T);
   sectors[TRIAL_SECTOR]=sec;
   activeTrial={ trialId, sagaId:T.saga, instanceId:"solo-"+seed.toString(36), seed,
     rng:mulberry(seed), members:[{id:"local", ready:true}], phase:"grace", wave:0,
-    t:0, startedAt:Date.now(), firstClear:!shadowGateOpen, enraged:false, out:null, log:[] };
+    t:0, startedAt:Date.now(), firstClear:trialFirstClear(T), enraged:false, out:null, log:[] };
   const C=trialCenter();
   ship.sector=TRIAL_SECTOR;
   ship.x=C.x+rand(-150,150); ship.y=C.y+T.arenaR*.70; ship.vx=ship.vy=0;
@@ -9082,7 +9355,7 @@ function enterTrial(trialId){
   showSector(TRIAL_SECTOR);
   trialDressArena(sec,T);
   updateHud(true);
-  toast("THE RING SEALS BEHIND YOU — "+T.name.toUpperCase(),"var(--hud-amber)",5);
+  toast((T.enterText||"THE RING SEALS BEHIND YOU")+" — "+T.name.toUpperCase(),"var(--hud-amber)",5);
   trialEmit("trial:start",{trialId, instanceId:activeTrial.instanceId, members:activeTrial.members});
 }
 function trialSpawnBoss(sec,T,sc){
@@ -9129,9 +9402,10 @@ function updateTrial(dt,sec){
     const ux=(ship.x-C.x)/d, uy=(ship.y-C.y)/d;
     ship.x=C.x+ux*T.arenaR; ship.y=C.y+uy*T.arenaR;
     const out=ship.vx*ux+ship.vy*uy; if(out>0){ ship.vx-=ux*out*1.6; ship.vy-=uy*out*1.6; }
-    if(!tr.wallToast || tr.t-tr.wallToast>6){ tr.wallToast=tr.t; toast("THE THRONE ROOM IS SEALED — USE THE PORTAL TO LEAVE","var(--hud-amber)"); }
+    if(!tr.wallToast || tr.t-tr.wallToast>6){ tr.wallToast=tr.t; toast(T.wallText||"THE THRONE ROOM IS SEALED — USE THE PORTAL TO LEAVE","var(--hud-amber)"); }
   }
   const sc=trialScale(tr.members.length);
+  if(T.kind==="waves"){ trialWavesTick(dt,sec,T,tr,sc); return; }
   if(tr.phase==="grace"){
     if(tr.t>=TRIAL_GRACE){
       tr.phase="fight"; tr.wave=1;
@@ -9163,18 +9437,21 @@ function trialVictory(sec,T){
   const first=tr.firstClear, R=first?T.rewards.first:T.rewards.repeat;
   const near=()=>({x:ship.x+rand(-140,140), y:ship.y+rand(-140,140)});
   sec.drops.push(Object.assign(near(),{kind:"credits",credits:R.cr}));
-  for(let i=0;i<R.items;i++)
-    sec.drops.push(Object.assign(near(),{kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],6,4,null)}));
-  sec.drops.push(Object.assign(near(),{kind:"ore",ore:"umb",qty:R.umb}));
+  for(let i=0;i<(R.items||0);i++)
+    sec.drops.push(Object.assign(near(),{kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],R.itemTier||6,4,null)}));
+  if(R.umb) sec.drops.push(Object.assign(near(),{kind:"ore",ore:"umb",qty:R.umb}));
   addXp("combat",R.xp);
-  if(first) shadowGateOpen=true;
+  if(first){
+    if(T.id==="hollow_throne") shadowGateOpen=true;
+    (ship.trialsCleared=ship.trialsCleared||{})[T.id]=true;
+  }
   if(ship.race){
     const st=raceChainStep();
-    if(st && st.type==="shadowgate") completeRaceStep();
+    if(st && ((st.type==="shadowgate"&&T.id==="hollow_throne")||(st.type==="trial"&&st.trialId===T.id))) completeRaceStep();
   }
   SND.questDone();
-  toast(first?"THE SOVEREIGN FALLS — THE SHADOW GATE AWAKENS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL"
-             :"THE SOVEREIGN FALLS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL","var(--hud-green)",6);
+  toast(first?(T.winFirst||"THE SOVEREIGN FALLS — THE SHADOW GATE AWAKENS. COLLECT YOUR SPOILS, THEN TAKE THE PORTAL")
+             :(T.winRepeat||"THE SOVEREIGN FALLS AGAIN — COLLECT YOUR SPOILS, THEN TAKE THE PORTAL"),"var(--hud-green)",6);
   trialEmit("trial:victory",{trialId:tr.trialId, first, rewards:R});
   saveGame(false);
 }
@@ -9182,7 +9459,7 @@ function trialVictory(sec,T){
 function exitTrial(reason){
   const tr=activeTrial; if(!tr) return;
   const T=TRIALS[tr.trialId], sec=sectors[TRIAL_SECTOR], back=sectors[T.entrySector];
-  const sg=shadowGatePoi();
+  const sg=trialEntryPoi(T);
   const off=(typeof poiReach==="function"?poiReach(sg):900)+300;
   /* nothing is lost: spoils still lying in the arena follow you out */
   if(sec) for(const dr of sec.drops) back.drops.push(Object.assign({},dr,{x:sg.x+rand(-260,260), y:sg.y+off+rand(-200,200)}));
@@ -9195,7 +9472,7 @@ function exitTrial(reason){
   showSector(T.entrySector);
   updateHud(true);
   saveGame(false);
-  toast(reason==="defeat"?"THE THRONE CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN"
+  toast(reason==="defeat"?(T.castText||"THE THRONE CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN")
        :reason==="abandon"?"YOU WITHDRAW FROM "+T.name.toUpperCase()+" — NOTHING LOST"
        :"YOU RETURN TO "+SECTOR_NAMES[T.entrySector].toUpperCase(),
        reason==="defeat"?"var(--hud-red)":"var(--hud-amber)",5);
@@ -9220,7 +9497,7 @@ function trialPrompt(pr){
   if(g && dist(ship.x,ship.y,g.x,g.y)<620)
     return activeTrial.phase==="won"?"PRESS [E] — RETURN TO "+SECTOR_NAMES[g.to].toUpperCase()
                                     :"PRESS [E] — ABANDON THE TRIAL (NOTHING IS LOST)";
-  if(activeTrial.phase==="grace") return "THE THRONE ROOM STIRS — "+Math.max(0,Math.ceil(TRIAL_GRACE-activeTrial.t))+"…";
+  if(activeTrial.phase==="grace") return (TRIALS[activeTrial.trialId].graceText||"THE THRONE ROOM STIRS")+" — "+Math.max(0,Math.ceil(TRIAL_GRACE-activeTrial.t))+"…";
   return pr;
 }
 /* BFS from every sector: SECTOR_DIST[a][b] = gate jumps between a and b */
@@ -9744,6 +10021,7 @@ function mtNearestStation(){
 }
 /* where the player's own saga-givers stand: the nearest of the race's sectors */
 function mtGiver(){
+  { const c=RACE_CHAINS[ship.race]; const gs=sagaGiverSpot(c&&c[ship.raceStep||0]); if(gs) return gs; }
   let best=null, bd=1e9;
   sectors.forEach((s,j)=>{
     if(!s.raceNpc||s.raceNpc.race!==ship.race||!s.raceNpc.npcs.length) return;
@@ -9766,7 +10044,7 @@ function mtSaga(){
   if(!c||idx>=c.length) return null;
   const st=c[idx], r=raceDef(), q=ship.raceQuest;
   const m={key:"saga", kind:"saga", col:TRACK_SAGA_COL,
-    title:(r?r.name.toUpperCase():"RACE")+" SAGA", step:st.n, steps:30,
+    title:((st.saga||1)>1?"SAGA "+SAGA_ROMAN[st.saga]+": "+(SAGA_TITLES[st.saga]||"").toUpperCase():(r?r.name.toUpperCase():"RACE")+" SAGA I"), step:st.sn||st.n, steps:st.of||1,
     tracked:!ship.sagaUntracked, sector:null, x:null, y:null, obj:""};
   if(!q){
     const g=mtGiver();
@@ -9997,16 +10275,16 @@ function renderQuestHud(){
     if(c){
       const idx=ship.raceStep||0;
       if(idx>=c.length){
-        html+=`<div class="q" style="color:#ffd166">★ SAGA COMPLETE (30/30)</div>`;
+        html+=`<div class="q" style="color:#ffd166">★ ALL SAGAS COMPLETE</div>`;
       } else if(ship.raceQuest){
         const step=c[idx];
         let prog="";
         if((step.type==="prospect"||step.type==="craft"))
           prog=` <b>${ship.raceQuest.have||0}/${ship.raceQuest.need}</b>`;
-        html+=`<div class="q" style="color:#ffd166">★ SAGA ${step.n}/30: ${step.desc}${prog}</div>`;
+        html+=`<div class="q" style="color:#ffd166">★ ${sagaLabel(step)}: ${step.desc}${prog}</div>`;
       } else {
         const step=c[idx];
-        html+=`<div class="q" style="color:#9fc4d4">★ SAGA ${step.n}/30 available — find your race's saga-giver</div>`;
+        html+=`<div class="q" style="color:#9fc4d4">★ ${sagaLabel(step)} available — ${(step.saga||1)>1?'see '+sagaGiverText(step):"find your race's saga-giver"}</div>`;
       }
     }
   }
@@ -10546,49 +10824,325 @@ function loreLineFor(sec,npc){
    toward the Hollow Sovereign (tier 5): step 26 travel to Solaris Crown (T2),
    step 28 combat in Ironreach Expanse (T3), step 29 escort in Emberfall Rift
    (T4, Drift Haven station, next to Nightforge Abyss). Keys are 0-based i. */
-const SAGA_RAMP={25:1, 27:3, 28:10};
-function buildRaceChain(raceId){
-  const F=RQ_FLAVOR[raceId], r=RACES.find(x=>x.id===raceId);
-  const inf=r.influence;
-  const steps=[];
-  const PATTERN=["travel","combat","prospect","combat","craft","travel","combat",
-    "prospect","escort","combat","attune","combat","craft","prospect","combat",
-    "travel","combat","escort","prospect","combat","craft","attune","combat",
-    "prospect","combat","travel","craft","combat","escort"];
-  for(let i=0;i<29;i++){
-    const type=PATTERN[i%PATTERN.length];
-    const tier=clamp(1+Math.floor(i/5),1,6);
-    const sec=(SAGA_RAMP[i]!==undefined)?SAGA_RAMP[i]:inf[i%inf.length];
-    const pool=F[type]||["Proceed to"];
-    const verb=pool[i%pool.length];
-    let desc, need=1, ore=null, comp=null;
-    if(type==="prospect"){
-      const rich=(SECTOR_ORE_RICH[sec]||["fer"]);
-      ore=rich[i%rich.length]; need=3+tier*2;
-      desc=verb+" "+SECTOR_NAMES[sec]+": mine "+need+"x "+oreById(ore).name;
-    } else if(type==="craft"){
-      const comps=["chip","coil","manifold","cell","casing","lens","seeker","node","vane","head"];
-      comp=comps[i%comps.length]; need=1+Math.floor(tier/2);
-      const cdef=COMPS[comp+"_0"];
-      desc=verb+" "+need+"x "+(cdef?cdef.name.replace(/^Crude /,""):comp);
-    } else if(type==="combat"){
-      need=2+tier;
-      desc=verb+" the marked beacon in "+SECTOR_NAMES[sec];
-    } else if(type==="escort"){
-      desc=verb+" "+SECTOR_NAMES[sec]+" from the marked beacon";
-    } else {
-      desc=verb+" the marked beacon in "+SECTOR_NAMES[sec];
-    }
-    steps.push({n:i+1,type,tier,sector:sec,need,ore,comp,desc,
-      rewardCr:Math.round((200+i*90)*(1+tier*.15)),
-      rewardXp:{track:(type==="prospect"||type==="craft")?"trade":(type==="travel"||type==="attune"||type==="escort")?"explore":"combat",
-        amt:Math.round(50+i*14)}});
+/* ============================================================
+   SAGA ENGINE (saga revamp phase 2, reworked Dec 16)
+   One saga and one trial per difficulty tier: Saga I (tier 0) is written out
+   per race through its three home sectors; Sagas II to VII (tiers 1 to 6) are
+   shared by every race, each given out by a saga-giver at a station of that
+   tier and ending in a trial in its own sealed arena. Saga VII ends in the
+   Hollow Throne. Each step keeps the old step shape, so the tracker, map markers
+   and step checks work as before, plus:
+     saga (1..7), sn (step within the saga), of (steps in the saga),
+     poi (the landmark the marker sits on), to (escort destination sector),
+     ctier (component grade for craft steps), trialId (trial steps).
+   New step types: station, event, trial.
+   ============================================================ */
+const SAGA_ROMAN=["","I","II","III","IV","V","VI","VII"];
+const SAGA_TITLES={1:"Your People",2:"Echoes of the Basin",3:"The Gilded Crown",4:"Iron and Ash",5:"The Burning Lanes",6:"The Obsidian Watch",7:"The Hollow Sovereign"};
+const SAGA_COUNT=7, SAGA_LEN=9;
+/* the shared sagas: tier = saga-1; anchor = the station sector whose giver hands out its steps */
+const SAGA_SHARED={
+  2:{anchor:15, giver:"Warden Ilse Marrow", steps:[
+    {type:"travel",  sector:15, poi:"Echo Node"},
+    {type:"combat",  sector:15, poi:"Murmur Hideout", need:4},
+    {type:"prospect",sector:14, poi:"Goldmote Ore Beacon", ore:"cup", need:8},
+    {type:"craft",   sector:15, comp:"coil", ctier:1, need:1},
+    {type:"combat",  sector:14, poi:"Pilgrim Convoy Wreck", need:4},
+    {type:"escort",  sector:5,  poi:"Deepblue Research Lab", to:5},
+    {type:"attune",  sector:14, poi:"Dustlight Shrine"},
+    {type:"event",   sector:15, poi:"Silent Convoy Wreck"},
+    {type:"trial",   sector:5,  poi:"Prismatic Crystal Spire", trialId:"prism_spire"}]},
+  3:{anchor:1, giver:"Factor Aurelio Venn", steps:[
+    {type:"travel",  sector:17, poi:"Dawnspire Observatory"},
+    {type:"combat",  sector:1,  poi:"Embermarket Hideout", need:5},
+    {type:"prospect",sector:12, poi:"Glacier Mining Beacon", ore:"iri", need:10},
+    {type:"craft",   sector:1,  comp:"lens", ctier:2, need:1},
+    {type:"escort",  sector:1,  poi:"Sunward Trade Relay", to:1},
+    {type:"attune",  sector:12, poi:"Iceveil Shrine"},
+    {type:"combat",  sector:18, poi:"Wayward Convoy Wreck", need:5},
+    {type:"event",   sector:18, poi:"Lost Navigator's Beacon"},
+    {type:"trial",   sector:17, poi:"Stellar Nursery", trialId:"starbirth"}]},
+  4:{anchor:3, giver:"Foreman Daska Rhule", steps:[
+    {type:"combat",  sector:3,  poi:"Contested Strip Rigs", need:5},
+    {type:"prospect",sector:3,  poi:"Combine Ore Relay", ore:"xen", need:10},
+    {type:"combat",  sector:9,  poi:"Smog Beacon Hideout", need:6},
+    {type:"craft",   sector:3,  comp:"casing", ctier:3, need:1},
+    {type:"escort",  sector:6,  poi:"Halo Research Ark", to:3},
+    {type:"event",   sector:2,  poi:"Survivor Beacon"},
+    {type:"combat",  sector:13, poi:"Ringwall Barricade", need:6},
+    {type:"station", sector:9},
+    {type:"trial",   sector:11, poi:"Meteor Forge", trialId:"meteor_forge"}]},
+  5:{anchor:10, giver:"Range Captain Oyelaran", steps:[
+    {type:"travel",  sector:4,  poi:"Phantom Relay"},
+    {type:"combat",  sector:7,  poi:"Redline Hideout", need:6},
+    {type:"prospect",sector:4,  poi:"Palefield Ore Beacon", ore:"sol", need:12},
+    {type:"craft",   sector:10, comp:"warhead", ctier:4, need:1},
+    {type:"combat",  sector:7,  poi:"Outlaw Spine Barricade", need:6},
+    {type:"escort",  sector:10, poi:"Target-Drone Wreck", to:10},
+    {type:"attune",  sector:4,  poi:"Mourner's Shrine"},
+    {type:"event",   sector:4,  poi:"The Lost Convoy"},
+    {type:"trial",   sector:10, poi:"Live-Fire Proving Range", trialId:"live_fire"}]},
+  6:{anchor:8, giver:"Spire-Marshal Teodric Vale", steps:[
+    {type:"combat",  sector:8,  poi:"Rift Barricade", need:6},
+    {type:"prospect",sector:8,  poi:"Magmavein Forge", ore:"aur", need:12},
+    {type:"combat",  sector:16, poi:"Jammed Relay Outpost", need:7},
+    {type:"craft",   sector:8,  comp:"node", ctier:4, need:1},
+    {type:"escort",  sector:8,  poi:"Cinder Observatory", to:8},
+    {type:"attune",  sector:16, poi:"Shadow Watch Beacon"},
+    {type:"event",   sector:8,  poi:"Scorched Convoy Graveyard"},
+    {type:"combat",  sector:16, poi:"Blacksite Forge Lab", need:7},
+    {type:"trial",   sector:8,  poi:"Obsidian Citadel", trialId:"obsidian_citadel"}]},
+  7:{anchor:19, giver:"The Maw Watcher", steps:[
+    {type:"station", sector:19},
+    {type:"combat",  sector:19, poi:"Sunken Fleet Graveyard", need:7},
+    {type:"prospect",sector:19, poi:"Gravewell Mining Rigs", ore:"nul", need:12},
+    {type:"craft",   sector:19, comp:"prism", ctier:4, need:1},
+    {type:"attune",  sector:19, poi:"Event Horizon Watch"},
+    {type:"event",   sector:19, poi:"Forbidden Shrine"},
+    {type:"combat",  sector:19, poi:"Maw Perimeter Station", need:8},
+    {type:"travel",  sector:16, poi:"Abyss Forge"},
+    {type:"shadowgate", sector:16, poi:"Shadow Gate", trialId:"hollow_throne"}]}
+};
+const SAGA_I={
+  kahn:[
+    {type:"travel",  sector:20, poi:"Iron Muster Hub"},
+    {type:"combat",  sector:20, poi:"Bloodtithe Hideout", need:3},
+    {type:"prospect",sector:23, poi:"Slagpit Mining Rigs", ore:"fer", need:6},
+    {type:"craft",   sector:20, comp:"coil", need:1},
+    {type:"combat",  sector:24, poi:"Burnt Convoy Wreck", need:4},
+    {type:"escort",  sector:24, poi:"Sentry Relay", to:24},
+    {type:"attune",  sector:24, poi:"Clanward Shrine"},
+    {type:"event",   sector:24, poi:"Raider Spine Barricade"},
+    {type:"trial",   sector:23, poi:"Drillmaster Proving Range", trialId:"proving_pit"}],
+  concord:[
+    {type:"travel",  sector:21, poi:"Serenity Observatory"},
+    {type:"combat",  sector:21, poi:"Verdant Convoy Wreck", need:3},
+    {type:"prospect",sector:25, poi:"Greenmote Ore Beacon", ore:"cob", need:6},
+    {type:"craft",   sector:21, comp:"lens", need:1},
+    {type:"combat",  sector:26, poi:"Quiet Convoy Wreck", need:4},
+    {type:"escort",  sector:25, poi:"Pilgrim Rest Hub", to:26},
+    {type:"attune",  sector:25, poi:"Stillmere Meditation Shrine"},
+    {type:"event",   sector:25, poi:"Lost Pilgrim Wreck"},
+    {type:"trial",   sector:26, poi:"Stillness Shrine", trialId:"stillness"}],
+  syndicate:[
+    {type:"travel",  sector:22, poi:"Ledger Relay"},
+    {type:"combat",  sector:22, poi:"Tariff Hideout", need:3},
+    {type:"prospect",sector:27, poi:"Coinmote Ore Beacon", ore:"cup", need:6},
+    {type:"craft",   sector:22, comp:"chip", need:1},
+    {type:"combat",  sector:27, poi:"Tollkeeper Hideout", need:4},
+    {type:"escort",  sector:27, poi:"Tollgate Exchange Hub", to:28},
+    {type:"attune",  sector:27, poi:"Customs Observatory"},
+    {type:"event",   sector:28, poi:"Cutpurse Hideout"},
+    {type:"trial",   sector:28, poi:"Trade-Pact Shrine", trialId:"audit"}]
+};
+/* the second fight in each race's Saga I (step 5) */
+const SAGA_I_COMBAT2={
+  kahn:"Raiders are stripping the burnt convoy in Emberwatch. A Kahn does not let the dead be robbed. Drive them off.",
+  concord:"Someone is looting the quiet convoy in Glasswater. We do not fight lightly, captain, but we do protect the fallen. Clear them away.",
+  syndicate:"The Tollkeeper gang is charging tolls nobody licensed. Break up their hideout. Competition is healthy; theft is not."};
+const SAGA_I_LEN=9;                 /* 8 steps + the race trial */
+/* which saga a given sector's shared giver serves, and back */
+function sagaAnchorOf(sector){ for(const k in SAGA_SHARED) if(SAGA_SHARED[k].anchor===sector) return +k; return 0; }
+function sagaStationName(sec){ const s=sectors[sec]; return s&&s.station?s.station.name:SECTOR_NAMES[sec]; }
+function sagaStepDesc(s){
+  const S=SECTOR_NAMES[s.sector];
+  switch(s.type){
+    case "travel":  return "Fly to "+s.poi+" in "+S+" and log the site";
+    case "combat":  return "Break the ambush at "+s.poi+" in "+S;
+    case "prospect":return "Mine "+s.need+"x "+oreById(s.ore).name+" in "+S+" (the marker sits on the richest field)";
+    case "craft":   { const c=COMPS[s.comp+"_"+(s.ctier||0)]; return "Craft "+s.need+"x "+(c?c.name.replace(/^Crude /,""):s.comp)+" at a station forge ("+sagaStationName(s.sector)+" is closest)"; }
+    case "station": return "Dock at "+sagaStationName(s.sector)+" in "+S+", sell your cargo and fit your best gear";
+    case "escort":  return "Escort a convoy from "+s.poi+" in "+S+" and dock with it at "+sagaStationName(s.to);
+    case "attune":  return "Attune at "+s.poi+" in "+S+": hold still at the marker";
+    case "event":   return "Press [E] at "+s.poi+" in "+S+" and see its event through";
+    case "trial":   return "Enter "+TRIALS[s.trialId].name+" at "+s.poi+" in "+S+" and win";
+    case "shadowgate": if(s.desc) return s.desc;
   }
-  steps.push({n:30,type:"shadowgate",tier:6,sector:16,need:1,
-    desc:"THE FINAL TRIAL — defeat the Hollow Sovereign at the Shadow Gate (Nightforge Abyss)",
-    rewardCr:12000, rewardXp:{track:"combat",amt:1500}});
+  return "Report to the marker in "+S;
+}
+function sagaXpTrack(t){
+  return (t==="prospect"||t==="craft"||t==="station")?"trade"
+       :(t==="travel"||t==="attune"||t==="escort")?"explore":"combat";
+}
+function buildRaceChain(raceId){
+  const steps=[];
+  const push=(d,saga,i)=>{
+    const t=saga-1;                                   /* the saga's difficulty tier */
+    const st=Object.assign({n:steps.length+1, saga, sn:i+1, of:SAGA_LEN, tier:t, need:1, ore:null, comp:null}, d);
+    const last=st.type==="trial"||st.type==="shadowgate";
+    if(st.type==="shadowgate")
+      st.desc="Break the Hollow Sovereign in the Hollow Throne, through the Shadow Gate in Nightforge Abyss";
+    else st.desc=sagaStepDesc(st);
+    const m=1+1.25*t;
+    st.rewardCr = last ? (saga===7?12000:Math.round(1500*(1+t*1.6)/50)*50) : Math.round((250+i*110)*m/10)*10;
+    st.rewardXp = {track:sagaXpTrack(st.type), amt: last ? (saga===7?1500:400+t*220) : Math.round((60+i*25)*(1+.8*t))};
+    steps.push(st);
+  };
+  (SAGA_I[raceId]||[]).forEach((d,i)=>push(d,1,i));
+  for(let k=2;k<=SAGA_COUNT;k++) SAGA_SHARED[k].steps.forEach((d,i)=>push(d,k,i));
   return steps;
 }
+/* "SAGA I · STEP 3 OF 9", "SAGA I · STEP 9 OF 9 · TRIAL" */
+function sagaLabel(st){
+  if(!st) return "SAGA";
+  const R="SAGA "+(SAGA_ROMAN[st.saga||1]||"");
+  return R+" · STEP "+(st.sn||st.n)+" OF "+(st.of||st.n)+(st.type==="trial"||st.type==="shadowgate"?" · TRIAL":"");
+}
+function sagaProgressText(){
+  if(!ship.race) return "—";
+  ensureRaceChain(); const c=RACE_CHAINS[ship.race], i=ship.raceStep||0;
+  if(!c) return "—";
+  return i>=c.length?"COMPLETE":sagaLabel(c[i]).replace(/^SAGA /,"");
+}
+/* save-slot summary from a raw save object: "III 4/9" */
+function sagaSummaryOf(data){
+  const n=data.raceStep||0;
+  if((data.sagaVer||0)<2) return n+"/30";
+  if(n>=SAGA_COUNT*SAGA_LEN) return "complete";
+  return SAGA_ROMAN[Math.floor(n/SAGA_LEN)+1]+" "+(n%SAGA_LEN+1)+"/"+SAGA_LEN;
+}
+function raceTrialId(race){ const d=SAGA_I[race]; const t=d&&d.find(s=>s.type==="trial"); return t?t.trialId:null; }
+/* run once on every load, after shadowGateOpen is restored.
+   Old saves (no sagaVer) move onto the new sagas: old steps 1-29 map to Saga I's
+   8 steps (rounded down); step 30 done or the gate open means Saga I and its race
+   trial are done and the player starts Saga II (an open gate also counts the
+   Hollow Throne as cleared). A step in progress or an escort under way is dropped,
+   and the giver hands the same step out again. Credits, XP and gear are never touched. */
+function sagaMigrate(data){
+  ship.trialsCleared=Object.assign({},data.trialsCleared||{});
+  if((data.sagaVer||0)>=2){ ship.sagaLegacy=(data.legacyRaceStep!=null?data.legacyRaceStep:null); return; }
+  const old=data.raceStep||0;
+  ship.sagaLegacy=old;
+  if(shadowGateOpen) ship.trialsCleared.hollow_throne=true;
+  if(!ship.race){ ship.raceStep=0; return; }
+  let n;
+  if(old>=30||shadowGateOpen){
+    n=SAGA_I_LEN;
+    const rt=raceTrialId(ship.race); if(rt) ship.trialsCleared[rt]=true;
+  } else n=Math.min(8, Math.floor(old*8/29));
+  ship.raceStep=n; ship.raceQuest=null; ship.sagaEscort=false;
+  if(old>0) setTimeout(()=>{ ensureRaceChain(); const c=RACE_CHAINS[ship.race];
+    toast("YOUR SAGA HAS BEEN REWRITTEN — NEXT: "+sagaLabel(c[n]),"var(--hud-amber)",7); },2500);
+}
+/* the giver who hands out a step: the race's own givers for Saga I, the shared
+   saga-giver at the saga's station for Sagas II to VII */
+function sagaGiverSpot(step){
+  if(!step||(step.saga||1)<2) return null;
+  const A=SAGA_SHARED[step.saga]; if(!A) return null;
+  const s=sectors[A.anchor]; const npc=s&&s.raceNpc&&s.raceNpc.npcs[0];
+  return npc?{sector:A.anchor,x:npc.x,y:npc.y,name:npc.name}:{sector:A.anchor,x:null,y:null,name:A.giver};
+}
+function sagaGiverText(step){
+  const g=sagaGiverSpot(step); if(!g) return "your race's saga-giver";
+  return g.name+" at "+sagaStationName(g.sector)+", "+SECTOR_NAMES[g.sector];
+}
+function sagaWhereNext(step){
+  const g=sagaGiverSpot(step); if(!g) return "YOUR PEOPLE'S SAGA-GIVERS";
+  return g.name.toUpperCase()+" AT "+sagaStationName(g.sector).toUpperCase()+", "+SECTOR_NAMES[g.sector].toUpperCase();
+}
+/* E at a giver whose saga is not the current one: point the way instead.
+   Returns true when it handled the talk. */
+function sagaRedirect(step,npc,sec){
+  const here=(sec&&sec.raceNpc&&sec.raceNpc.race==="*")?sec.raceNpc.saga:1;
+  if((step.saga||1)===here) return false;
+  const r=raceDef(), name=npc&&npc.name?npc.name:(r?r.name:"Saga-giver");
+  let body;
+  if(here===1) body="You have learned all your people can teach you, captain. The road goes on without us now.\n\nYour next saga waits with "+sagaGiverText(step)+".";
+  else if((step.saga||1)<here) body="You are not ready for what I ask, captain. Finish Saga "+SAGA_ROMAN[step.saga||1]+" first.\n\nWhen it is done, come back to me.";
+  else body="I have nothing more for you. Saga "+SAGA_ROMAN[step.saga]+" waits elsewhere.";
+  openNpcChat(name, here===1?(r?r.name.toUpperCase()+" SAGA-GIVER":"SAGA-GIVER"):"SAGA "+SAGA_ROMAN[here]+" GIVER", body,
+    {color:here===1?ndRaceColor(r):"#ffd166"});
+  return true;
+}
+/* briefings for the shared sagas, by saga then step type */
+const SAGA_BRIEF_N={
+  2:{intro:"The Basin whispers, captain, and lately it has been whispering about you.",
+     travel:"Something in the Echo Node is repeating a signal nobody sent. Go and log it.",
+     combat:"The Murmur gang hides in the static. Pull them out of it.",
+     prospect:"Ashfall's furnaces run on cuprite. Fill a hold from the Goldmote field.",
+     craft:"Build me a proper coil. The relay arrays burn through them.",
+     combat2:"Scavengers are picking over the pilgrim wreck in the Strand. Clear them out before they strip it bare.",
+     escort:"The Deepblue lab is sending its findings to Caldera. See they arrive.",
+     attune:"The Dustlight Shrine is where the Basin's signal is clearest. Be still there.",
+     event:"A convoy went silent in my sector. Find out why.",
+     trial:"The signal leads into the Prismatic Spire. Something inside has been growing. End it."},
+  3:{intro:"Crownport rewards captains who get things done. Let us see if you are one.",
+     travel:"Dawnspire's observers have charted a new lane. Go and confirm their numbers.",
+     combat:"The Embermarket crowd is skimming my shipments. Make it stop.",
+     prospect:"Frostwake iridium, a full order of it, before the price moves.",
+     craft:"A focusing lens, made properly. Crownport's buyers notice shortcuts.",
+     escort:"A bullion run leaves from the trade relay. It docks here, intact.",
+     attune:"The Iceveil Shrine calms the nerves. You will want calm nerves for what comes.",
+     combat2:"Raiders are stripping a lost convoy in the Tangle. Drive them off.",
+     event:"A lost navigator's beacon still calls. Answer it.",
+     trial:"The Stellar Nursery has hatched something hungry. Go into it and come back out."},
+  4:{intro:"Anchorage Nine was built on hard work and harder fights. Welcome to both.",
+     combat:"Claim-jumpers hold the strip rigs. Take them back.",
+     prospect:"Xenite, ten loads. The combine relay will show you the seam.",
+     combat2:"The smog gang in Rustspire has been hitting our haulers. Hit back.",
+     craft:"A tier-three casing. If it cracks, the crew inside it dies.",
+     escort:"The Halo ark is sending a research crew to Anchorage. Keep them breathing.",
+     event:"Survivors in Titan's Wake are still signalling. Go and see.",
+     combat3:"The Ringwall barricade is crawling with raiders. Clear it.",
+     station:"Dock at Verge Outpost, sell what you hauled and fit for a war.",
+     trial:"The Meteor Forge belongs to Forgemaster Hask now. Take it back from him."},
+  5:{intro:"Drift Haven sits on the hottest lanes in the galaxy. You will earn every credit here.",
+     travel:"The Phantom Relay is broadcasting from a fleet that vanished. Go and log it.",
+     combat:"The Redline smugglers have gone from cargo to guns. Shut them down.",
+     prospect:"Solarite cores, twelve loads, from the Palefield beacon.",
+     craft:"Live warheads. Build them carefully.",
+     combat2:"The outlaws have barricaded the Spine. Break it open.",
+     escort:"A target drone wreck still has live ordnance aboard. Bring the salvage crew home.",
+     attune:"Mourner's Shrine. Remember the convoys that did not make it.",
+     event:"The Lost Convoy has drifted back onto our charts. Find out what is aboard.",
+     trial:"The live-fire range has gone rogue. The range warden answers to nobody now."},
+  6:{intro:"Highpoint Spire is the last wall between the settled lanes and the dark. Stand on it with us.",
+     combat:"Something is pushing at the Rift Barricade. Push back.",
+     prospect:"Aurelium for the Spire's shields. Twelve loads.",
+     combat2:"A jammed relay in Nightforge is hiding an enemy staging post. Find it and break it.",
+     craft:"A grade-four node for the Spire's guns.",
+     escort:"The Cinder Observatory is pulling its people back to the Spire. See them home.",
+     attune:"Hold at the Shadow Watch beacon. Feel what is on the other side of the gate.",
+     event:"The scorched convoy graveyard is moving. That should not happen.",
+     combat3:"The Blacksite lab is building something for the dark. Destroy it.",
+     trial:"The Obsidian Citadel's castellan has turned. Go through its walls and end him."},
+  7:{intro:"You came to the edge of the Maw. Few do, and fewer come back.",
+     station:"Dock at Maw Watch. Nothing past this point will sell you anything.",
+     combat:"The Sunken Fleet does not stay sunk. Put it down again.",
+     prospect:"Nullium, twelve loads. The Maw gives it up reluctantly.",
+     craft:"A grade-four prism. You will need it where you are going.",
+     attune:"Stand at the event horizon and look in. Do not look away.",
+     event:"The Forbidden Shrine has opened. Something wants you inside.",
+     combat2:"The perimeter station has been overrun. Retake it.",
+     travel:"Go to the Abyss Forge, next to the gate. Make your peace.",
+     shadowgate:"Beyond the Shadow Gate the Hollow Sovereign waits on its throne. Nobody has broken it yet. Be the first."}
+};
+function sagaSharedBrief(step){
+  const P=SAGA_BRIEF_N[step.saga]||{};
+  const prior=(SAGA_SHARED[step.saga]?SAGA_SHARED[step.saga].steps:[]).slice(0,(step.sn||1)-1).filter(d=>d.type===step.type).length;
+  const key=prior?step.type+(prior+1):step.type;
+  const body=P[key]||P[step.type]||"See it done, and report back when it is.";
+  return ((step.sn||1)===1&&P.intro?P.intro+"\n\n":"")+body;
+}
+/* landmark lookups for markers */
+function sagaPoiAt(sec,name){ return name&&sectors[sec]?(sectors[sec].pois||[]).find(p=>p.name===name)||null:null; }
+/* E at a landmark whose event is the active saga step: the event cooldown never blocks it */
+function sagaEventPoi(sec,poi){
+  const q=ship.raceQuest;
+  return !!(q&&q.type==="event"&&q.sector===sec.idx&&q.poi===poi.name);
+}
+const SAGA_TEACH={
+  travel:"HOW — Open the sector map to find the gold marker, fly to it and hold position for a moment.",
+  combat:"HOW — Hostiles appear when you reach the marker. Keep moving, keep firing, and use your skills when they light up.",
+  prospect:"HOW — Fly up to the marked rocks and hold your mining beam on them. The ore goes into your hold.",
+  craft:"HOW — Dock at a station and open the forge. Components are made from ore you carry.",
+  station:"HOW — While docked, sell cargo at the market and fit any better gear from your hold.",
+  escort:"HOW — Reach the marker, then fly to the station steadily so the convoy keeps up. Docking delivers it.",
+  attune:"HOW — Reach the shrine and hold still until the attunement finishes.",
+  event:"HOW — Landmarks hold events. Fly to the site, press [E] to start it, and see it through.",
+  trial:"HOW — A trial is a sealed arena of its own. Press [E] at the landmark to enter. If you fall, you are cast out with nothing lost and can try again.",
+  shadowgate:"HOW — Press [E] at the Shadow Gate in Nightforge Abyss to enter the Hollow Throne."
+};
 let RACE_CHAINS={};
 function ensureRaceChain(){
   if(ship.race && !RACE_CHAINS[ship.race]) RACE_CHAINS[ship.race]=buildRaceChain(ship.race);
@@ -10667,17 +11221,20 @@ function sagaStationTick(sec,q){
   toast("SAGA MARKER MOVED CLEAR OF THE STATION","var(--hud-amber)",4);
 }
 function placeRaceBeacon(step){
-  const rng=mulberry((step.n*7919+step.sector*131)>>>0);
+  const rng=mulberry((step.n*7919+step.sector*131)>>>0), sec=sectors[step.sector];
   let x=2000+rng()*(SEC_SIZE-4000), y=2000+rng()*(SEC_SIZE-4000);
+  const P=sagaPoiAt(step.sector,step.poi);
+  if(P){ x=P.x; y=P.y; }
   if(step.type==="prospect"){
-    const sp=sagaOreSpot(sectors[step.sector],step.ore);
+    const sp=sagaOreSpot(sec,step.ore);
     if(sp){ x=sp.x; y=sp.y; }
-  }
-  if(step.type!=="prospect"&&step.type!=="craft"){
-    const c=sagaClearOfStation(sectors[step.sector],x,y); x=c.x; y=c.y;
+  } else if(step.type==="station"&&sec.station){ x=sec.station.x; y=sec.station.y; }
+  if(step.type!=="prospect"&&step.type!=="craft"&&step.type!=="station"&&step.type!=="event"&&step.type!=="trial"){
+    const c=sagaClearOfStation(sec,x,y); x=c.x; y=c.y;
   }
   ship.raceQuest={step:step.n, type:step.type, sector:step.sector,
-    x, y, have:0, need:step.need, ore:step.ore, comp:step.comp, started:false};
+    x, y, have:0, need:step.need, ore:step.ore, comp:step.comp, started:false,
+    saga:step.saga||1, poi:step.poi||null, trialId:step.trialId||null};
 }
 /* a short in-character briefing for each saga step, coloured by race and
    objective so the task lands as story rather than a bare instruction */
@@ -10707,6 +11264,21 @@ const SAGA_BRIEF={
     attune:"Register the claim properly. A holding nobody filed is a holding somebody else will.",
   },
 };
+Object.assign(SAGA_BRIEF.kahn,{
+  station:"A warrior who comes home with a full hold and empty hands is a fool. Sell what you carry and arm yourself properly.",
+  event:"Raiders have dug in at the barricade and think the Verge is theirs. Go and correct them.",
+  trial:"The Proving Pit has made and broken every captain the clans have ever had. Go down into it, and come back up a warrior.",
+  shadowgate:"The clans have taught you all they can. Beyond the Shadow Gate the Hollow Sovereign waits. The rest of the road is yours."});
+Object.assign(SAGA_BRIEF.concord,{
+  station:"Rest at the refuge. Trade what you gathered and take up what will keep you safe on the road.",
+  event:"A pilgrim ship went silent out there. Whatever is left of it deserves to be brought home.",
+  trial:"The Stillness Shrine has been corrupted, and its warden with it. Hold the shrine, and set the warden free.",
+  shadowgate:"The Veil has shown you what it can. Beyond the Shadow Gate the Hollow Sovereign waits. Walk gently, and walk on."});
+Object.assign(SAGA_BRIEF.syndicate,{
+  station:"Inventory is a liability until it is sold. Liquidate, then reinvest in your hull.",
+  event:"Cutpurses have set up shop at the hideout. Shut down the competition.",
+  trial:"A raid is coming for the vault under the Trade-Pact Shrine. Stop it, and close the Defaulter's account for good.",
+  shadowgate:"Your training is paid in full. Beyond the Shadow Gate sits the largest unclaimed asset in the galaxy: the Hollow Sovereign's throne."});
 function sagaBriefFor(step){
   const r=raceDef(); if(!r) return step.desc;
   const pool=SAGA_BRIEF[r.id]||{};
@@ -10714,22 +11286,26 @@ function sagaBriefFor(step){
   return body+"\n\nOBJECTIVE — "+step.desc;
 }
 function sagaBriefBody(step){
+  if((step.saga||1)>1) return sagaSharedBrief(step);
   const r=raceDef(); const pool=(r&&SAGA_BRIEF[r.id])||{};
-  const brief=pool[step.type]||"See it done, and report back when it is.";
+  const brief=(step.type==="combat"&&step.sn===5&&r&&SAGA_I_COMBAT2[r.id])||pool[step.type]||"See it done, and report back when it is.";
   const hi=(r&&ND_SAGA_HELLO[r.id])||null;
-  return hi?hi[(step.n||0)%hi.length]+"\n\n"+brief:brief;
+  const how=SAGA_TEACH[step.type]?"\n\n"+SAGA_TEACH[step.type]:"";
+  return (hi?hi[(step.n||0)%hi.length]+"\n\n"+brief:brief)+how;
 }
 function ndRaceColor(r){ return r?"hsl("+r.hue+",80%,64%)":"#ffd166"; }
 function offerRaceQuest(npc){
   ensureRaceChain();
   const step=raceChainStep();
-  if(!step){ toast("YOUR RACE'S SAGA IS COMPLETE, CAPTAIN","var(--hud-green)",4); return; }
+  if(!step){ toast("EVERY SAGA IS COMPLETE, CAPTAIN","var(--hud-green)",4); return; }
+  if(sagaRedirect(step,npc,sectors[ship.sector])) return;
   if(ship.raceQuest && ship.raceQuest.step===step.n){
     toast("THAT TASK IS ALREADY UNDERWAY","var(--hud-amber)"); return; }
   const r=raceDef();
-  openNpcChat(npc&&npc.name?npc.name:r.name, r.name.toUpperCase()+" SAGA-GIVER", sagaBriefBody(step),
-    {color:ndRaceColor(r),
-     offer:{kind:"SAGA · STEP "+step.n+" OF 30", objective:step.desc,
+  const shared=(step.saga||1)>1;
+  openNpcChat(npc&&npc.name?npc.name:r.name, shared?"SAGA "+SAGA_ROMAN[step.saga]+" GIVER · "+(SAGA_TITLES[step.saga]||"").toUpperCase():r.name.toUpperCase()+" SAGA-GIVER", sagaBriefBody(step),
+    {color:shared?"#ffd166":ndRaceColor(r),
+     offer:{kind:sagaLabel(step), objective:step.desc,
        location:SECTOR_NAMES[step.sector], cr:step.rewardCr, xp:step.rewardXp},
      onAccept:()=>acceptRaceQuest()});
 }
@@ -10744,7 +11320,7 @@ function acceptRaceQuest(){
   const sec2=sectors[ship.sector];
   const giver=(sec2.raceNpc&&sec2.raceNpc.npcs[0])?sec2.raceNpc.npcs[0].name:r.name;
   void giver; SND.questAccept();
-  toast("SAGA STEP "+step.n+" ACCEPTED: "+step.desc.toUpperCase(),"var(--hud-green)",5);
+  toast(sagaLabel(step)+" ACCEPTED: "+step.desc.toUpperCase(),"var(--hud-green)",5);
   saveGame(false); renderQuestHud();
 }
 function completeRaceStep(){
@@ -10757,9 +11333,10 @@ function completeRaceStep(){
   ship.raceQuest=null;
   SND.questDone();
   const done = ship.raceStep>=c.length;
-  toast("SAGA "+step.n+"/30 COMPLETE — \u2318"+step.rewardCr.toLocaleString()+" + "+
+  const sagaEnd=!done && c[ship.raceStep] && c[ship.raceStep].saga!==step.saga;
+  toast(sagaLabel(step)+" COMPLETE — ⌘"+step.rewardCr.toLocaleString()+" + "+
     step.rewardXp.amt+" "+step.rewardXp.track.toUpperCase()+" XP"+
-    (done?"  - YOUR SAGA IS COMPLETE":""), "var(--hud-green)", 5);
+    (done?"  - ALL SAGAS COMPLETE":sagaEnd?"  - SAGA "+SAGA_ROMAN[step.saga]+" COMPLETE. NEXT: "+sagaWhereNext(c[ship.raceStep]):""), "var(--hud-green)", 6);
   saveGame(false); renderQuestHud();
 }
 
@@ -14118,7 +14695,7 @@ function renderMlog(){
       const prog=(st.type==="prospect"||st.type==="craft")&&ship.raceQuest
         ? " ("+(ship.raceQuest.have||0)+"/"+ship.raceQuest.need+")" : "";
       d.innerHTML='<div class="mtitle" style="color:'+col+'">★ '+r.name.toUpperCase()+
-        ' SAGA — STEP '+st.n+' / 30</div>'+
+        ' · '+sagaLabel(st)+'</div>'+
         '<div class="mdesc">'+st.desc+prog+'</div>'+
         '<div class="mmeta">'+(ship.raceQuest?"IN PROGRESS · "+SECTOR_NAMES[st.sector].toUpperCase()
           :"AWAITING ORDERS — FIND YOUR SAGA-GIVER")+
@@ -14998,8 +15575,9 @@ function tryInteract(){
   for(const poi of (sec.pois||[])){
     if(dist(ship.x,ship.y,poi.x,poi.y)>=poiReach(poi)) continue;
     if(poi.name==="Shadow Gate"){ openTrialGate(sec,poi); return; }
-    if(poi.found && !poiEvent && POI_EVENTS[poi.name] &&
-       Date.now()>poi.evAt+POI_EVENT_CD){
+    { const RT=raceTrialAt(sec,poi); if(RT){ openRaceTrialGate(sec,poi,RT); return; } }
+    if((poi.found||sagaEventPoi(sec,poi)) && !poiEvent && POI_EVENTS[poi.name] &&
+       (Date.now()>poi.evAt+POI_EVENT_CD || sagaEventPoi(sec,poi))){
       startPoiEvent(sec,poi); return;
     }
   }
@@ -15023,7 +15601,7 @@ function tryInteract(){
     const npc=sec.raceNpc.npcs.find(n=>dist(ship.x,ship.y,n.x,n.y)<260);
     if(npc){
       if(!ship.race){ toast("THIS ONE WON'T SPEAK TO A SHIP WITHOUT ALLEGIANCE","var(--hud-amber)"); return; }
-      if(sec.raceNpc.race!==ship.race){
+      if(sec.raceNpc.race!=="*" && sec.raceNpc.race!==ship.race){
         const owner=RACES.find(r=>r.id===sec.raceNpc.race);
         openNpcChat(npc.name, owner.name.toUpperCase()+" SAGA-GIVER",
           "This is "+owner.name+" business, and you fly no colours of ours. Move along.",
@@ -15296,7 +15874,7 @@ function renderCaptainIdentity(){
         '<div class="cp-chips">'+r.bonusText.map(b=>'<span>'+escHtml(b.toUpperCase())+'</span>').join("")+'</div>':'')+
       row("HOME PORT",home)+
       row("LOCATION",sec?sec.name:"UNKNOWN")+
-      row("RACE SAGA",(ship.raceStep||0)+" / 30")+
+      row("SAGA",sagaProgressText())+
       playTimeRowHtml()+
       row("CREDITS","⌬ "+ship.credits.toLocaleString(),"var(--hud-amber)")+
     '</div>';
@@ -15706,6 +16284,8 @@ function dock(st){
       renderQuestHud();
     }
   }
+  /* saga station step: dock at the named station */
+  if(ship.raceQuest && ship.raceQuest.type==="station" && ship.raceQuest.sector===ship.sector) completeRaceStep();
   /* saga escort delivered to any station */
   if(ship.sagaEscort && ship.raceQuest && ship.raceQuest.type==="escort"){
     ship.sagaEscort=false;
@@ -16156,7 +16736,7 @@ function slotSummary(data){
     sector: SECTOR_NAMES[data.sector||0]||"Unknown",
     overall: ov,
     credits: data.credits||0,
-    saga: (data.raceStep||0)+"/30",
+    saga: sagaSummaryOf(data),
     when: data.savedAt||0,
     played: (typeof data.playSecs==="number"&&isFinite(data.playSecs))?data.playSecs:null,
   };
@@ -16202,7 +16782,7 @@ async function probeStorage(){
    gate that leads into it, so a reload never lands in the arena */
 function saveGame(showToast){
   if(!trialActive()) return saveGameCore(showToast);
-  const T=TRIALS[activeTrial.trialId], sg=shadowGatePoi();
+  const T=TRIALS[activeTrial.trialId], sg=trialEntryPoi(T);
   const keep={sector:ship.sector, x:ship.x, y:ship.y, sec:sectors[TRIAL_SECTOR]};
   ship.sector=T.entrySector; ship.x=sg.x; ship.y=sg.y+((typeof poiReach==="function"?poiReach(sg):900)+300);
   sectors.length=TRIAL_SECTOR;
@@ -16218,7 +16798,7 @@ async function saveGameCore(showToast){
     hull:ship.hull, hullMax:ship.hullMax, shield:ship.shield, energy:ship.energy,
     sector:ship.sector, x:ship.x, y:ship.y, angle:ship.angle,
     registered:ship.registered, sortMode:ship.sortMode||null, race:ship.race||null,
-    raceStep:ship.raceStep||0, sagaUntracked:!!ship.sagaUntracked, raceQuest:ship.raceQuest||null, sagaEscort:ship.sagaEscort||false,
+    raceStep:ship.raceStep||0, sagaVer:2, legacyRaceStep:(ship.sagaLegacy!=null?ship.sagaLegacy:null), trialsCleared:ship.trialsCleared||{}, sagaUntracked:!!ship.sagaUntracked, raceQuest:ship.raceQuest||null, sagaEscort:ship.sagaEscort||false,
     escort:ship.escort||null, escortHull:ship.escortHull||0,
     buffs:ship.buffs||[],
     rescues:sectors.map(sc=>sc.rescue?sc.rescue.givers.map(g=>g.state):null),
@@ -16346,6 +16926,7 @@ function loadGame(data){
         if(H.mesh) H.mesh.visible=H.alive; } });
   });
   shadowGateOpen=!!data.shadow;
+  sagaMigrate(data);
   for(const sl2 in ship.equip) roundItemStats(ship.equip[sl2]);
   for(const e2 of ship.hold) if(e2.kind==="item") roundItemStats(e2.item);
   applyEquip();
@@ -16899,7 +17480,7 @@ function update(dt){
     const q=ship.raceQuest;
     if(q && q.sector===sec.idx && q.type!=="shadowgate"){
       if(q.type==="prospect") sagaProspectTick(sec,q);
-      else if(q.type!=="craft") sagaStationTick(sec,q);
+      else if(q.type!=="craft"&&q.type!=="station"&&q.type!=="event"&&q.type!=="trial") sagaStationTick(sec,q);
       ensureSagaBeacon();
       sagaBeacon.visible=true;
       sagaBeacon.position.copy(w2s(q.x,q.y,0));
@@ -17622,7 +18203,9 @@ function update(dt){
   if(!pr && sec.raceNpc){
     const npc=sec.raceNpc.npcs.find(n=>dist(ship.x,ship.y,n.x,n.y)<260);
     if(npc){
-      if(ship.race && sec.raceNpc.race===ship.race)
+      if(ship.race && sec.raceNpc.race==="*")
+        pr="PRESS [E] — SPEAK WITH "+npc.name.toUpperCase()+", SAGA "+SAGA_ROMAN[sec.raceNpc.saga]+" GIVER";
+      else if(ship.race && sec.raceNpc.race===ship.race)
         pr="PRESS [E] — RECEIVE A RACIAL SAGA TASK FROM "+npc.name.toUpperCase();
       else
         pr=npc.name.toUpperCase()+" SERVES ANOTHER ALLEGIANCE";
@@ -17712,7 +18295,7 @@ function killEnemy(sec,e){
   sec.enemies.splice(ix,1);
   try{ markOnKill(sec,e); }catch(err){ console.warn(err); }
   const R=ENEMY_RARITY[e.erar];
-  if(e.boss){
+  if(e.boss && !e.trialLite){
     sec.bossKilledAt=Date.now();
     sec.drops.push({x:e.x+rand(-30,30),y:e.y+rand(-30,30),kind:"credits",
       credits:1500+e.tier*800});
@@ -18295,7 +18878,7 @@ function drawRadar(sec){
   }
   for(const np of (sec.loreNpcs||[])) blip(np.x,np.y,"#bcd8e8",6,RANGE_CLOSE);
   if(sec.raceNpc){
-    const npcCol=(sec.raceNpc.race===ship.race)?"#ffd166":"#6a6a7a";
+    const npcCol=(sec.raceNpc.race===ship.race||sec.raceNpc.race==="*")?"#ffd166":"#6a6a7a";
     for(const npc of sec.raceNpc.npcs) blip(npc.x,npc.y,npcCol,8,RANGE_CLOSE);
   }
   for(const w of trackWaypointsHere(sec)) blip(w.x,w.y,w.col,7,undefined,w.via?"circle":"diamond");   /* tracked mission waypoints */
