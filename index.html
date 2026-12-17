@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.35.0 pre-alpha · build 109</title>
+<title>Stellar Frontier v5.36.0 pre-alpha · build 110</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.35.0-pre-alpha · b109</span></div>
+    <span style="color:#3d525a">BUILD v5.36.0-pre-alpha · b110</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -7334,6 +7334,55 @@ const BASE_NAMES={
   reactor:["Fission Cell","Fusion Bottle","Arc Reactor","Singularity Tap","Stellar Furnace","Zero-Point Well"],
   miner:["Prospector Beam","Strip Emitter","Deep-Core Lance","Resonance Array","Harmonic Splitter","Star-Eater Maw"],
 };
+/* ---------- weapon DPS (v5.36.0) ---------- */
+/* One damage-per-second curve for every weapon. Tier sets the base, rarity sets the
+   quality band, quality places the item inside it. Projectiles must be aimed, so
+   they list the whole curve; missiles home (80%); beams never miss on target (75%). */
+const DPS_VERSION=2;
+const DPS_CLASS={proj:1, missile:.80, beam:.75};
+const DPS_HOW={proj:"full DPS when every shot lands",
+  missile:"seekers home on the nearest enemy",
+  beam:"never misses while held on target"};
+function dpsCurve(t){ t=clamp(t,1,6); return (6+5*t)/Math.max(.11,.24-.013*t); }
+function wRate(wtype,t){ t=clamp(t,1,6);
+  const r=wtype==="missile"?Math.max(.7,1.7-.09*t):Math.max(.11,.24-.013*t);
+  return Math.round(r*100)/100; }
+/* listed DPS of a weapon item: every round of a volley counted once */
+function weaponDPS(it){
+  if(!it||it.slot!=="weapon"||!it.stats) return 0;
+  const s=it.stats;
+  if(it.wtype==="beam") return s.dps||0;
+  return s.rate>0?(s.dmg||0)/s.rate:0;
+}
+/* what the fitted ship puts out with it, counting the captain's race bonus */
+function weaponDPSRace(it){
+  const v=weaponDPS(it); if(!v||typeof raceMul!=="function") return v;
+  if(it.wtype==="proj") return v*raceMul("projDmg")/raceMul("projReload");
+  if(it.wtype==="missile") return v*raceMul("missileDmg")/raceMul("missileReload");
+  return v*raceMul("beamDmg");
+}
+/* DPS range a forge recipe can pour, from its tier and rarity band */
+function dpsRange(wtype,t,r){
+  const R=RARITY[r]||RARITY[0], k=DPS_CLASS[wtype]||1, c=dpsCurve(t);
+  return [Math.round(c*k*R.qMin), Math.round(c*k*R.qMax)];
+}
+/* bring an older weapon onto the curve; quality, rarity and tier stay the same */
+function rebalanceWeapon(it){
+  if(!it||it.slot!=="weapon"||!it.stats||(it.dpsv||0)>=DPS_VERSION) return it;
+  const s=it.stats, t=clamp(it.tier||1,1,6), q=(it.quality||100)/100;
+  if(it.wtype==="proj"){ s.rate=wRate("proj",t); }
+  else if(it.wtype==="beam"){ s.dps=Math.round(dpsCurve(t)*DPS_CLASS.beam*q); }
+  else if(it.wtype==="missile"){ s.rate=wRate("missile",t);
+    s.dmg=Math.round(dpsCurve(t)*DPS_CLASS.missile*s.rate*q); }
+  it.dpsv=DPS_VERSION;
+  return it;
+}
+function dpsNoteHTML(it){
+  if(!it||it.slot!=="weapon") return "";
+  const base=weaponDPS(it), you=weaponDPSRace(it);
+  return '<div class="tipfit" style="margin-top:3px">'+(DPS_HOW[it.wtype]||"")+
+    (Math.round(you)!==Math.round(base)?' · with your race bonus '+Math.round(you)+' DPS':'')+'</div>';
+}
 let itemUid=1;
 function rollRarity(bonus){
   let total=0; const ws=RARITY.map((r,i)=>{const w=r.w*(i>0?1+(bonus||0)*.5:1); total+=w; return w;});
@@ -7354,11 +7403,11 @@ function makeItem(slot, tier, rarityBonus, forceWtype, rarityCap){
   if(slot==="weapon"){
     wtype = forceWtype || pick(["proj","beam","missile"]);
     baseName = BASE_NAMES.weapon[wtype][t-1];
-    if(wtype==="proj") stats={dmg:Math.round((6+5*t)*q), rate:Math.max(.11,.24-.013*t),
+    if(wtype==="proj") stats={dmg:Math.round((6+5*t)*q), rate:wRate("proj",t),
       speed:Math.round(950+60*t), energy:2};
-    else if(wtype==="beam") stats={dps:Math.round((9+7*t)*q), range:Math.round(420+45*t),
+    else if(wtype==="beam") stats={dps:Math.round(dpsCurve(t)*DPS_CLASS.beam*q), range:Math.round(420+45*t),
       drain:+(6+1.2*t).toFixed(1)};
-    else stats={dmg:Math.round((26+18*t)*q), rate:Math.max(.7,1.7-.09*t),
+    else stats={dmg:Math.round(dpsCurve(t)*DPS_CLASS.missile*wRate("missile",t)*q), rate:wRate("missile",t),
       speed:Math.round(380+34*t), turn:+(2.2+.25*t).toFixed(1), energy:6};
   } else {
     baseName = BASE_NAMES[slot][t-1];
@@ -7369,9 +7418,9 @@ function makeItem(slot, tier, rarityBonus, forceWtype, rarityCap){
       case "miner":  stats={rate:+((0.9+.45*t)*q).toFixed(2), range:Math.round(220+32*t)}; break;
     }
   }
-  for(const k in stats) stats[k]=Math.round(stats[k]*10)/10;
+  for(const k in stats){ const p=(slot==="weapon"&&k==="rate")?100:10; stats[k]=Math.round(stats[k]*p)/p; }
   return {
-    uid:itemUid++, slot, tier, rarity:ri, quality:Math.round(q*100), wtype,
+    uid:itemUid++, slot, tier, rarity:ri, quality:Math.round(q*100), wtype, dpsv:slot==="weapon"?DPS_VERSION:undefined,
     name:pick(MAKERS)+" "+baseName,
     stats,
     value:Math.round(90*Math.pow(t,1.7)*q*q*(1+ri*.4)),
@@ -7379,15 +7428,17 @@ function makeItem(slot, tier, rarityBonus, forceWtype, rarityCap){
 }
 /* normalize stats of items from older saves to the 1-decimal rule */
 function roundItemStats(it){
-  if(it&&it.stats) for(const k in it.stats) it.stats[k]=Math.round(it.stats[k]*10)/10;
-  return it;
+  if(it&&it.stats) for(const k in it.stats){ const p=(it.slot==="weapon"&&k==="rate")?100:10;
+    it.stats[k]=Math.round(it.stats[k]*p)/p; }
+  return rebalanceWeapon(it);
 }
 function statDesc(it){
   const s=it.stats;
   if(it.slot==="weapon"){
-    if(it.wtype==="proj") return `DMG ${s.dmg} · ROF ${(1/s.rate).toFixed(1)}/s · VEL ${s.speed}`;
-    if(it.wtype==="beam") return `DPS ${s.dps} · RANGE ${s.range}m · DRAIN ${s.drain}/s`;
-    return `DMG ${s.dmg} · ROF ${(1/s.rate).toFixed(1)}/s · HOMING ×${s.turn}`;
+    const D=`<b style="color:#ffd166">DPS ${Math.round(weaponDPS(it))}</b>`;
+    if(it.wtype==="proj") return `${D} · DMG ${s.dmg} · ROF ${(1/s.rate).toFixed(1)}/s · VEL ${s.speed}`;
+    if(it.wtype==="beam") return `${D} · RANGE ${s.range}m · DRAIN ${s.drain}/s`;
+    return `${D} · DMG ${s.dmg} · ROF ${(1/s.rate).toFixed(1)}/s · HOMING ×${s.turn}`;
   }
   switch(it.slot){
     case "shield": return `CAP ${s.cap} · REGEN ${s.regen}/s`;
@@ -15408,7 +15459,7 @@ function jettisonItem(uid){
 /* ---------- fitting screen: unified hold grid + tooltips ---------- */
 const STAT_DEF={
   dmg:["DAMAGE",1,""], rate:["FIRE INTERVAL",-1,"s"], speed:["VELOCITY",1,""],
-  energy:["ENERGY/SHOT",-1,""], dps:["BEAM DPS",1,""], range:["RANGE",1,""],
+  energy:["ENERGY/SHOT",-1,""], dps:["DPS",1,""], range:["RANGE",1,""],
   drain:["DRAIN/S",-1,""], cap:["CAPACITY",1,""], regen:["REGEN/S",1,""],
   thrust:["THRUST",1,""], warp:["WARP MULT",1,"×"], turn:["TURN RATE",1,""],
 };
@@ -15416,17 +15467,25 @@ function statLinesHTML(it,compareToFitted){
   const fitted=compareToFitted ? ship.equip[it.slot] : null;
   const isFitted=fitted && fitted.uid===it.uid;
   let out="";
+  if(it.slot==="weapon"){ /* DPS first, compared with the fitted weapon */
+    const v=Math.round(weaponDPS(it)); let color="#ffd166", fitNote="";
+    if(fitted && !isFitted && fitted.slot==="weapon"){ const fv=Math.round(weaponDPS(fitted));
+      color=v>fv?"#7be07b":v<fv?"#ff6b5e":"#ffd166"; fitNote='<span class="tipfit">fitted '+fv+'</span>'; }
+    out+='<div class="tiprow" style="color:'+color+';font-weight:600"><span>DPS: '+v+'</span>'+fitNote+'</div>';
+  }
   for(const k in it.stats){
+    if(it.slot==="weapon"&&k==="dps") continue;
     const def=STAT_DEF[k]||[k.toUpperCase(),1,""];
     const v=it.stats[k];
+    const dp=(it.slot==="weapon"&&k==="rate")?100:10;
     let color="#9fc4d4", fitNote="";
     if(fitted && !isFitted && fitted.stats[k]!==undefined){
       const fv=fitted.stats[k];
       const better=(v-fv)*def[1]>0, worse=(v-fv)*def[1]<0;
       color=better?"#7be07b":worse?"#ff6b5e":"#9fc4d4";
-      fitNote='<span class="tipfit">fitted '+(Math.round(fv*10)/10)+def[2]+'</span>';
+      fitNote='<span class="tipfit">fitted '+(Math.round(fv*dp)/dp)+def[2]+'</span>';
     }
-    out+='<div class="tiprow" style="color:'+color+'"><span>'+def[0]+': '+(Math.round(v*10)/10)+def[2]+
+    out+='<div class="tiprow" style="color:'+color+'"><span>'+def[0]+': '+(Math.round(v*dp)/dp)+def[2]+
          '</span>'+fitNote+'</div>';
   }
   return out;
@@ -15460,7 +15519,7 @@ function tipForEntry(e,mode){
   let html='<h4 style="color:'+R.css+'">[T'+it.tier+'] '+it.name.toUpperCase()+'</h4>'+
     itemTypeBadge(it.slot,it.wtype)+
     '<div class="tipfit">'+R.name+' · QUALITY '+it.quality+'%</div>';
-  html+='<div style="margin-top:5px">'+statLinesHTML(it,!isFitted)+'</div>';
+  html+='<div style="margin-top:5px">'+statLinesHTML(it,!isFitted)+'</div>'+dpsNoteHTML(it);
   const vendorView=mode==="vendor";
   if(!isFitted && fitted && fitted.stats)
     html+='<div class="tipfit" style="margin-top:4px">compared to fitted: '+fitted.name+'</div>';
@@ -15791,6 +15850,8 @@ function buildForge(st){
     row.innerHTML='<span class="nm" style="color:'+RARITY[R].css+'">'+E.name+
       ' <span style="color:var(--hud-cyan-dim)">[T'+CRAFT_TIER[R]+']</span>'+
       itemTypeBadge(E.slot,E.wtype)+
+      (E.slot==="weapon"?(()=>{ const d=dpsRange(E.wtype,CRAFT_TIER[R],R);
+        return ' <span style="color:#ffd166;font-size:11px">DPS '+d[0]+'-'+d[1]+'</span>'; })():'')+
       '<span class="desc">'+recipeRowHTML(E.need,compQty)+'</span></span>';
     const b=document.createElement("button"); b.textContent="FABRICATE";
     b.style.borderColor=RARITY[R].css; b.style.color=RARITY[R].css;
@@ -16546,7 +16607,7 @@ function firePlayerWeapon(sec,dt){
       if(FX){ SND.fx(FX.snd); WFX.snd.shot("proj",wTier,{forge:true}); } else WFX.snd.shot("proj",wTier);
       WFX.muzzle(sec,ship.x+Math.cos(ship.angle)*34,0,ship.y+Math.sin(ship.angle)*34,ship.angle,"proj",wTier,FX?ship.equip.weapon.fx:null);
       const n=FX?FX.count:1, sprd=FX?FX.spread:0;
-      const dmgEach=(w.dmg*skillDmgMul())/(n>1?n*0.62:1);   /* volleys split damage */
+      const dmgEach=(w.dmg*skillDmgMul())/(n>1?n:1);   /* v5.36.0: a volley totals the listed damage */   /* volleys split damage */
       for(let k=0;k<n;k++){
         const off=n>1?((k-(n-1)/2)*sprd):0;
         const ang=ship.angle+off;
@@ -16624,7 +16685,7 @@ function firePlayerWeapon(sec,dt){
         if(d<bd){bd=d;tgt=e;}
       }
       const nm=FXm?FXm.count:1, sprdm=FXm?FXm.spread:0;
-      const dmgM=(w.dmg*skillDmgMul())/(nm>1?nm*0.62:1);
+      const dmgM=(w.dmg*skillDmgMul())/(nm>1?nm:1);
       for(let k=0;k<nm;k++){
         const off=nm>1?((k-(nm-1)/2)*sprdm):0;
         sec.missiles.push({x:ship.x,y:ship.y,h:0,angle:ship.angle+off,
