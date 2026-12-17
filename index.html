@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.41.0 pre-alpha · build 116</title>
+<title>Stellar Frontier v5.42.0 pre-alpha · build 117</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.41.0-pre-alpha · b116</span></div>
+    <span style="color:#3d525a">BUILD v5.42.0-pre-alpha · b117</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -13990,6 +13990,72 @@ function buildStokerMeshV2(){
   return eaFinish(grp,38);
 }
 Object.assign(MESH_BUILDERS,{shardling:buildShardlingMeshV2, mender:buildMenderMeshV2, slagwright:buildSlagwrightMeshV2, stoker:buildStokerMeshV2});
+/* ---------- zone challenges batch 1: mirror copies, spore pods, crystal pylons, and a boss's cloak ---------- */
+Object.assign(SPECIES,{
+  mirror:{label:"Mirror Copy", weapon:"proj", color:0xd8e8ff, glow:0xbfe8ff,
+    hp:t=>26+20*t, dmg:t=>5+3.2*t, speed:t=>240+36*t, xp:t=>36+38*t,
+    lore:"silver-glass copies of your own ship that fly your lines back at you and shatter when broken"},
+  sporepod:{label:"Spore Pod", weapon:"goop", color:0x3a8a4a, glow:0x7affb0,
+    hp:t=>40+30*t, dmg:t=>4+2.6*t, speed:t=>0, xp:t=>12+12*t,
+    lore:"rooted pods that puff choking spores at anything close; burst them from range"},
+  pylon:{label:"Crystal Pylon", weapon:"beam", color:0x3a6aa8, glow:0x8fd0ff,
+    hp:t=>60+44*t, dmg:t=>2+1.5*t, speed:t=>0, xp:t=>16+16*t,
+    lore:"crystal pylons that ward their Matriarch; while one stands she shrugs off most of your fire"},
+  cloaked:{label:"Cloaked Signature", weapon:"proj", color:0x8fa0c0, glow:0xbfd8ff,
+    hp:t=>40+30*t, dmg:t=>4+3*t, speed:t=>200+30*t, xp:t=>20+20*t,
+    lore:"a ship folded out of sight; only a shimmer gives it away"},
+});
+Object.assign(SPECIES_BASE_LEN,{mirror:40, sporepod:30, pylon:30, cloaked:40});
+Object.assign(SPECIES_TINT,{mirror:.02, sporepod:.06, pylon:.05, cloaked:0});
+Object.assign(SPECIES_SHIP_MUL,{mirror:1, sporepod:1.4, pylon:1.6, cloaked:1});
+ORGANIC_DROPS.sporepod=["membrane","acidsac"];
+/* MIRROR COPY: your own race's ship, in silver glass */
+function buildMirrorMesh(){
+  const grp=new THREE.Group(), src=buildRaceShip();
+  const glass=new THREE.MeshStandardMaterial({color:0xdfeaff,metalness:.95,roughness:.08,emissive:0x2a3a5a,emissiveIntensity:.6,transparent:true,opacity:.86});
+  src.traverse(o=>{ if(o.isMesh) o.material=glass; });
+  const bb=new THREE.Box3().setFromObject(src), len=Math.max(1,bb.max.x-bb.min.x);
+  src.scale.multiplyScalar(40/len); grp.add(src);
+  const eng=eaGlow(0xbfe8ff,14,.3,-22,0,0); grp.add(eng); grp.userData.engine=eng;
+  return grp;
+}
+/* SPORE POD: a rooted bulb with glowing vents */
+function buildSporePodMesh(){
+  const grp=new THREE.Group();
+  const skin=eaM(0x3a8a4a,{r:.7,m:.05}), dark=eaM(0x1a2a1a,{r:.8,m:.1}), vent=eaM(0x9affc0,{e:0x5aff9a,ei:1.6,r:.3,m:0});
+  eaPut(grp,new THREE.SphereGeometry(10,16,12),skin,0,2,0,0,0,0,1.1,.9,1.1);
+  eaPut(grp,new THREE.CylinderGeometry(3,5,8,10),dark,0,-8,0);
+  for(let k=0;k<5;k++){ const a=k/5*Math.PI*2;
+    eaPut(grp,new THREE.SphereGeometry(2.2,8,6),vent,Math.cos(a)*8.6,4,Math.sin(a)*8.6);
+    eaPut(grp,new THREE.ConeGeometry(1.4,7,5),dark,Math.cos(a)*10,-6,Math.sin(a)*10,Math.sin(a)*.6,0,-Math.cos(a)*.6); }
+  eaPut(grp,new THREE.SphereGeometry(3,10,8),vent,0,11,0);
+  grp.add(eaGlow(0x7affb0,30,.3,0,6,0));
+  tintable(grp,skin);
+  return grp;
+}
+/* CRYSTAL PYLON: a tall six-sided prism with a burning tip */
+function buildPylonMesh(){
+  const grp=new THREE.Group();
+  const cry=eaM(0x3a6aa8,{r:.12,m:.25,flat:true,e:0x2a5aa0,ei:.5}), base=eaM(0x1a2030,{r:.5,m:.6,flat:true}), tip=eaM(0xcff0ff,{e:0x8fd0ff,ei:2,r:.1,m:0});
+  eaPut(grp,new THREE.CylinderGeometry(9,12,6,6),base,0,-14,0);
+  eaPut(grp,new THREE.CylinderGeometry(4.5,7,26,6),cry,0,2,0);
+  eaPut(grp,new THREE.ConeGeometry(4.5,9,6),tip,0,19.5,0);
+  for(let k=0;k<3;k++){ const a=k/3*Math.PI*2+.4; eaPut(grp,new THREE.ConeGeometry(2,12,5),cry,Math.cos(a)*7,-6,Math.sin(a)*7,Math.sin(a)*.35,0,-Math.cos(a)*.35); }
+  const g=eaGlow(0x8fd0ff,26,.45,0,21,0); grp.add(g); grp.userData.tip=g;
+  tintable(grp,cry);
+  return grp;
+}
+/* CLOAKED: nothing but a faint shimmer where the ship should be */
+function buildCloakedMesh(){
+  const grp=new THREE.Group();
+  const m=new THREE.MeshBasicMaterial({color:0xbfd8ff,transparent:true,opacity:.07,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  eaPut(grp,new THREE.SphereGeometry(20,16,10),m,0,0,0,0,0,0,1,.35,.6);
+  const ring=new THREE.Group(); ring.userData.noMerge=true;
+  eaPut(ring,new THREE.TorusGeometry(16,.4,4,32),m,0,0,0,Math.PI/2,0,0); grp.add(ring); grp.userData.ring=ring;
+  return grp;
+}
+Object.assign(MESH_BUILDERS,{mirror:buildMirrorMesh, sporepod:buildSporePodMesh, pylon:buildPylonMesh, cloaked:buildCloakedMesh});
+/* ---------- end batch-1 enemy types ---------- */
 /* item cards: a unique piece of gear shows its perk and where it came from */
 function sfzItemNote(it){ try{ return (window.SFZ&&SFZ.itemNote)?SFZ.itemNote(it):""; }catch(e){ return ""; } }
 
@@ -21430,7 +21496,7 @@ window.WFX=WFX;
    ZONE CHALLENGES (Dec 16, 2026): per zone a zone boss with unique gear,
    an arena boss behind an arena gate, and a ring race with medal times.
    Shared engine + the zone table. Sample batch: Aurora's Veil, Ironreach
-   Expanse, The Silent Maw. Saved in ship.zc.
+   Expanse, The Silent Maw; batch 1 (Dec 17): the 12 tier 0 and 1 zones. Saved in ship.zc.
    ============================================================ */
 const SFZ=(function(){
   const Z={};
@@ -21442,7 +21508,7 @@ const SFZ=(function(){
   const tierOfZ=i=>clamp(SECTOR_TIER[i]|0,0,6);
   const lvTxt=T=>{ const L=MAP_TIERS[T]&&MAP_TIERS[T].lv; return L?("LV "+L[0]+"-"+L[1]):"TIER "+T; };
 
-  /* ---------- the zone table (sample batch) ---------- */
+  /* ---------- the zone table ---------- */
   const ZONES={
     0:{ color:0x5fe0d0, css:"#5fe0d0",
       boss:{ name:"The Rift Shepherd", species:"ceph", tint:.45, moves:["volley"],
@@ -21472,6 +21538,116 @@ const SFZ=(function(){
         hazards:["pull","pools"],
         boss:{ name:"The Horizon Seraph", species:"vyx", tint:.8, moves:["fan","blink","sweep","adds"], add:"shardling" } },
       race:{ name:"Gravewell Run", gate:"Gravewell Start Gate" } },
+    /* ---- batch 1: tier 0 home sectors ---- */
+    20:{ color:0xff4a3a, css:"#ff4a3a",
+      boss:{ name:"Gorrak Ironjaw", species:"marauder", tint:.02, moves:["broadside"],
+        intro:"Gorrak Ironjaw, champion of the clan, wants a duel and will not take no for an answer.",
+        gear:{ name:"Ironjaw Cleaver", slot:"weapon", wtype:"proj", perk:"overcharge" } },
+      arena:{ name:"Bloodtithe Ring", gate:"Bloodtithe Gate", art:"Kahn War-Shrine", victory:"braziers",
+        text:"Inside this ring the clans pay their tithe in blood. Every challenger fights the ring's champion.\n\nStep through and the ring seals behind you. Beat the tithe-takers, then face the Tithe-Champion. Their broadsides come as a wall of shot with one gap in it, so look for the gap.",
+        guards:[["raider","marauder"],["marauder","raider","raider"]], hazards:[],
+        boss:{ name:"Tithe-Champion Draka", species:"marauder", tint:.9, moves:["broadside","charge"] } },
+      race:{ name:"Clanhall Charge", gate:"Clanhall Start Gate" } },
+    21:{ color:0x7affb0, css:"#7affb0",
+      boss:{ name:"The Blight Darner", species:"vesper", tint:.3, moves:["strafe"],
+        intro:"A darner sick with blight. It sprays acid across the gardens as it flies.",
+        gear:{ name:"Lifebloom Ward", slot:"shield", perk:"mending" } },
+      arena:{ name:"Garden of Echoes", gate:"Echo Garden Gate", art:"Lifebloom Reef", victory:"bloom", props:"pods",
+        text:"The blight has reached the hidden garden. Spore pods swell between the flowers and choke anything that comes near.\n\nStep through and the ring seals behind you. Burst every spore pod as you clear each wave, then break the Blightmother.",
+        guards:[["vesper","swarm"],["vesper","vesper","swarm"]], hazards:[],
+        boss:{ name:"The Blightmother", species:"vesper", tint:.75, moves:["strafe","adds"], add:"swarm", addCap:3 } },
+      race:{ name:"Lantern Gardens", gate:"Lantern Gardens Start Gate" } },
+    22:{ color:0xffc94a, css:"#ffc94a",
+      boss:{ name:"Repo-Master Kell", species:"corsair", tint:.12, moves:["gunrun"],
+        intro:"Repo-Master Kell is here to collect, and your ship looks like collateral.",
+        gear:{ name:"Kell's Ledger Drive", slot:"engine", perk:"afterburn" } },
+      arena:{ name:"The Auction Floor", gate:"Auction House Gate", art:"Bullion Exchange Hall", victory:"gavel",
+        text:"Tonight's lot is a bounty: yours. The Syndicate's hunters have all placed their bids.\n\nStep through and the ring seals behind you. Outlast the bounty hunters, then the Auctioneer comes down to close the sale in person.",
+        guards:[["corsair","raider"],["corsair","corsair","raider"]], hazards:[],
+        boss:{ name:"Auctioneer Vance", species:"corsair", tint:.9, moves:["gunrun","adds"], add:"raider", addCap:2 } },
+      race:{ name:"Counting-House Dash", gate:"Counting-House Start Gate" } },
+    /* ---- batch 1: tier 1 ---- */
+    5:{ color:0x4aa8ff, css:"#4aa8ff",
+      boss:{ name:"The Prism Matriarch", species:"shardling", tint:.2, moves:["fan","shield"],
+        intro:"The Prism Matriarch rises from the shardfield, and her children sing with her.",
+        gear:{ name:"Prismcut Lance", slot:"weapon", wtype:"beam", perk:"arc" } },
+      arena:{ name:"Crystal Crucible", gate:"Crystal Crucible Gate", art:"Prismatic Crystal Spire", victory:"pylons", props:"pylons",
+        text:"At the heart of the drift the oldest crystal mind grows in a ring of singing pylons.\n\nStep through and the ring seals behind you. Clear her brood, then shatter her pylons: while any pylon stands, the Elder Matriarch shrugs off most of your fire.",
+        guards:[["shardling","vyx"],["shardling","shardling","vesper"],["vyx","shardling","mender"]], hazards:[],
+        boss:{ name:"The Elder Matriarch", species:"shardling", tint:.85, moves:["fan","sweep","adds"], add:"shardling", addCap:2, addNoSplit:true } },
+      race:{ name:"Shardfield Slalom", gate:"Shardfield Start Gate" } },
+    14:{ color:0xffe08a, css:"#ffe08a",
+      boss:{ name:"The False Pilgrim", species:"vyx", tint:.35, moves:["decoy","blink"],
+        intro:"A pilgrim ship that is not what it seems. Which one is real?",
+        gear:{ name:"Dustlight Sails", slot:"engine", perk:"pathfinder" } },
+      arena:{ name:"Ascendant Pillars", gate:"Pillar Gate", art:"Ascendant Crown Pillars", victory:"ladder",
+        text:"The pilgrims say only the worthy reach the top of the pillars. Something up there agrees.\n\nStep through and the ring seals behind you. Clear the climbers, then face the Ascendant. It blinks away and leaves false copies of itself behind, so watch your radar for the real one.",
+        guards:[["vesper","vyx"],["vyx","vesper","raider"],["vyx","vyx","mender"]], hazards:[],
+        boss:{ name:"The Ascendant", species:"vyx", tint:.6, moves:["blink","fan","decoy"] } },
+      race:{ name:"Pilgrim's Road", gate:"Pilgrim's Road Start Gate" } },
+    15:{ color:0x9a8aff, css:"#9a8aff",
+      boss:{ name:"The Murmur", species:"ceph", tint:.55, moves:["cloak","volley"],
+        intro:"Something in the basin whispers. You hear it long before you see it.",
+        gear:{ name:"Murmur Coil", slot:"reactor", perk:"coolrunning" } },
+      arena:{ name:"Whisperdeep Chamber", gate:"Whisperdeep Gate", art:"Whisperdeep Shrine", victory:"glyphs",
+        text:"Below the shrine is a chamber nobody has mapped. Whatever lives there is only seen when it speaks.\n\nStep through and the ring seals behind you. Clear the listeners, then find the Voice Below. It fades from sight and comes back firing, so keep moving while it is hidden.",
+        guards:[["ceph","vesper"],["vyx","ceph","swarm"],["ceph","ceph","mender"]], hazards:[],
+        boss:{ name:"The Voice Below", species:"ceph", tint:.9, moves:["cloak","fan","volley"] } },
+      race:{ name:"Echo Run", gate:"Echo Run Start Gate" } },
+    23:{ color:0xff7a2a, css:"#ff7a2a",
+      boss:{ name:"Drillmaster Vashk", species:"marauder", tint:.1, moves:["broadside","charge"],
+        intro:"Drillmaster Vashk runs live-fire drills out here, and you just became the target.",
+        gear:{ name:"Drillmaster's Bulwark", slot:"shield", perk:"ironclad" } },
+      arena:{ name:"Slagpit Gauntlet", gate:"Gauntlet Gate", art:"Drillmaster Proving Range", victory:"drillbell",
+        text:"Recruits who survive the slag pit earn their stripes. Most do not.\n\nStep through and the ring seals behind you. Run the gauntlet of drill crews, then face Sergeant Orsk, who lays slag mines and fires broadsides with one gap in them.",
+        guards:[["raider","slagwright"],["marauder","raider","raider"],["slagwright","marauder","corsair"]], hazards:[],
+        boss:{ name:"Gauntlet Sergeant Orsk", species:"marauder", tint:.8, moves:["broadside","mines","charge"] } },
+      race:{ name:"Marcher's Charge", gate:"Marcher's Start Gate" } },
+    24:{ color:0xffa040, css:"#ffa040",
+      boss:{ name:"Ash Queen Sela", species:"raider", tint:.05, moves:["gunrun","fan"],
+        intro:"Ash Queen Sela burns convoys for sport, and yours is next.",
+        gear:{ name:"Watchfire Repeater", slot:"weapon", wtype:"proj", perk:"kindling" } },
+      arena:{ name:"Burnt Convoy Ambush", gate:"Convoy Wreck Gate", art:"Watchfire Beacon", victory:"beacon",
+        text:"The burnt convoy is bait. The raiders wait in the wreckage for anyone who comes to salvage it.\n\nStep through and the ring seals behind you. Spring the ambush, then bring down the Convoy-Burner, who makes gun runs past you and seeds the wreck with mines.",
+        guards:[["raider","raider"],["corsair","raider","swarm"],["raider","corsair","corsair"]], hazards:[],
+        boss:{ name:"Convoy-Burner Rask", species:"raider", tint:.9, moves:["gunrun","mines","fan"] } },
+      race:{ name:"Watchfire Relay", gate:"Watchfire Start Gate" } },
+    25:{ color:0x4ac8c8, css:"#4ac8c8",
+      boss:{ name:"The Drowsing Leviathan", species:"ceph", tint:.2, moves:["volley","pull"],
+        intro:"Something vast sleeps in the reef. Mostly.",
+        gear:{ name:"Calm-Water Miner", slot:"miner", perk:"prospector" } },
+      arena:{ name:"Calm Reef Hollow", gate:"Reef Hollow Gate", art:"Calm Reef", victory:"stillpool",
+        text:"The reef hollow is the quietest water in the drift, and its warden means to keep it that way.\n\nStep through and the ring seals behind you. Clear the reef's guardians, then calm the Reef Warden, who pulls you close and calls the reef's darners to help.",
+        guards:[["ceph","vesper"],["vesper","ceph","mender"],["ceph","ceph","vesper"]], hazards:[],
+        boss:{ name:"The Reef Warden", species:"ceph", tint:.7, moves:["volley","pull","adds"], add:"vesper", addCap:3 } },
+      race:{ name:"Wayfarer's Loop", gate:"Wayfarer's Start Gate" } },
+    26:{ color:0xbfe8ff, css:"#bfe8ff",
+      boss:{ name:"The Mirror Wraith", species:"vyx", tint:.9, moves:["fan","decoy"],
+        intro:"The glass shows you a ship that is not there. Then it opens fire.",
+        gear:{ name:"Glassmirror Veil", slot:"shield", perk:"reflect" } },
+      arena:{ name:"Mirror Hall", gate:"Mirror Hall Gate", art:"Mirror Crystal Spire", victory:"mirrors",
+        text:"Every pilot who enters the hall meets themselves. The copies fly like you and shoot like you.\n\nStep through and the ring seals behind you. Break your mirror copies, then the Last Reflection, who hides among copies of itself.",
+        guards:[["mirror","mirror"],["mirror","shardling","mirror"],["mirror","mirror","mirror"]], hazards:[],
+        boss:{ name:"The Last Reflection", species:"vyx", tint:.95, moves:["decoy","fan","blink"] } },
+      race:{ name:"Glass Reef Run", gate:"Glass Reef Start Gate" } },
+    27:{ color:0x6ae070, css:"#6ae070",
+      boss:{ name:"The Tollkeeper", species:"corsair", tint:.3, moves:["mines","shield"],
+        intro:"The Tollkeeper charges everyone who passes. Today the toll is your hull.",
+        gear:{ name:"Tollkeeper's Strongbox", slot:"reactor", perk:"coolrunning" } },
+      arena:{ name:"Customs Blockade", gate:"Customs Gate", art:"Customs Observatory", victory:"barrier",
+        text:"Nothing gets through the blockade without an inspection. Nothing.\n\nStep through and the ring seals behind you. Get past the customs patrols, then the Chief Inspector, who mines the lanes, raises a shield and calls for backup.",
+        guards:[["corsair","raider"],["raider","corsair","mender"],["corsair","corsair","raider"]], hazards:[],
+        boss:{ name:"Chief Inspector Hollis", species:"corsair", tint:.85, moves:["mines","shield","adds"], add:"raider", addCap:2 } },
+      race:{ name:"Caravan Sprint", gate:"Caravan Start Gate" } },
+    28:{ color:0xd8dce8, css:"#d8dce8",
+      boss:{ name:"Cutpurse Prince Asha", species:"corsair", tint:.55, moves:["charge","blink"],
+        intro:"Cutpurse Prince Asha has an eye on your cargo hold.",
+        gear:{ name:"Silvertongue Darts", slot:"weapon", wtype:"missile", perk:"splinter" } },
+      arena:{ name:"Bazaar Brawl", gate:"Brawl Pit Gate", art:"Argent Exchange Hall", victory:"lanterns",
+        text:"Under the bazaar there is a fighting pit, and tonight the crowd has bet against you.\n\nStep through and the ring seals behind you. Win the undercard brawls, then the Pit-Boss climbs in and calls the swarm on you.",
+        guards:[["raider","swarm"],["corsair","raider","swarm"],["raider","corsair","raider"]], hazards:[],
+        boss:{ name:"Pit-Boss Marlo", species:"raider", tint:.6, moves:["charge","adds","fan"], add:"swarm", addCap:3 } },
+      race:{ name:"Hawker's Circuit", gate:"Hawker's Start Gate" } },
   };
   Z.ZONES=ZONES;
   Z.zone=i=>ZONES[i]||null;
@@ -21611,7 +21787,7 @@ const SFZ=(function(){
     return e;
   }
   Z.makeBoss=makeBoss;
-  const MOVE_CD={volley:5, fan:6, charge:8, adds:14, shield:16, mines:9, sweep:8, pull:12, blink:9};
+  const MOVE_CD={volley:5, fan:6, charge:8, adds:14, shield:16, mines:9, sweep:8, pull:12, blink:9, broadside:7, strafe:8, gunrun:9, decoy:13, cloak:12};
   function hostileShot(sec,e,a,spd,dmg,o){
     const b=Object.assign({x:e.x,y:e.y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1.8,dmg,hostile:true,sp:e.species,wtier:e.tier,boss:1},o||{});
     sec.bullets.push(b); return b;
@@ -21655,6 +21831,46 @@ const SFZ=(function(){
       case "pull":
         Q.pullT=3.2; toast(e.name.toUpperCase()+" DRAGS YOU IN — THRUST AWAY","var(--hud-red)",2.5);
         break;
+      case "broadside": { snd("bolt");
+        /* a wall of shot across your path with one gap in it */
+        const n=9, gap=Math.floor(rand(1,n-1)), px=-Math.sin(aim), py=Math.cos(aim);
+        for(let k=0;k<n;k++){ if(k===gap) continue; const o=(k-(n-1)/2)*95;
+          hostileShot(sec,e,aim,520,bud/4,{x:e.x+px*o,y:e.y+py*o,life:2.6}); }
+        toast(e.name.toUpperCase()+" FIRES A BROADSIDE — FLY THROUGH THE GAP","var(--hud-amber)",2);
+        break; }
+      case "strafe": {
+        /* a fast pass across your front, leaving a line of acid behind it */
+        const side=Math.random()<.5?1:-1, mid={x:ship.x+Math.cos(aim)*-250, y:ship.y+Math.sin(aim)*-250};
+        const a=aim+side*Math.PI/2;
+        Q.strafe={t:0, a, x0:mid.x-Math.cos(a)*700, y0:mid.y-Math.sin(a)*700, drop:0, dmg:bud/7};
+        toast(e.name.toUpperCase()+" STRAFES ACID ACROSS YOUR PATH","var(--hud-amber)",2);
+        break; }
+      case "gunrun": {
+        /* lines up, then flies past you at speed, firing all the way */
+        const side=Math.random()<.5?1:-1;
+        Q.gunrun={t:0, side, fire:0, dmg:bud/9};
+        toast(e.name.toUpperCase()+" STARTS A GUN RUN","var(--hud-red)",2);
+        break; }
+      case "decoy": {
+        /* two false copies, and the real one blinks between them */
+        const live=sec.enemies.filter(o=>o.zcDecoy&&o.zcOwner===e).length;
+        const spots=[0,1,2].map(k=>{ const a=aim+Math.PI+(k-1)*1.1, r=rand(650,850); return {x:clamp(ship.x+Math.cos(a)*r,400,SEC_SIZE-400), y:clamp(ship.y+Math.sin(a)*r,400,SEC_SIZE-400)}; });
+        spawnParticles(sec,e.x,e.y,e.h,"#ffe8a0",14);
+        const me=spots.splice(Math.floor(rand(0,3)),1)[0]; e.x=me.x; e.y=me.y; e.vx=e.vy=0;
+        for(let k=0;k<Math.max(0,2-live);k++){ const p=spots[k];
+          const g=spawnEventEnemy(sec,e.species,e.tier,0,p.x,p.y,{cls:ENEMY_CLASSES[0],hullMul:.12,dmgMul:.35,anchor:e.anchor});
+          g.size=e.size; g.rad=e.rad; g.hue=e.hue; g.sat=e.sat; g.lum=e.lum; g.name=e.name; g.angle=e.angle;
+          g.anchorR=e.anchorR; g.zcAdd=true; g.zcOwner=e; g.zcDecoy=9; g.evTag=false; g.state="hunt"; g.xp*=.2; g.crMul=.2; g.zcBossPart=true;
+          if(e.zcArena) g.trialTag=true;
+          spawnParticles(sec,p.x,p.y,0,"#ffe8a0",14); }
+        for(const p of [me,...spots]) spawnShock(sec,p.x,p.y,e.h,false);
+        toast(e.name.toUpperCase()+" SPLITS INTO COPIES — FIND THE REAL ONE","var(--hud-amber)",2.5);
+        break; }
+      case "cloak":
+        if(e.species!=="cloaked"){ e.zcSp=e.species; e.species="cloaked"; e.zcErar=e.erar; e.erar=0; e.zcBc=e.bossColor; e.bossColor=0; }
+        Q.cloakT=4; spawnParticles(sec,e.x,e.y,e.h,"#c8c0ff",18);
+        toast(e.name.toUpperCase()+" FADES FROM SIGHT — KEEP MOVING","var(--hud-amber)",2);
+        break;
       case "blink": {
         spawnParticles(sec,e.x,e.y,e.h,"#c09aff",16);
         const a=rand(0,TAU), r=rand(650,900);
@@ -21663,11 +21879,14 @@ const SFZ=(function(){
         break; }
     }
   }
+  function uncloak(e){ if(!e.zcSp) return; e.species=e.zcSp; e.zcSp=null; e.erar=e.zcErar; e.bossColor=e.zcBc||e.bossColor; }
+  Z.uncloak=uncloak;
   function tickBoss(sec,e,dt){
     const Q=e.zc; if(!Q) return;
+    if(e.zcWardT>0) e.zcWardT-=dt;
     const dS=dist(e.x,e.y,ship.x,ship.y), engaged=dS<2000 && e.hull<e.hullMax*.999 || dS<1500;
     if(!Q.enraged && Q.T>=2 && e.hull<=e.hullMax/3){
-      Q.enraged=true; e.speed*=1.18; Q.budget*=1.25; e.bossColor=0xff2a10;
+      Q.enraged=true; e.speed*=1.18; Q.budget*=1.25; if(e.zcSp) e.zcBc=0xff2a10; else e.bossColor=0xff2a10;
       toast(e.name.toUpperCase()+" ENRAGES","var(--hud-red)",3); try{ SND.hail(); }catch(err){}
     }
     if(Q.shieldT>0){ Q.shieldT-=dt; if(Math.random()<dt*14) spawnParticles(sec,e.x+rand(-60,60),e.y+rand(-60,60),e.h,"#fff3c4",1); }
@@ -21688,10 +21907,36 @@ const SFZ=(function(){
           spawnParticles(sec,ship.x,ship.y,0,"#ffb070",14); }
       } else Q.charge=null;
     }
+    if(Q.strafe){
+      const S=Q.strafe; S.t+=dt;
+      if(S.t<.45){ e.vx*=.8; e.vy*=.8; if(Math.random()<dt*30) spawnParticles(sec,e.x,e.y,e.h,"#b8ff6a",1);
+        e.x+=(S.x0-e.x)*Math.min(1,dt*6); e.y+=(S.y0-e.y)*Math.min(1,dt*6); }
+      else if(S.t<1.75){ const sp=1100; e.angle=S.a; e.x=clamp(e.x+Math.cos(S.a)*sp*dt,300,SEC_SIZE-300); e.y=clamp(e.y+Math.sin(S.a)*sp*dt,300,SEC_SIZE-300); e.vx=e.vy=0;
+        S.drop-=dt; if(S.drop<=0){ S.drop=.075;
+          sec.bullets.push({x:e.x,y:e.y,vx:0,vy:0,life:5,dmg:S.dmg,hostile:true,goop:true,size:22,slime:.8,seed:rand(0,TAU),sp:"ceph",wtier:e.tier,boss:1,zcMine:1}); } }
+      else Q.strafe=null;
+    }
+    if(Q.gunrun){
+      const G=Q.gunrun; G.t+=dt;
+      if(G.t<.6){ e.vx*=.8; e.vy*=.8; e.flash=.08; G.a=Math.atan2(ship.y-e.y,ship.x-e.x)+G.side*.32; }
+      else if(G.t<1.9){ const sp=1300; e.angle=G.a; e.x=clamp(e.x+Math.cos(G.a)*sp*dt,300,SEC_SIZE-300); e.y=clamp(e.y+Math.sin(G.a)*sp*dt,300,SEC_SIZE-300); e.vx=e.vy=0;
+        G.fire-=dt; if(G.fire<=0){ G.fire=.09; const a=Math.atan2(ship.y-e.y,ship.x-e.x)+rand(-.06,.06);
+          hostileShot(sec,e,a,900,G.dmg,{life:1.2}); try{ WFX.snd.enemy(e,"bolt"); }catch(err){} } }
+      else Q.gunrun=null;
+    }
+    if(Q.cloakT>0){
+      Q.cloakT-=dt;
+      if(Math.random()<dt*6) sec.particles.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),h:e.h,vx:0,vy:0,vh:rand(10,40),life:.5,color:"#c8c0ff"});
+      if(Q.cloakT<=0){ uncloak(e);
+        spawnShock(sec,e.x,e.y,e.h,false); spawnParticles(sec,e.x,e.y,e.h,"#c8c0ff",20);
+        /* it is seen when it speaks */
+        doMove(sec,e,Q.def.moves.find(m=>m!=="cloak"&&m!=="adds")||"fan");
+        toast(e.name.toUpperCase()+" SPEAKS","var(--hud-red)",1.6); }
+    }
     if(Q.addT>0) Q.addT-=dt;
     if(!engaged) return;
     Q.moveCd-=dt*(Q.enraged?1.3:1);
-    if(Q.moveCd<=0 && !Q.charge){
+    if(Q.moveCd<=0 && !Q.charge && !Q.strafe && !Q.gunrun && !(Q.cloakT>0)){
       let mv=Q.def.moves[Q.mi%Q.def.moves.length];
       if(mv==="adds" && Q.addT>0 && Q.def.moves.length>1){ Q.mi++; mv=Q.def.moves[Q.mi%Q.def.moves.length]; }
       Q.mi++;
@@ -21702,10 +21947,13 @@ const SFZ=(function(){
   Z.tickBoss=tickBoss; Z.doMove=doMove;
 
   /* ---------- new enemy types: shardling, mender, slagwright ---------- */
-  const STANDOFF={shardling:300, mender:650, slagwright:400, stoker:750};
+  const STANDOFF={shardling:300, mender:650, slagwright:400, stoker:750, mirror:400, cloaked:500};
   Z.STANDOFF=STANDOFF;
   for(const k in STANDOFF) ENEMY_STANDOFF[k]=STANDOFF[k];
-  Object.assign(SPECIES_BLIP,{shardling:"#8ff0ff",mender:"#7bffc8",slagwright:"#ff8a3d",stoker:"#ffb347"});
+  Object.assign(SPECIES_BLIP,{shardling:"#8ff0ff",mender:"#7bffc8",slagwright:"#ff8a3d",stoker:"#ffb347",mirror:"#dfeaff",sporepod:"#7affb0",pylon:"#8fd0ff",cloaked:"rgba(0,0,0,0)"});
+  /* batch 1: rooted props (spore pods, crystal pylons) tick here too; bosses of these new kinds keep their own fire */
+  const PROPS={sporepod:1, pylon:1}, ZC_NATIVE={shardling:1, mirror:1};
+  Z.PROPS=PROPS;
   Z.mixAdd=function(m,danger){
     if(danger>=2) m.push("shardling","slagwright");
     if(danger>=3) m.push("mender","stoker");
@@ -21722,6 +21970,23 @@ const SFZ=(function(){
   Z.CREW=CREW; Z.WILD=WILD;
   function tickSpecies(sec,e,dt){
     const dS=dist(e.x,e.y,ship.x,ship.y);
+    if(e.pin){ e.x=e.pin.x; e.y=e.pin.y; e.vx=e.vy=0; }
+    if(e.species==="sporepod"){
+      if(Math.random()<dt*5) sec.particles.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),h:rand(20,60),vx:rand(-20,20),vy:rand(-20,20),vh:rand(30,80),life:rand(1,1.6),color:"#7affb0"});
+      e.zcPuff=(e.zcPuff===undefined?rand(.8,2):e.zcPuff)-dt;
+      if(e.zcPuff<=0 && dS<900){ e.zcPuff=2.6;
+        for(let k=0;k<40;k++){ const a=rand(0,TAU), sp=rand(120,420);
+          sec.particles.push({x:e.x,y:e.y,h:rand(0,60),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rand(10,60),life:rand(.7,1.1),color:["#7affb0","#b8ff6a","#4ac870"][k%3]}); }
+        if(dS<PUFF_R && ship.iframes<=0) damageShip(e.dmg*1.2,true);
+        try{ WFX.snd.enemy(e,"goop"); }catch(err){} }
+      return;
+    }
+    if(e.species==="pylon"){
+      const o=e.zcOwner;
+      if(o && sec.enemies.includes(o) && o.hull>0){ o.zcWardT=.35;
+        if(Math.random()<dt*16) sec.beamFX.push({x1:e.x,h1:e.h+90,y1:e.y,x2:o.x,h2:o.h,y2:o.y,color:"#8fd0ff",w:2.4,sp:"vyx",tier:e.tier}); }
+      return;
+    }
     if(e.species==="stoker"){
       const P=e.zcCrew?CREW:WILD;
       e.buffT=(e.buffT||0)-dt;
@@ -21750,7 +22015,11 @@ const SFZ=(function(){
     if(e.zcFire>0) return;
     const aim=Math.atan2(ship.y-e.y,ship.x-e.x);
     const snd=k=>{ try{ WFX.snd.enemy(e,k); WFX.enemyMuzzle(sec,e); }catch(err){} };
-    if(e.species==="shardling" && dS<760){
+    if(e.species==="mirror" && dS<820){
+      e.zcFire=1.5-e.tier*.05; snd("bolt");
+      const px=-Math.sin(aim)*14, py=Math.cos(aim)*14;
+      for(const s of [1,-1]) sec.bullets.push({x:e.x+px*s,y:e.y+py*s,vx:Math.cos(aim)*900,vy:Math.sin(aim)*900,life:1.1,dmg:e.dmg*.55,hostile:true,sp:"raider",wtier:e.tier});
+    } else if(e.species==="shardling" && dS<760){
       e.zcFire=1.9-e.tier*.08; snd("bolt");
       for(const o of [-.13,0,.13]) sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim+o)*780,vy:Math.sin(aim+o)*780,life:1.2,dmg:e.dmg*.5,hostile:true,sp:"vyx",wtier:e.tier});
     } else if(e.species==="mender" && dS<720){
@@ -21770,6 +22039,7 @@ const SFZ=(function(){
     } else e.zcFire=.3;
   }
   Z.tickSpecies=tickSpecies;
+  const PUFF_R=330;
 
   /* ---------- perk effects ---------- */
   let hits=0, lastWt=null, abT=0, swCd=0, prevShield=0, idleFire=0;
@@ -21779,6 +22049,8 @@ const SFZ=(function(){
   Z.dmgMul=function(e){
     let m=1; lastTarget=e; lastWt=ship.weapon?ship.weapon.wtype:null;
     if(e&&e.zc&&e.zc.shieldT>0) m*=.15;
+    if(e&&e.species==="cloaked") m*=.5;
+    if(e&&e.zcWardT>0) m*=.15;
     if(e&&e.zcHard&&e.zcHard.t>0) m*=e.zcHard.m;
     if(perkSet.has("bossbreaker") && e && (e.boss||e.erar>=2)) m*=1.2;
     if(perkSet.has("overcharge") && lastWt!=="beam"){ hits++; if(hits%6===0){ m*=2; if(e) e.flash=.25; } }
@@ -21831,7 +22103,14 @@ const SFZ=(function(){
   /* ---------- kills: unique gear, splitters, afterburn ---------- */
   Z.onKill=function(sec,e){
     if(perkSet.has("afterburn")) abT=3;
-    if(e.species==="shardling" && !e.zcMini && !e.zcBossPart){
+    uncloak(e);
+    if(e.species==="sporepod"){ (sec.zcBursts=sec.zcBursts||[]).push({x:e.x,y:e.y}); burst(sec,e.x,e.y,30,50,100,500,["#7affb0","#b8ff6a","#ffffff"],1.1); }
+    if(e.species==="pylon"){ burst(sec,e.x,e.y,80,40,150,600,["#8fd0ff","#ffffff"],1);
+      const o=e.zcOwner, left=sec.enemies.filter(p=>p!==e&&p.species==="pylon"&&p.zcOwner===o&&p.hull>0).length;
+      if(o&&sec.enemies.includes(o)){ if(!left){ o.zcWardT=0; toast("THE LAST PYLON BREAKS — "+o.name.toUpperCase()+" IS EXPOSED","var(--hud-green)",3); }
+        else toast("A PYLON BREAKS — "+left+" STILL WARD "+o.name.toUpperCase(),"var(--hud-amber)",2); } }
+    if(e.species==="mirror") burst(sec,e.x,e.y,20,30,150,500,["#dfeaff","#ffffff","#9fc8ff"],.8);
+    if(e.species==="shardling" && !e.zcMini && !e.zcBossPart && !e.zc){
       for(let k=0;k<2;k++){ const a=e.angle+(k?1:-1)*Math.PI/2;
         const m=spawnEventEnemy(sec,"shardling",e.tier,0,e.x+Math.cos(a)*60,e.y+Math.sin(a)*60,{cls:ENEMY_CLASSES[0],hullMul:.35,anchor:e.anchor});
         m.zcMini=true; m.size*=.62; m.rad*=.62; m.xp*=.3; m.evTag=!!e.evTag; m.trialTag=!!e.trialTag; if(e.anchorR) m.anchorR=e.anchorR;
@@ -21906,7 +22185,7 @@ const SFZ=(function(){
       arenaCache[T.id]=sec;
     }
     for(const k of ["enemies","bullets","missiles","drops","particles","beamFX","shocks"]) sec[k].length=0;
-    sec.bossKilledAt=0; sec.zcPools=[];
+    sec.bossKilledAt=0; sec.zcPools=[]; sec.zcBursts=[]; sec.zcPylons=[];
     return sec;
   }
   function setArenaNames(T){
@@ -21983,7 +22262,27 @@ const SFZ=(function(){
       const g=spawnEventEnemy(sec,sp,T.tier,tr.zc.wave>=WAVES[T.zt]?1:0,C.x+Math.cos(a)*d,C.y+Math.sin(a)*d,{cls:guardCls(T.zt),anchor:{x:C.x,y:C.y}});
       g.evTag=false; g.trialTag=true; g.anchorR=T.arenaR*.85; g.state="hunt";
     }
+    if(z.arena.props==="pods") for(let k=0;k<3;k++){
+      const a=(k/3+tr.zc.wave*.17)*TAU+r()*.6, d=1100+r()*1300;
+      prop(sec,T,"sporepod",C.x+Math.cos(a)*d,C.y+Math.sin(a)*d,.8);
+    }
   }
+  /* a rooted prop: never moves, counts as a guard until it breaks */
+  function prop(sec,T,sp,x,y,hullMul){
+    const g=spawnEventEnemy(sec,sp,T.tier,0,x,y,{cls:guardCls(T.zt),hullMul,anchor:{x,y}});
+    g.evTag=false; g.trialTag=true; g.pin={x:g.x,y:g.y}; g.anchorR=10; g.state="hunt"; g.speed=0; g.fireCd=1e9; g.crMul=.25;
+    g.size*=1.5; g.rad*=1.5; g.angle=rand(0,TAU);
+    return g;
+  }
+  Z.prop=prop;
+  /* the Elder Matriarch's four pylons: while any stands, she takes a fraction of your fire */
+  function raisePylons(sec,T,boss){
+    for(let k=0;k<4;k++){ const a=k/4*TAU+Math.PI/4, d=900;
+      const g=prop(sec,T,"pylon",boss.anchor.x+Math.cos(a)*d,boss.anchor.y-1200+Math.sin(a)*d,1.4);
+      g.zcOwner=boss; g.name="Crystal Pylon"; sec.zcPylons.push({x:g.x,y:g.y}); }
+    boss.zcWardT=.35;
+  }
+  Z.raisePylons=raisePylons;
   /* run from updateTrial for arena trials (after the wall) */
   Z.arenaTick=function(dt,sec,T,tr){
     const A=tr.zc, z=ZONES[T.zone];
@@ -21999,7 +22298,9 @@ const SFZ=(function(){
         else { const C=trialCenter();
           A.boss=makeBoss(sec,z.arena.boss,T.zt,C.x,C.y-1200,{arena:true,color:z.color,leash:T.arenaR*.85,ttkMul:.85});
           A.boss.anchor={x:C.x,y:C.y}; A.boss.state="hunt";
-          if(z.arena.boss.crew){ spawnCrew(sec,T,tr);
+          if(z.arena.props==="pylons"){ raisePylons(sec,T,A.boss);
+            toast(z.arena.boss.name.toUpperCase()+" ENTERS, WARDED BY FOUR CRYSTAL PYLONS — BREAK THEM FIRST","var(--hud-red)",5); }
+          else if(z.arena.boss.crew){ spawnCrew(sec,T,tr);
             toast(z.arena.boss.name.toUpperCase()+" AND HIS CREW ENTER — THE STOKER HARDENS THEM, THE TENDER MENDS THEM","var(--hud-red)",6); }
           else toast(z.arena.boss.name.toUpperCase()+" ENTERS THE ARENA","var(--hud-red)",4);
           try{ SND.hail(); }catch(e){} }
@@ -22108,7 +22409,9 @@ const SFZ=(function(){
     const s0=art.scale.x; art.position.set(0,0,0); art.updateMatrixWorld(true);
     const b=footprint(art);
     const half=b?Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z,200):900;
-    const k=clamp(LM_SPAN/half,LM_MIN,LM_MAX);
+    let k=clamp(LM_SPAN/half,LM_MIN,LM_MAX);
+    /* very deep art (a ring of pillars) would push the spot where you press E past the arena's middle: grow it less */
+    if(b){ const deep=Math.max(0,-b.min.z)+Math.max(0,b.max.z), kFit=(arenaR-LM_EDGE-LM_GAP-300)/(deep||1); if(kFit<k) k=Math.max(LM_MIN,kFit); }
     art.scale.setScalar(s0*k);
     const n=b?Math.max(0,-b.min.z)*k:900*k, so=b?Math.max(0,b.max.z)*k:900*k, top=b?Math.max(300,b.max.y*k):1200;
     const d=Math.min(d0,arenaR-LM_EDGE-n), y=C.y-d;
@@ -22173,7 +22476,8 @@ const SFZ=(function(){
   /* the crucible's pool, wherever the grown landmark puts it */
   function poolPos(gd){ const lm=gd&&gd.zcLm; return lm?{x:lm.x+780*lm.s, y:lm.y}:null; }
   /* ---- the victory effects kit: each arena names one style ---- */
-  function fxClear(sec,P){ for(const o of (P.objs||[])){ try{ if(o.parent) o.parent.remove(o); }catch(e){} } P.objs=[]; }
+  function fxClear(sec,P){ for(const o of (P.objs||[])){ try{ if(o.parent) o.parent.remove(o); }catch(e){} } P.objs=[];
+    for(const d of (P.dom||[])){ try{ d.remove(); }catch(e){} } P.dom=[]; }
   function fxAdd(sec,P,o){ (P.objs=P.objs||[]).push(o); try{ sec.group.add(o); }catch(e){} return o; }
   function at(P,dt,t){ return P.t-dt<=t && P.t>t; }  /* true on the one frame whose step crosses t (t=0 fires on the first frame) */
   function burst(sec,x,y,h,n,spMin,spMax,cols,life){
@@ -22250,6 +22554,264 @@ const SFZ=(function(){
   Z.VFX=VFX;
   /* the effects kit, shared with the saga trials' Portal of Victory (victory_trials.py) */
   Z.fx={fxAdd,fxClear,at,burst,tone,hideBanner:()=>hideBanner(),CEL_T,FLY_T,THRONE_R,LM_GAP};
+  /* ---- batch 1 (Dec 17): twelve more victory animations, each at its arena's landmark ---- */
+  const gMat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o==null?1:o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+  function fxMesh(sec,P,geo,mat,x,y,h){ const m=new THREE.Mesh(geo,mat); m.position.copy(w2s(x,y,h)); return fxAdd(sec,P,m); }
+  function fxSprite(sec,P,c,size,x,y,h,o){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:o==null?1:o,depthWrite:false,blending:THREE.AdditiveBlending}));
+    s.scale.set(size,size,1); s.position.copy(w2s(x,y,h)); return fxAdd(sec,P,s); }
+  const fIn=(P,a,b)=>Math.min(1,Math.max(0,(P.t-a)/(b-a)));
+  const fOut=P=>Math.min(1,Math.max(0,(CEL_T-FLY_T-P.t)/.6));
+  /* the open ground between your ship and the landmark, where the celebration plays */
+  const mid=E=>({x:E.lm.x, y:(E.lm.y+E.ship.y)/2});
+  /* a word stamped across the screen (SOLD, CLEARED), cleared with the rest */
+  function stamp(P,text,col){
+    try{ const d=document.createElement("div");
+      Object.assign(d.style,{position:"fixed",top:"56%",left:"50%",transform:"translate(-50%,-50%) rotate(-12deg) scale(2.4)",font:"bold 76px 'Courier New',monospace",
+        letterSpacing:"10px",color:col,border:"8px solid "+col,padding:"4px 26px",borderRadius:"10px",textShadow:"0 0 18px "+col,boxShadow:"0 0 24px "+col,
+        zIndex:"41",pointerEvents:"none",opacity:"0",transition:"opacity .18s, transform .28s cubic-bezier(.3,1.8,.5,1)"});
+      d.textContent=text; (document.body.appendChild?document.body:document.documentElement).appendChild(d);
+      (P.dom=P.dom||[]).push(d);
+      requestAnimationFrame(()=>{ d.style.opacity="1"; d.style.transform="translate(-50%,-50%) rotate(-12deg) scale(1)"; });
+      setTimeout(()=>{ d.style.opacity="0"; },1700);
+    }catch(e){}
+  }
+  Z.fx.stamp=stamp;
+  Object.assign(VFX,{
+    /* BLOODTITHE RING: braziers light one by one around the ring, a roar of flame closes the circle, clan horns */
+    braziers:{ tick(dt,sec,P,E){
+      const L=mid(E), n=12, R=1500;
+      if(!P.br){ P.br=[];
+        const iron=eaM(0x3a2a22,{r:.6,m:.7}), rim=eaM(0x8a4a22,{r:.4,m:.8,e:0x401a08,ei:.6});
+        for(let k=0;k<n;k++){ const a=k/n*TAU-Math.PI/2, x=L.x+Math.cos(a)*R, y=L.y+Math.sin(a)*R;
+          const g=new THREE.Group(); g.position.copy(w2s(x,y,0));
+          eaPut(g,new THREE.CylinderGeometry(16,26,150,8),iron,0,75,0);
+          eaPut(g,new THREE.CylinderGeometry(70,34,50,10),rim,0,170,0);
+          fxAdd(sec,P,g);
+          P.br.push({x,y,k,fl:fxSprite(sec,P,0xff7a2a,300,x,y,230,0)}); } }
+      for(const b of P.br){ const t0=.15+b.k*.2;
+        if(at(P,dt,t0)){ burst(sec,b.x,b.y,200,22,120,420,["#ff5a1a","#ffb060","#ffd166"],.8); tone({f:260+b.k*22,f2:120,dur:.18,type:"triangle",vol:.05}); }
+        const lit=P.t>=t0;
+        b.fl.material.opacity=lit?(.75+.25*Math.sin(P.t*14+b.k))*fOut(P):0; b.fl.scale.setScalar(300+40*Math.sin(P.t*11+b.k*2));
+        if(lit && P.t<CEL_T-FLY_T && Math.random()<dt*16) sec.particles.push({x:b.x+rand(-30,30),y:b.y+rand(-30,30),h:220,vx:rand(-20,20),vy:rand(-20,20),vh:rand(200,420),life:rand(.4,.8),color:Math.random()<.5?"#ff7a2a":"#ffd166"}); }
+      if(at(P,dt,2.7)){ P.ring=fxMesh(sec,P,new THREE.RingGeometry(R-70,R+70,120),gMat(0xff5a1a,0),L.x,L.y,30); P.ring.rotation.x=-Math.PI/2;
+        for(let k=0;k<120;k++){ const a=k/120*TAU; sec.particles.push({x:L.x+Math.cos(a)*R,y:L.y+Math.sin(a)*R,h:rand(0,60),vx:0,vy:0,vh:rand(300,700),life:rand(.6,1.1),color:["#ff3a1a","#ff8a3d","#ffd166"][k%3]}); }
+        spawnShock(sec,L.x,L.y,0,true); camShake=Math.min(camShake+7,12); tone({f:90,f2:40,dur:1.1,type:"sawtooth",vol:.1}); }
+      if(P.ring){ P.ring.material.opacity=.7*fIn(P,2.7,3.1)*fOut(P)*(.8+.2*Math.sin(P.t*18)); }
+      if(at(P,dt,3.05)){ tone({f:110,dur:1.3,type:"sawtooth",vol:.07}); tone({f:165,dur:1.3,type:"sawtooth",vol:.05}); }
+      if(at(P,dt,3.75)){ tone({f:147,dur:1,type:"sawtooth",vol:.07}); tone({f:220,dur:1,type:"sawtooth",vol:.05}); }
+    }},
+    /* GARDEN OF ECHOES: every burst pod grows back as a flower, a storm of petals, a chime that echoes three times */
+    bloom:{ tick(dt,sec,P,E){
+      const L=mid(E);
+      if(!P.fl){ P.fl=[];
+        const spots=(sec.zcBursts||[]).slice(-9).concat([0,1,2,3,4,5].map(k=>{ const a=k/6*TAU+.3, r=600+(k%2)*500; return {x:L.x+Math.cos(a)*r, y:L.y+Math.sin(a)*r}; }));
+        const cols=[0xff9ad8,0xffc8f0,0xb48cff,0x7affb0];
+        spots.forEach((s,k)=>{ const g=new THREE.Group(); g.position.copy(w2s(s.x,s.y,0)); g.scale.setScalar(.01);
+          const pet=eaM(cols[k%cols.length],{r:.5,m:0,e:cols[k%cols.length],ei:.45,ds:true}), stem=eaM(0x2a8a4a,{r:.7,m:0});
+          eaPut(g,new THREE.CylinderGeometry(6,10,120,6),stem,0,60,0);
+          for(let j=0;j<6;j++){ const a=j/6*TAU, p=eaPut(g,new THREE.SphereGeometry(40,10,6),pet,Math.cos(a)*44,128,Math.sin(a)*44,0,-a,.5,1.7,.22,.8); }
+          eaPut(g,new THREE.SphereGeometry(20,10,8),eaM(0xffe08a,{e:0xffd166,ei:1.2}),0,134,0);
+          fxAdd(sec,P,g); P.fl.push({g,t0:.2+k*.16,x:s.x,y:s.y}); }); }
+      for(const f of P.fl){ const u=fIn(P,f.t0,f.t0+.6), q=u-1, back=1+2.70158*q*q*q+1.70158*q*q;
+        f.g.scale.setScalar(Math.max(.01,2.2*back)); f.g.rotation.y+=dt*.4;
+        if(at(P,dt,f.t0)) burst(sec,f.x,f.y,40,14,60,220,["#ff9ad8","#7affb0","#ffffff"],.7); }
+      for(const [k,t] of [[0,.3],[1,1.3],[2,2.3]]) if(at(P,dt,t)){ tone({f:1319,dur:1.5,type:"sine",vol:.09/(k+1)}); tone({f:1976,dur:1.2,type:"sine",vol:.05/(k+1),delay:.04}); }
+      if(P.t>1.2 && P.t<CEL_T-FLY_T) for(let k=0;k<3;k++) if(Math.random()<dt*45)
+        sec.particles.push({x:L.x+rand(-2200,1200),y:L.y+rand(-1800,1800),h:rand(300,900),vx:rand(180,360),vy:rand(-60,60),vh:rand(-160,-60),life:rand(1.6,2.6),color:["#ff9ad8","#ffc8f0","#ffffff"][k]});
+    }},
+    /* THE AUCTION FLOOR: the gavel falls, SOLD, spotlights sweep the floor and credit confetti rains */
+    gavel:{ tick(dt,sec,P,E){
+      const L=mid(E);
+      if(!P.sl){ P.sl=[];
+        for(let k=0;k<3;k++){ const x=L.x+(k-1)*1100, y=L.y-300+(k%2)*500;
+          const piv=new THREE.Group(); piv.position.copy(w2s(x,y,1900));
+          const c=new THREE.Mesh(new THREE.ConeGeometry(320,1900,28,1,true),gMat(0xfff1c0,0)); c.position.y=-950; piv.add(c);
+          fxAdd(sec,P,piv); P.sl.push({piv,c,k}); } }
+      for(const s of P.sl){ s.piv.rotation.z=Math.sin(P.t*1.7+s.k*2.1)*.42; s.piv.rotation.x=Math.cos(P.t*1.3+s.k)*.3;
+        s.c.material.opacity=.16*fIn(P,.8,1.3)*fOut(P); }
+      if(at(P,dt,.35)){ stamp(P,"SOLD!","#ffd166"); spawnShock(sec,E.P0.x,E.P0.y,0,true); camShake=Math.min(camShake+8,12);
+        burst(sec,E.lm.x,E.lm.y,E.lm.top*.6,50,200,700,["#ffd166","#ffffff"],1);
+        tone({f:150,f2:45,dur:.3,type:"square",vol:.16}); tone({f:70,f2:35,dur:.5,type:"sine",vol:.2}); }
+      if(at(P,dt,.9)){ tone({f:1047,dur:.15,type:"triangle",vol:.08}); tone({f:1568,dur:.5,type:"triangle",vol:.08,delay:.12}); }
+      if(P.t>.6 && P.t<CEL_T-FLY_T) for(let k=0;k<4;k++) if(Math.random()<dt*55)
+        sec.particles.push({x:L.x+rand(-1800,1800),y:L.y+rand(-1800,1800),h:rand(700,1100),vx:rand(-60,60),vy:rand(-60,60),vh:rand(-260,-140),life:rand(2.2,3.2),color:["#ffd166","#7be07b","#fff1c0","#c9a227"][k]});
+      for(const t of [1.5,2.1,2.8,3.4]) if(at(P,dt,t)) tone({f:rand(2200,3000),dur:.07,type:"square",vol:.035});
+    }},
+    /* CRYSTAL CRUCIBLE: the broken pylons rebuild and fire linked beams that draw a star overhead */
+    pylons:{ tick(dt,sec,P,E){
+      const L=mid(E), H=1600, SR=1050;
+      if(!P.py){ P.py=[];
+        const spots=(sec.zcPylons&&sec.zcPylons.length)?sec.zcPylons.slice(0,5):[0,1,2,3,4].map(k=>{ const a=k/5*TAU-Math.PI/2; return {x:L.x+Math.cos(a)*1300, y:L.y+Math.sin(a)*1300}; });
+        spots.forEach((s,k)=>{ const m=buildPylonMesh(); m.position.copy(w2s(s.x,s.y,0)); m.scale.set(8,.01,8); fxAdd(sec,P,m); P.py.push({m,x:s.x,y:s.y,t0:.2+k*.3}); });
+        P.star=[0,2,4,1,3].map(k=>{ const a=k/5*TAU-Math.PI/2; return {x:L.x+Math.cos(a)*SR, y:L.y+Math.sin(a)*SR}; }); }
+      for(const p of P.py){ const u=fIn(P,p.t0,p.t0+.5); p.m.scale.set(8,Math.max(.01,8*(1-Math.pow(1-u,3))),8);
+        if(P.t<p.t0 && Math.random()<dt*40){ const a=rand(0,TAU), r=rand(200,500); sec.particles.push({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,h:rand(0,200),vx:-Math.cos(a)*r*2,vy:-Math.sin(a)*r*2,vh:0,life:.45,color:"#8fd0ff"}); }
+        if(at(P,dt,p.t0+.5)){ burst(sec,p.x,p.y,260,18,100,400,["#8fd0ff","#ffffff"],.7); tone({f:880+p.t0*400,dur:.4,type:"triangle",vol:.06}); } }
+      const go=P.t>=1.9 && P.t<CEL_T-FLY_T*.4;
+      if(go) P.py.forEach((p,k)=>{ const v=P.star[k%5]; sec.beamFX.push({x1:p.x,h1:300,y1:p.y,x2:v.x,h2:H,y2:v.y,color:"#8fd0ff",w:7,sp:"vyx",tier:3}); });
+      if(go){ const prog=fIn(P,2.1,3.3)*5;
+        for(let k=0;k<5;k++){ const a=P.star[k], b=P.star[(k+1)%5], f=Math.min(1,Math.max(0,prog-k)); if(f<=0) break;
+          sec.beamFX.push({x1:a.x,h1:H,y1:a.y,x2:a.x+(b.x-a.x)*f,h2:H,y2:a.y+(b.y-a.y)*f,color:"#bff8ff",w:10,sp:"vyx",tier:4}); } }
+      for(let k=0;k<5;k++) if(at(P,dt,2.1+k*.24)) tone({f:[659,784,988,1175,1319][k],dur:.5,type:"sine",vol:.07});
+      if(at(P,dt,3.4)){ burst(sec,L.x,L.y,H,120,300,1100,["#8fd0ff","#ffffff","#5ab8ff"],1.3); camShake=Math.min(camShake+5,10);
+        [659,988,1319].forEach(f=>tone({f,dur:1.4,type:"sine",vol:.06})); }
+    }},
+    /* ASCENDANT PILLARS: pillars light from base to top in turn, then a ladder of light climbs into the sky */
+    ladder:{ tick(dt,sec,P,E){
+      const L=mid(E), lm=E.lm;
+      if(!P.pl){ P.pl=[];
+        for(let k=0;k<6;k++){ const x=L.x+(k%2?1:-1)*800, y=L.y+(Math.floor(k/2)-1)*650;
+          const geo=new THREE.CylinderGeometry(60,80,1500,16,1,true); geo.translate(0,750,0);
+          const m=new THREE.Mesh(geo,gMat(0xffe08a,0)); m.position.copy(w2s(x,y,0)); m.scale.y=.01; fxAdd(sec,P,m);
+          P.pl.push({m,x,y,t0:.1+k*.32,top:fxSprite(sec,P,0xfff1c0,380,x,y,1500,0)}); } }
+      for(const p of P.pl){ const u=fIn(P,p.t0,p.t0+.45);
+        p.m.scale.y=Math.max(.01,u); p.m.material.opacity=.45*u*fOut(P); p.top.material.opacity=(u>=1?.9:0)*fOut(P);
+        if(at(P,dt,p.t0+.45)){ tone({f:523*Math.pow(1.122,P.pl.indexOf(p)),dur:.5,type:"triangle",vol:.07}); burst(sec,p.x,p.y,1500,16,100,300,["#ffe08a","#ffffff"],.7); } }
+      if(P.t>2.3 && P.t<CEL_T-FLY_T*.3){
+        const base=lm.top||900, climb=Math.min(6000,(P.t-2.3)*2800), w=170;
+        for(const s of [-1,1]) sec.beamFX.push({x1:lm.x+s*w,h1:base,y1:lm.y,x2:lm.x+s*w,h2:base+climb,y2:lm.y,color:"#ffe08a",w:8,sp:"vyx",tier:3});
+        for(let r=220;r<climb;r+=260) sec.beamFX.push({x1:lm.x-w,h1:base+r,y1:lm.y,x2:lm.x+w,h2:base+r,y2:lm.y,color:"#fff1c0",w:5,sp:"vyx",tier:2});
+        const n=Math.floor(climb/260); if(n>(P.rung||0)){ P.rung=n; tone({f:Math.min(2400,392*Math.pow(1.06,n)),dur:.12,type:"sine",vol:.04}); }
+        if(Math.random()<dt*30) sec.particles.push({x:lm.x+rand(-w,w),y:lm.y+rand(-40,40),h:base+rand(0,climb),vx:0,vy:0,vh:rand(300,700),life:rand(.6,1),color:"#fff1c0"}); }
+    }},
+    /* WHISPERDEEP CHAMBER: the sound drops away, a whispering chorus rises, and the hidden chamber's walls appear lit with glyphs */
+    glyphs:{ tick(dt,sec,P,E){
+      const L=mid(E);
+      if(!P.wl){ P.wl=[]; const tex=glyphTex();
+        for(let k=0;k<7;k++){ const a=Math.PI+.25+k/6*(Math.PI-.5), x=L.x+Math.cos(a)*1700, y=L.y+Math.sin(a)*1500;
+          const m=new THREE.Mesh(new THREE.PlaneGeometry(760,1200),new THREE.MeshBasicMaterial({map:tex,color:0xb8a8ff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+          m.position.copy(w2s(x,y,600)); m.lookAt(w2s(L.x,L.y,600)); fxAdd(sec,P,m); P.wl.push({m,t0:1.1+k*.22,x,y}); } }
+      for(const w of P.wl){ w.m.material.opacity=.85*fIn(P,w.t0,w.t0+.5)*fOut(P)*(.75+.25*Math.sin(P.t*3+w.t0*5));
+        if(at(P,dt,w.t0)) burst(sec,w.x,w.y,600,16,60,220,["#b8a8ff","#ffffff"],.9); }
+      if(P.t<.9) camShake=0;
+      if(at(P,dt,.1)) burst(sec,E.lm.x,E.lm.y,E.lm.top*.5,28,80,260,["#b8a8ff","#e8e0ff"],1.2);   /* the shrine stirs */
+      for(let k=0;k<6;k++){ const t=.9+k*.45; if(at(P,dt,t)){ const f=[220,247,262,294,330,349][k];
+        tone({f,f2:f*1.01,dur:1.8,type:"sine",vol:.035}); tone({f:f*1.5,f2:f*1.49,dur:1.4,type:"sine",vol:.02,delay:.2}); } }
+      if(P.t>1 && P.t<CEL_T-FLY_T && Math.random()<dt*30) sec.particles.push({x:L.x+rand(-1600,1600),y:L.y+rand(-1500,1500),h:rand(0,500),vx:rand(-20,20),vy:rand(-20,20),vh:rand(40,120),life:rand(1.4,2.2),color:Math.random()<.5?"#b8a8ff":"#e8e0ff"});
+    }},
+    /* SLAGPIT GAUNTLET: the drill bell rings and drill drones fly past in salute formation */
+    drillbell:{ tick(dt,sec,P,E){
+      const L=mid(E), bx=E.P0.x, by=E.P0.y-200;
+      if(!P.bell){ const g=new THREE.Group(); g.position.copy(w2s(bx,by,900));
+        const brz=eaM(0xc08a3a,{r:.3,m:.85,ds:true});
+        const b=new THREE.Mesh(new THREE.CylinderGeometry(110,280,360,28,1,true),brz); b.position.y=-260; g.add(b);
+        eaPut(g,new THREE.CylinderGeometry(12,12,120,8),brz,0,-60,0);
+        eaPut(g,new THREE.SphereGeometry(46,10,8),eaM(0x5a3a1a,{m:.8}),0,-420,0);
+        P.bell=fxAdd(sec,P,g); P.dr=[];
+        for(let k=0;k<7;k++){ const m=MESH_BUILDERS.slagwright(); m.scale.setScalar(4.2); fxAdd(sec,P,m); m.visible=false;
+          const row=Math.ceil(k/2), side=k===0?0:(k%2?1:-1); P.dr.push({m,dx:-row*260,dy:side*row*230,ph:k*.3}); } }
+      const ring=P.t<3.2?Math.exp(-((P.t%.7))*3):0; P.bell.rotation.z=Math.sin(P.t*9)*.28*ring;
+      for(const t of [.2,.9,1.6]) if(at(P,dt,t)){ tone({f:392,dur:1.8,type:"triangle",vol:.11}); tone({f:784,dur:1.2,type:"sine",vol:.05}); tone({f:1175,dur:.8,type:"sine",vol:.03});
+        spawnShock(sec,bx,by,0,false); camShake=Math.min(camShake+3,8); burst(sec,bx,by,640,14,100,300,["#ffd166","#ff8a3d"],.6); }
+      if(P.t>1.9 && P.t<CEL_T-FLY_T){ const u=(P.t-1.9)/2.6, hx=L.x-3600+u*7200, hy=L.y+200;
+        for(const d of P.dr){ const x=hx+d.dx, y=hy+d.dy; d.m.visible=true; d.m.position.copy(w2s(x,y,360));
+          d.m.rotation.set(Math.abs(x-L.x)<500?Math.sin((x-L.x)/500*Math.PI)*1.2:0,0,0);
+          if(Math.random()<dt*20) sec.particles.push({x:x-80,y,h:360,vx:-300,vy:0,vh:0,life:.5,color:"#ff8a3d"}); }
+        if(at(P,dt,2.9)) tone({f:180,f2:90,dur:.9,type:"sawtooth",vol:.07}); }
+      else if(P.dr) for(const d of P.dr) d.m.visible=false;
+    }},
+    /* BURNT CONVOY AMBUSH: the watchfire lights, and signal flares answer one after another out to the horizon */
+    beacon:{ tick(dt,sec,P,E){
+      const lm=E.lm, top=Math.max(600,lm.top);
+      if(at(P,dt,.1)){ P.fire=fxSprite(sec,P,0xff8a2a,900,lm.x,lm.y,top+200,0); P.core=fxSprite(sec,P,0xfff1c0,360,lm.x,lm.y,top+150,0);
+        spawnShock(sec,lm.x,lm.y,0,true); tone({f:80,f2:160,dur:.9,type:"sawtooth",vol:.08}); camShake=Math.min(camShake+5,10); }
+      if(P.fire){ const f=fIn(P,.1,.6)*fOut(P); P.fire.material.opacity=f*(.8+.2*Math.sin(P.t*12)); P.core.material.opacity=f;
+        P.fire.scale.setScalar(900+120*Math.sin(P.t*9));
+        if(P.t<CEL_T-FLY_T && Math.random()<dt*40) sec.particles.push({x:lm.x+rand(-80,80),y:lm.y+rand(-80,80),h:top+100,vx:rand(-40,40),vy:rand(-40,40),vh:rand(400,800),life:rand(.6,1),color:Math.random()<.5?"#ff8a2a":"#ffd166"}); }
+      if(!P.fl){ P.fl=[]; const C=E.C, ax=Math.atan2(lm.y-C.y,lm.x-C.x);
+        for(const s of [-.55,0,.55]) for(let k=1;k<=6;k++){ const a=ax+s, d=k*1500; P.fl.push({x:lm.x+Math.cos(a)*d,y:lm.y+Math.sin(a)*d,t:.9+k*.38+Math.abs(s)*.25,k}); } }
+      for(const f of P.fl) if(at(P,dt,f.t)){ const h=400+f.k*120;
+        burst(sec,f.x,f.y,h,26,150,420,["#ff5a1a","#ffb060","#ffffff"],1.1);
+        (P.sp=P.sp||[]).push({s:fxSprite(sec,P,0xff7a2a,500-f.k*40,f.x,f.y,h,1),t:f.t});
+        tone({f:600-f.k*50,f2:300,dur:.3,type:"triangle",vol:.06/Math.sqrt(f.k)}); }
+      for(const s of (P.sp||[])) s.s.material.opacity=Math.max(0,1-(P.t-s.t)*.5)*fOut(P);
+    }},
+    /* CALM REEF HOLLOW: the water goes glassy and still, slow bubbles rise, and the reef glows in waves */
+    stillpool:{ tick(dt,sec,P,E){
+      const L=mid(E);
+      if(!P.pool){ P.pool=fxMesh(sec,P,new THREE.CircleGeometry(1500,64),new THREE.MeshStandardMaterial({color:0x5ab8c8,metalness:.35,roughness:.08,emissive:0x0a4048,emissiveIntensity:1,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}),L.x,L.y,4);
+        P.pool.rotation.x=-Math.PI/2; P.wv=[]; tone({f:196,dur:3,type:"sine",vol:.05}); tone({f:294,dur:3,type:"sine",vol:.035,delay:.4}); }
+      P.pool.material.opacity=.55*fIn(P,0,.8)*fOut(P); camShake*=Math.pow(.02,dt);
+      for(let k=0;k<5;k++){ const t0=.5+k*.75; if(at(P,dt,t0)){ const m=fxMesh(sec,P,new THREE.RingGeometry(150,260,80),gMat(0x4ac8c8,.7),L.x,L.y,12); m.rotation.x=-Math.PI/2; P.wv.push({m,t0}); tone({f:[392,440,494,587,659][k],dur:1.4,type:"sine",vol:.04}); } }
+      for(const w of P.wv){ const a=P.t-w.t0; w.m.scale.setScalar(1+a*9); w.m.material.opacity=Math.max(0,.7-a*.28)*fOut(P); }
+      if(P.t<CEL_T-FLY_T && Math.random()<dt*24){ const a=rand(0,TAU), r=Math.sqrt(Math.random())*1400;
+        sec.particles.push({x:L.x+Math.cos(a)*r,y:L.y+Math.sin(a)*r,h:0,vx:0,vy:0,vh:rand(40,90),life:rand(2.4,3.4),color:Math.random()<.6?"#bff8ff":"#4ac8c8"}); }
+    }},
+    /* MIRROR HALL: mirror copies of your ship turn, salute and shatter into a rain of glass */
+    mirrors:{ tick(dt,sec,P,E){
+      const S=E.ship;
+      if(!P.mr){ P.mr=[];
+        for(let k=0;k<6;k++){ const a=Math.PI+.35+k/5*(Math.PI-.7), x=S.x+Math.cos(a)*760, y=S.y+Math.sin(a)*640;
+          let m; try{ m=MESH_BUILDERS.mirror(); }catch(e){ m=new THREE.Group(); }
+          m.position.copy(w2s(x,y,40)); m.scale.setScalar(.01); fxAdd(sec,P,m); P.mr.push({m,x,y,a0:Math.atan2(S.y-y,S.x-x),k,gone:false}); } }
+      for(const r of P.mr){ if(r.gone) continue;
+        const u=fIn(P,.3+r.k*.08,.8+r.k*.08); r.m.scale.setScalar(Math.max(.01,1.45*u));
+        const turn=fIn(P,1,1.8), ang=r.a0+angDiff(r.a0,-Math.PI/2)*turn;
+        const sal=P.t>2&&P.t<2.6?Math.sin((P.t-2)/.6*Math.PI)*.7:0;
+        r.m.rotation.set(sal,-ang,0);
+        if(at(P,dt,.3+r.k*.08)){ burst(sec,r.x,r.y,40,10,60,200,["#dfeaff","#ffffff"],.5); tone({f:1760+r.k*120,dur:.2,type:"sine",vol:.03}); }
+        if(at(P,dt,2.1)&&r.k===0) tone({f:523,dur:.5,type:"triangle",vol:.07});
+        if(at(P,dt,2.9+r.k*.13)){ r.gone=true; r.m.visible=false;
+          burst(sec,r.x,r.y,60,40,150,600,["#dfeaff","#ffffff","#9fc8ff","#bfe8ff"],1);
+          for(let j=0;j<3;j++) tone({f:rand(2400,3800),dur:.09,type:"triangle",vol:.035,delay:j*.04}); } }
+      if(P.t>3 && P.t<CEL_T-FLY_T) for(let k=0;k<3;k++) if(Math.random()<dt*45)
+        sec.particles.push({x:S.x+rand(-1400,1400),y:S.y+rand(-1200,900),h:rand(700,1000),vx:rand(-30,30),vy:rand(-30,30),vh:rand(-700,-450),life:rand(1.2,1.8),color:["#dfeaff","#ffffff","#9fc8ff"][k]});
+    }},
+    /* CUSTOMS BLOCKADE: the barrier arms lift in a row, the lights go green, CLEARED */
+    barrier:{ tick(dt,sec,P,E){
+      const S=E.ship, lm=E.lm;
+      if(!P.bar){ P.bar=[];
+        const post=eaM(0x3a4048,{r:.5,m:.7}), red=eaM(0xff3a2a,{e:0x801a10,ei:.6}), wht=eaM(0xeeeeee,{e:0x444444,ei:.3});
+        for(let k=0;k<5;k++){ const f=.12+k*.17, y=S.y+(lm.y+lm.south*.5-S.y)*f, x=S.x-420;
+          const g=new THREE.Group(); g.position.copy(w2s(x,y,0));
+          eaPut(g,new THREE.BoxGeometry(70,240,70),post,0,120,0);
+          const arm=new THREE.Group(); arm.position.y=220; g.add(arm);
+          for(let j=0;j<7;j++) eaPut(arm,new THREE.BoxGeometry(118,34,34),j%2?wht:red,60+j*120,0,0);
+          const lamp=new THREE.Mesh(new THREE.SphereGeometry(30,10,8),new THREE.MeshBasicMaterial({color:0xff3a2a})); lamp.position.y=280; g.add(lamp);
+          fxAdd(sec,P,g); P.bar.push({g,arm,lamp,x,y,t0:.4+k*.32,glow:fxSprite(sec,P,0xff3a2a,180,x,y,280,.8)}); } }
+      for(const b of P.bar){ const u=fIn(P,b.t0,b.t0+.4); b.arm.rotation.z=u*1.4;
+        if(at(P,dt,b.t0)){ tone({f:140,f2:90,dur:.12,type:"square",vol:.08}); tone({f:988,dur:.12,type:"square",vol:.05,delay:.3});
+          b.lamp.material.color.setHex(0x5aff7a); b.glow.material.color.setHex(0x5aff7a); burst(sec,b.x,b.y,280,8,60,180,["#5aff7a"],.5); }
+        b.glow.material.opacity=.8*fOut(P); }
+      if(at(P,dt,2.3)){ stamp(P,"CLEARED","#5aff7a"); tone({f:784,dur:.15,type:"square",vol:.07}); tone({f:1175,dur:.4,type:"square",vol:.07,delay:.14}); camShake=Math.min(camShake+5,9); }
+    }},
+    /* BAZAAR BRAWL: lantern strings light up, silver fireworks, and merchant drones toss coins */
+    lanterns:{ tick(dt,sec,P,E){
+      const L=mid(E), S=E.ship;
+      if(!P.ln){ P.ln=[]; const cols=[0xffb060,0xff7a5a,0xffd166,0xff9ad8];
+        for(let s=0;s<4;s++){ const y=L.y+(s-1.5)*560, x0=L.x-1700, x1=L.x+1700;
+          for(let k=0;k<=16;k++){ const u=k/16, x=x0+(x1-x0)*u, h=620-Math.sin(u*Math.PI)*240;
+            P.ln.push({x,y,h,i:s*17+k,s:fxSprite(sec,P,cols[(k+s)%4],150,x,y,h,0)}); } }
+        P.dr=[]; for(let k=0;k<3;k++){ const m=MESH_BUILDERS.mender(); m.scale.setScalar(3.4); fxAdd(sec,P,m); P.dr.push({m,k}); }
+        P.coins=[]; }
+      if(at(P,dt,.1)) burst(sec,E.lm.x,E.lm.y,E.lm.top*.5,30,120,320,["#ffd166","#ffb060","#ffffff"],1.1);   /* the hall lights its first lamp */
+      for(const l of P.ln){ const t0=.15+l.i*.025; l.s.material.opacity=(P.t>=t0?.95:0)*fOut(P)*(.85+.15*Math.sin(P.t*6+l.i));
+        if(at(P,dt,t0)&&l.i%6===0) tone({f:880+(l.i%17)*40,dur:.08,type:"sine",vol:.03}); }
+      if(P.t>1.2 && P.t<CEL_T-FLY_T){ P.fw=(P.fw||0)-dt;
+        if(P.fw<=0){ P.fw=.28; const x=L.x+rand(-1600,1600), y=L.y+rand(-1400,1400), h=rand(700,1100);
+          burst(sec,x,y,h,34,220,520,["#e8eef4","#ffffff","#c8d4e0","#bfe8ff"],1.1); tone({f:rand(160,260),f2:70,dur:.3,type:"triangle",vol:.05}); } }
+      for(const d of P.dr){ const a=P.t*.9+d.k/3*TAU, x=S.x+Math.cos(a)*520, y=S.y+Math.sin(a)*420, h=320+Math.sin(P.t*3+d.k)*40;
+        d.m.position.copy(w2s(x,y,h)); d.m.rotation.y=-(a+Math.PI/2);
+        d.cd=(d.cd==null?.8+d.k*.3:d.cd)-dt;
+        if(d.cd<=0 && P.t<CEL_T-FLY_T && P.coins.length<36){ d.cd=.35;
+          const c=new THREE.Mesh(new THREE.CylinderGeometry(20,20,5,12),new THREE.MeshBasicMaterial({color:Math.random()<.5?0xffd166:0xd8dce8}));
+          c.userData={x,y,h,vx:(S.x-x)*.9+rand(-80,80),vy:(S.y-y)*.9+rand(-80,80),vh:rand(500,750),r:rand(6,12)}; P.coins.push(fxAdd(sec,P,c));
+          tone({f:rand(2600,3400),dur:.06,type:"square",vol:.03}); } }
+      for(const c of P.coins){ const u=c.userData; u.vh-=1400*dt; u.x+=u.vx*dt; u.y+=u.vy*dt; u.h=Math.max(0,u.h+u.vh*dt);
+        if(u.h===0){ u.vh=Math.abs(u.vh)*.3; u.vx*=.5; u.vy*=.5; }
+        c.position.copy(w2s(u.x,u.y,u.h)); c.rotation.x+=dt*u.r; c.rotation.z+=dt*u.r*.6; }
+    }},
+  });
+  /* the glyph wall texture: rows of glowing runes, drawn once */
+  function glyphTex(){
+    if(glyphTex.t) return glyphTex.t;
+    const c=document.createElement("canvas"); c.width=256; c.height=384; const g=c.getContext("2d"), R=mulberry(9151);
+    g.strokeStyle="rgba(200,190,255,.95)"; g.lineWidth=4; g.lineCap="round"; g.shadowColor="#b8a8ff"; g.shadowBlur=10;
+    g.strokeRect(10,10,236,364);
+    for(let row=0;row<7;row++) for(let col=0;col<4;col++){ const x=34+col*58, y=40+row*48; g.beginPath();
+      for(let s=0;s<3;s++){ g.moveTo(x+R()*30-15,y+R()*30-15); g.lineTo(x+R()*30-15,y+R()*30-15); } g.stroke(); }
+    return glyphTex.t=new THREE.CanvasTexture(c);
+  }
   function startCelebration(sec,T,tr){
     const A=tr.zc, z=ZONES[T.zone], a=arenaD(T.zone);
     A.cel={t:0,fw:0};
@@ -22634,7 +23196,13 @@ const SFZ=(function(){
     if(ship.sector!==lastSector){ lastSector=ship.sector; dropOffscreenBosses(); }
     if(saved30 && !Z.inArena() && !(activeTrial&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zc)) restoreNames();
     if(ZONES[sec.idx]){ buildZone(sec.idx); tickZoneBoss(sec,dt,playerSafe); }
-    for(const e of sec.enemies){ if(e.zc) tickBoss(sec,e,dt); else if(STANDOFF[e.species]!==undefined && !playerSafe) tickSpecies(sec,e,dt); }
+    let gone=null;
+    for(const e of sec.enemies){
+      if(e.zc){ tickBoss(sec,e,dt); if(ZC_NATIVE[e.species] && !playerSafe) tickSpecies(sec,e,dt); }
+      else if((STANDOFF[e.species]!==undefined||PROPS[e.species]) && !playerSafe) tickSpecies(sec,e,dt);
+      if(e.zcDecoy>0){ e.zcDecoy-=dt; if(e.zcDecoy<=0) (gone=gone||[]).push(e); }
+    }
+    if(gone) for(const e of gone){ const k=sec.enemies.indexOf(e); if(k>=0){ sec.enemies.splice(k,1); spawnParticles(sec,e.x,e.y,e.h,"#ffe8a0",12); } }
     tickPerks(dt,sec);
     tickRace(dt);
     tickVisuals(dt);
