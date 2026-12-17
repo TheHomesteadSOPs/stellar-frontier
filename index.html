@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.37.1 pre-alpha · build 112</title>
+<title>Stellar Frontier v5.38.0 pre-alpha · build 113</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.37.1-pre-alpha · b112</span></div>
+    <span style="color:#3d525a">BUILD v5.38.0-pre-alpha · b113</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -7338,6 +7338,7 @@ const RARITY=[
   {name:"PROTOTYPE",css:"var(--rar2)", hex:0x9b6ee8, qMin:1.20,qMax:1.38, w:10},
   {name:"RELIC",    css:"var(--rar3)", hex:0xffd166, qMin:1.38,qMax:1.60, w:2},
   {name:"LEGENDARY",css:"var(--rar4)", hex:0xff7ae0, qMin:1.60,qMax:1.90, w:0}, // craft-only: never drops
+  {name:"UNIQUE",   css:"#ff8a3d",     hex:0xff8a3d, qMin:1.50,qMax:1.60, w:0}, // zone-boss gear only
 ];
 const MAKERS=["Vossler","Kiri-Dyne","Aster Forge","Helion Works","Okuda Yards","Brant & Co"];
 const WTYPES={
@@ -7472,7 +7473,7 @@ function statDesc(it){
 /* ---------- procedural equipment icons ----------
    Every item renders a unique SVG badge: silhouette from slot +
    weapon class, complexity from tier, color from rarity. */
-const RARITY_HEXCSS=["#aab6bd","#7be07b","#9b6ee8","#ffd166"];
+const RARITY_HEXCSS=["#aab6bd","#7be07b","#9b6ee8","#ffd166","#ff7ae0","#ff8a3d"];
 const SLOT_IX={weapon:0,shield:1,engine:2,reactor:3,miner:4};
 function itemIconSVG(it,size){
   const C=RARITY_HEXCSS[it.rarity];
@@ -7600,7 +7601,7 @@ function itemTitleHtml(it){
   return `<span style="display:flex;gap:9px;align-items:flex-start">${itemIconSVG(it,38)}
     <span><span style="color:${R.css}">[T${it.tier}] ${it.name}</span>${itemTypeBadge(it.slot,it.wtype)}
     <span class="desc">${R.name} · QUALITY ${it.quality}%${wt} · ${statDesc(it)}
-    <br>requires ${SLOT_TRACK[it.slot]} level ${it.tier} · slot: ${SLOT_LABEL[it.slot]}</span></span></span>`;
+    <br>requires ${SLOT_TRACK[it.slot]} level ${it.tier} · slot: ${SLOT_LABEL[it.slot]}${sfzItemNote(it)}</span></span></span>`;
 }
 
 /* ---------- ore data ---------- */
@@ -7722,6 +7723,7 @@ function speciesMixFor(danger){
   if(danger>=2) mix.push("skarn","skarn","ceph","corsair");
   if(danger>=3) mix.push("vyx","vyx","vesper","marauder");
   if(danger>=4) mix.push("skarn","vyx","ceph","ceph","marauder");
+  if(window.SFZ) SFZ.mixAdd(mix,danger);
   return mix;
 }
 /* enemy rarity: rolled at spawn; rarer = bigger, tougher, better loot.
@@ -9404,6 +9406,7 @@ function updateTrial(dt,sec){
     const out=ship.vx*ux+ship.vy*uy; if(out>0){ ship.vx-=ux*out*1.6; ship.vy-=uy*out*1.6; }
     if(!tr.wallToast || tr.t-tr.wallToast>6){ tr.wallToast=tr.t; toast(T.wallText||"THE THRONE ROOM IS SEALED — USE THE PORTAL TO LEAVE","var(--hud-amber)"); }
   }
+  if(T.zc){ SFZ.arenaTick(dt,sec,T,tr); return; }
   const sc=trialScale(tr.members.length);
   if(T.kind==="waves"){ trialWavesTick(dt,sec,T,tr,sc); return; }
   if(tr.phase==="grace"){
@@ -9458,6 +9461,7 @@ function trialVictory(sec,T){
 /* leave the arena: "return" after a win, "abandon" by the portal, "defeat" */
 function exitTrial(reason){
   const tr=activeTrial; if(!tr) return;
+  if(TRIALS[tr.trialId]&&TRIALS[tr.trialId].zc){ SFZ.arenaExit(reason); return; }
   const T=TRIALS[tr.trialId], sec=sectors[TRIAL_SECTOR], back=sectors[T.entrySector];
   const sg=trialEntryPoi(T);
   const off=(typeof poiReach==="function"?poiReach(sg):900)+300;
@@ -9488,6 +9492,7 @@ function trialDiscard(){
 }
 /* E inside the arena: only the portal answers */
 function trialInteract(){
+  if(window.SFZ&&SFZ.arenaInteract&&SFZ.arenaInteract()) return;
   const sec=sectors[TRIAL_SECTOR]; if(!sec) return;
   const g=sec.exitGate;
   if(g && dist(ship.x,ship.y,g.x,g.y)<620) exitTrial(activeTrial.phase==="won"?"return":"abandon");
@@ -10780,7 +10785,7 @@ function skillReloadMul(){
   return m;
 }
 function skillRangeMul(){ return skillActive("lance")?1.25:1; }
-function skillSpeedMul(){ return skillActive("phase")?1.70:1; }
+function skillSpeedMul(){ return (skillActive("phase")?1.70:1)*(window.SFZ?SFZ.speedMul():1); }
 function skillIncomingMul(){
   let m=1;
   if(skillActive("ironhide")) m*=0.55;
@@ -10792,6 +10797,7 @@ function skillShieldCapMul(){ return skillActive("aegis")?1.3:1; }
 function skillLootMul(){ return skillActive("windfall")?2:1; }
 /* called whenever the player deals damage to an enemy */
 function onPlayerDamage(amount){
+  try{ if(window.SFZ) SFZ.onDealt(amount); }catch(e){}
   if(skillActive("siphon")) ship.shield=Math.min(ship.shieldMax, ship.shield+amount*0.45);
 }
 
@@ -11369,6 +11375,7 @@ function applyEquip(){
   ship.reactorS  = (e.reactor ? e.reactor.stats.regen : 5)*reM;
   ship.minerS = e.miner ? {rate:e.miner.stats.rate*miM, range:e.miner.stats.range} : null;
   ship.shield=clamp(ship.shield,0,ship.shieldMax);
+  try{ if(window.SFZ) SFZ.applyEquip(); }catch(e){}
   ship.energy=clamp(ship.energy,0,ship.energyMax);
   if(typeof updateShipVisuals==="function") updateShipVisuals();
 }
@@ -13366,6 +13373,108 @@ const MESH_BUILDERS={
   corsair:buildCorsairMeshV2, marauder:buildMarauderMeshV2,
 };
 
+/* ---------- zone challenges: three new enemy types ---------- */
+Object.assign(SPECIES,{
+  shardling:{label:"Shardling", weapon:"proj", color:0x5ab8c8, glow:0x8ff0ff,
+    hp:t=>22+18*t, dmg:t=>5+3.4*t, speed:t=>230+38*t, xp:t=>34+36*t,
+    lore:"living crystal that fires shard bursts and splinters into two when it breaks"},
+  mender:{label:"Mender Drone", weapon:"proj", color:0x3a8a6a, glow:0x7bffc8,
+    hp:t=>30+22*t, dmg:t=>3+2*t, speed:t=>170+28*t, xp:t=>40+42*t,
+    lore:"repair drones that hang back and patch their allies' hulls; kill them first"},
+  slagwright:{label:"Slagwright", weapon:"goop", color:0x6a4a3a, glow:0xff8a3d,
+    hp:t=>48+34*t, dmg:t=>10+6*t, speed:t=>140+22*t, xp:t=>46+50*t,
+    lore:"armoured smelters that leave molten slag mines in their wake"},
+  stoker:{label:"Stoker", weapon:"goop", color:0x5a3a2a, glow:0xffb347,
+    hp:t=>36+26*t, dmg:t=>6+3.6*t, speed:t=>160+26*t, xp:t=>50+52*t,
+    lore:"furnace ships that hang back and stoke their allies: everything near a Stoker takes less damage and hits harder"},
+});
+Object.assign(SPECIES_BASE_LEN,{shardling:34, mender:36, slagwright:40, stoker:38});
+Object.assign(SPECIES_TINT,{shardling:.08, mender:.06, slagwright:.05, stoker:.07});
+Object.assign(SPECIES_SHIP_MUL,{shardling:.95, mender:1, slagwright:1.2, stoker:1.1});
+/* SHARDLING: a cluster of glowing crystal spikes around a dark core */
+function buildShardlingMeshV2(){
+  const grp=new THREE.Group();
+  const cry=eaM(0x5ab8c8,{r:.15,m:.2,flat:true,e:0x2a8aa0,ei:.55}), core=eaM(0x1a2430,{r:.4,m:.6,flat:true});
+  const hot=eaM(0xbff8ff,{e:0x8ff0ff,ei:1.8,r:.1,m:0});
+  eaPut(grp,new THREE.OctahedronGeometry(4.2,0),core,0,0,0,0,0,0,1.3,.8,1);
+  const R=mulberry(411);
+  eaPut(grp,new THREE.ConeGeometry(2.2,12,5),cry,7,0,0,0,0,-Math.PI/2);
+  for(let k=0;k<9;k++){ const a=R()*Math.PI*2, b=(R()-.5)*1.6, l=5+R()*6;
+    const m=eaPut(grp,new THREE.ConeGeometry(1.2+R()*.9,l,4),cry,Math.cos(a)*2-1,Math.sin(b)*3,Math.sin(a)*3.2,0,0,0);
+    m.lookAt(new THREE.Vector3(Math.cos(a)*9-4,Math.sin(b)*7,Math.sin(a)*9)); m.rotateX(Math.PI/2); }
+  eaPut(grp,new THREE.SphereGeometry(1.4,8,6),hot,3.4,0,0);
+  grp.add(eaGlow(0x8ff0ff,16,.35,2,0,0));
+  const eng=eaGlow(0x8ff0ff,12,.3,-6,0,0); grp.add(eng); grp.userData.engine=eng;
+  tintable(grp,cry);
+  return eaFinish(grp,34);
+}
+/* MENDER DRONE: a saucer with a spinning repair ring and an emitter arm */
+function buildMenderMeshV2(){
+  const grp=new THREE.Group();
+  const hullM=eaM(0xd8e2dc,{r:.4,m:.45}), dark=eaM(0x24302c,{r:.5,m:.6}), med=eaM(0x3a8a6a,{r:.45,m:.3});
+  const glow=eaM(0x7bffc8,{e:0x5affb0,ei:1.7,r:.2,m:0}), bell=eaM(0x1a2220,{r:.5,m:.7,ds:true}), hotB=eaB(0xb8ffe0);
+  eaPut(grp,new THREE.SphereGeometry(7,18,10),hullM,0,0,0,0,0,0,1.25,.42,1.25);
+  eaPut(grp,new THREE.SphereGeometry(3.4,12,8),glow,0,2.2,0,0,0,0,1,.6,1);
+  eaPut(grp,new THREE.CylinderGeometry(7.6,7.6,1.2,24),med,0,-.4,0);
+  for(const s of [1,-1]){ eaPut(grp,new THREE.BoxGeometry(5,1.2,2.2),med,0,.2,s*8.4); eaPut(grp,new THREE.BoxGeometry(2.2,1.2,5),med,0,.2,s*1.6); }
+  eaRod(grp,.8,1.1,7,dark,9,-.6,0,8); eaPut(grp,new THREE.SphereGeometry(1.3,10,8),glow,12.8,-.6,0);
+  eaRod(grp,1.6,2,3,dark,-8.6,0,0,8); eaNozzle(grp,1.6,-10.2,0,0,bell,hotB);
+  const ring=new THREE.Group(); ring.userData.noMerge=true;
+  eaPut(ring,new THREE.TorusGeometry(10.5,.45,6,40),glow,0,0,0,Math.PI/2,0,0);
+  for(let k=0;k<4;k++){ const a=k/4*Math.PI*2; eaPut(ring,new THREE.BoxGeometry(1.6,1.6,1.6),med,Math.cos(a)*10.5,0,Math.sin(a)*10.5); }
+  grp.add(ring); grp.userData.spinner=ring;
+  grp.add(eaGlow(0x7bffc8,24,.28,0,2,0));
+  const eng=eaGlow(0x7bffc8,14,.3,-11.5,0,0); grp.add(eng); grp.userData.engine=eng;
+  tintable(grp,med);
+  return eaFinish(grp,36);
+}
+/* SLAGWRIGHT: a squat smelter barge with a molten crucible and a tail chute */
+function buildSlagwrightMeshV2(){
+  const grp=new THREE.Group();
+  const iron=eaM(0x6a4a3a,{r:.7,m:.6,flat:true}), dark=eaM(0x2a201a,{r:.7,m:.7,flat:true}), brass=eaM(0xb08a4a,{r:.45,m:.7});
+  const molten=eaM(0xff8a3d,{e:0xff6a1a,ei:1.9,r:.3,m:0}), bell=eaM(0x221a16,{r:.5,m:.7,ds:true}), hotB=eaB(0xffb060);
+  eaPut(grp,new THREE.BoxGeometry(18,6,11),iron,0,0,0);
+  eaPut(grp,new THREE.BoxGeometry(7,4,8),dark,9,-.6,0,0,0,-.25);
+  eaPut(grp,new THREE.CylinderGeometry(4.4,3.6,5,12),brass,-1,4.4,0);
+  eaPut(grp,new THREE.CylinderGeometry(3.8,3.8,.6,12),molten,-1,7,0);
+  for(const s of [1,-1]){ eaPut(grp,new THREE.BoxGeometry(14,2.4,2.4),dark,-1,-1.6,s*6.6);
+    for(let k=0;k<3;k++) eaPut(grp,new THREE.BoxGeometry(1.4,1,1.4),molten,-6+k*5,1.2,s*5.9); }
+  eaPut(grp,new THREE.BoxGeometry(6,3,4.5),dark,-11,-1.8,0,0,0,.35);
+  eaPut(grp,new THREE.BoxGeometry(2,1,3.4),molten,-13.6,-3,0);
+  eaRod(grp,1.8,2.2,3,dark,-10,2.4,3.6,8); eaNozzle(grp,1.8,-11.8,2.4,3.6,bell,hotB);
+  eaRod(grp,1.8,2.2,3,dark,-10,2.4,-3.6,8); eaNozzle(grp,1.8,-11.8,2.4,-3.6,bell,hotB);
+  grp.add(eaGlow(0xff8a3d,18,.35,-1,8,0));
+  const eng=eaGlow(0xffb060,18,.32,-14,1,0); grp.add(eng); grp.userData.engine=eng;
+  tintable(grp,iron);
+  return eaFinish(grp,40);
+}
+/* STOKER: a furnace hull with a glowing firebox, bellows fins and a spinning ember halo */
+function buildStokerMeshV2(){
+  const grp=new THREE.Group();
+  const iron=eaM(0x5a3a2a,{r:.7,m:.6,flat:true}), dark=eaM(0x221814,{r:.7,m:.7,flat:true}), brass=eaM(0xc09050,{r:.35,m:.8});
+  const fire=eaM(0xffb347,{e:0xff7a1a,ei:2,r:.3,m:0}), bell=eaM(0x1e1612,{r:.5,m:.7,ds:true}), hotB=eaB(0xffc070);
+  eaPut(grp,new THREE.CylinderGeometry(5.2,6.4,16,10),iron,0,0,0,0,0,Math.PI/2);
+  eaPut(grp,new THREE.SphereGeometry(5.2,12,8),iron,8,0,0,0,0,0,1,.9,.9);
+  eaPut(grp,new THREE.BoxGeometry(5,3.4,6.6),fire,6.5,1.4,0);
+  eaPut(grp,new THREE.BoxGeometry(5.6,.8,7.2),brass,6.5,3.4,0);
+  for(const s of [1,-1]){
+    for(let k=0;k<3;k++) eaPut(grp,new THREE.BoxGeometry(3.2,.7,6),dark,-4+k*3.4,.5,s*(6.4+k*.4),0,s*.3,0);
+    eaPut(grp,new THREE.CylinderGeometry(1.1,1.1,7,8),brass,-1,4.6,s*2.6);
+    eaPut(grp,new THREE.SphereGeometry(1.2,8,6),fire,-1,8.4,s*2.6); }
+  eaRod(grp,2,2.4,3,dark,-9,0,0,8); eaNozzle(grp,2,-11,0,0,bell,hotB);
+  const ring=new THREE.Group(); ring.userData.noMerge=true;
+  eaPut(ring,new THREE.TorusGeometry(9.5,.5,6,36),fire,0,0,0,Math.PI/2,0,0);
+  for(let k=0;k<6;k++){ const a=k/6*Math.PI*2; eaPut(ring,new THREE.OctahedronGeometry(1.1,0),fire,Math.cos(a)*9.5,0,Math.sin(a)*9.5); }
+  ring.position.y=1; grp.add(ring); grp.userData.spinner=ring;
+  grp.add(eaGlow(0xffb347,26,.32,2,2,0));
+  const eng=eaGlow(0xffc070,14,.3,-12.5,0,0); grp.add(eng); grp.userData.engine=eng;
+  tintable(grp,iron);
+  return eaFinish(grp,38);
+}
+Object.assign(MESH_BUILDERS,{shardling:buildShardlingMeshV2, mender:buildMenderMeshV2, slagwright:buildSlagwrightMeshV2, stoker:buildStokerMeshV2});
+/* item cards: a unique piece of gear shows its perk and where it came from */
+function sfzItemNote(it){ try{ return (window.SFZ&&SFZ.itemNote)?SFZ.itemNote(it):""; }catch(e){ return ""; } }
+
 /* ---------- goop projectile texture (organic species) ---------- */
 function goopTexture(){
   const c=document.createElement("canvas"); c.width=c.height=64;
@@ -14917,7 +15026,7 @@ function ndContractOffer(q){
 }
 function toggleGmap(){
   if(ship.dead||hailOpen||invOpen||smapOpen||!started) return;
-  if(trialActive()){ toast("NO CHARTS REACH INSIDE THE HOLLOW THRONE","var(--hud-amber)"); return; }
+  if(trialActive()){ toast("NO CHARTS REACH INSIDE "+SECTOR_NAMES[TRIAL_SECTOR].toUpperCase(),"var(--hud-amber)"); return; }
   if(typeof tutorialNote==="function") tutorialNote("map");
   gmapOpen=!gmapOpen;
   $("gmap").style.display=gmapOpen?"flex":"none";
@@ -14925,7 +15034,7 @@ function toggleGmap(){
 }
 function toggleSmap(){
   if(ship.dead||hailOpen||invOpen||gmapOpen||!started) return;
-  if(trialActive()){ toast("NO CHARTS REACH INSIDE THE HOLLOW THRONE","var(--hud-amber)"); return; }
+  if(trialActive()){ toast("NO CHARTS REACH INSIDE "+SECTOR_NAMES[TRIAL_SECTOR].toUpperCase(),"var(--hud-amber)"); return; }
   if(typeof tutorialNote==="function") tutorialNote("map");
   smapOpen=!smapOpen;
   $("smap").style.display=smapOpen?"flex":"none";
@@ -15558,6 +15667,7 @@ function tryInteract(){
   if(docked){ undock(); return; }
   if(window.SFJ&&SFJ.interact()) return;
   if(trialActive()){ trialInteract(); return; }
+  if(window.SFZ&&SFZ.interact()) return;
   const sec=sectors[ship.sector];
   const V=sec.vault;
   if(V && !V.done){
@@ -16096,7 +16206,7 @@ function tipForEntry(e,mode){
   const wt=it.wtype?' · '+WTYPES[it.wtype].label:'';
   let html='<h4 style="color:'+R.css+'">[T'+it.tier+'] '+it.name.toUpperCase()+'</h4>'+
     itemTypeBadge(it.slot,it.wtype)+
-    '<div class="tipfit">'+R.name+' · QUALITY '+it.quality+'%</div>';
+    '<div class="tipfit">'+R.name+' · QUALITY '+it.quality+'%</div>'+sfzItemNote(it);
   html+='<div style="margin-top:5px">'+statLinesHTML(it,!isFitted)+'</div>'+dpsNoteHTML(it);
   const vendorView=mode==="vendor";
   if(!isFitted && fitted && fitted.stats)
@@ -16781,6 +16891,7 @@ async function probeStorage(){
 /* trial patch: a save made inside a trial is written as standing beside the
    gate that leads into it, so a reload never lands in the arena */
 function saveGame(showToast){
+  if(trialActive()&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zc) return SFZ.arenaSave(showToast);
   if(!trialActive()) return saveGameCore(showToast);
   const T=TRIALS[activeTrial.trialId], sg=trialEntryPoi(T);
   const keep={sector:ship.sector, x:ship.x, y:ship.y, sec:sectors[TRIAL_SECTOR]};
@@ -16817,7 +16928,8 @@ async function saveGameCore(showToast){
     captainName:ship.captainName||"", shipName:ship.shipName||"",
     boss:sectors.map(sc=>sc.bossKilledAt||0),
     itemUid,
-    jubilee:ship.jubilee||null
+    jubilee:ship.jubilee||null,
+    zc:ship.zc||null
   };
   if(activeSlot===null) return;   /* no slot chosen — never guess and overwrite one */
   setSaveState("saving");
@@ -16837,6 +16949,7 @@ async function saveGameCore(showToast){
 function loadGame(data){
   resetRunState();
   ship.jubilee=data.jubilee||null;
+  ship.zc=data.zc||null;
   ship.credits=data.credits; Object.assign(ship.xp,data.xp||{});
   if(data.v3hold){
     ship.hold=data.v3hold.map(e=>{
@@ -16988,6 +17101,7 @@ function snapRunState(){
 function resetRunState(){
   ship.markE=null; try{ MARKFX.reset(); }catch(e){}
   try{ if(window.SFJ) SFJ.reset(); }catch(e){}
+  try{ if(window.SFZ) SFZ.reset(); }catch(e){}
   if(!runSnap) return;
   try{ if(poiEvent) endPoiEvent(false,""); }catch(e){}
   poiEvent=null;
@@ -17335,6 +17449,7 @@ function update(dt){
   if(playerSafe && !ship.wasSafe)
     toast(jubSafe?"JUBILEE SHIELD — HOSTILES LOCKED OUT, WEAPONS HOLD":"STATION PERIMETER — HOSTILES LOCKED OUT, WEAPONS HOLD",jubSafe?"#ffd166":"var(--hud-green)");
   ship.wasSafe=playerSafe;
+  try{ if(window.SFZ) SFZ.tick(dt,sec,playerSafe); }catch(err){ console.warn(err); }
   if(stn && stn.shieldFlash>0) stn.shieldFlash-=dt;
 
   /* ---------- sector hazards ---------- */
@@ -17731,7 +17846,7 @@ function update(dt){
         } else {
           best.yield--; best.flash=.3;
           asteroidDepleteFX(best);
-          addOre(best.ore,1);
+          addOre(best.ore,1); if(window.SFZ&&SFZ.perk("prospector")&&Math.random()<.25) addOre(best.ore,1);
           mineToast(oreById(best.ore).name, oreById(best.ore).color, 1);
           tutorialNote("mine");
           addXp("explore",4);
@@ -17791,7 +17906,7 @@ function update(dt){
       if(e.species==="vyx")    standoff=700;
       if(e.species==="swarm")  standoff=0;
       if(e.species==="ceph")   standoff=420;
-      if(e.species==="vesper") standoff=240;
+      if(e.species==="vesper") standoff=240; if(window.SFZ&&SFZ.STANDOFF[e.species]) standoff=SFZ.STANDOFF[e.species];
       /* fan out: head for this enemy's own slot on the ring, not the player's centre */
       if(e.slotA!=null && standoff>0){
         tx=ship.x+Math.cos(e.slotA)*standoff; ty=ship.y+Math.sin(e.slotA)*standoff;
@@ -18236,6 +18351,7 @@ function update(dt){
   }
   if(trialActive()) pr=trialPrompt(pr);
   try{ if(!paused()&&!docked) pr=SFJ.prompt(pr); }catch(e){}
+  try{ if(!paused()&&!docked&&window.SFZ) pr=SFZ.prompt(pr); }catch(e){}
   promptEl.style.display=pr?"block":"none";
   promptEl.textContent=pr;
 
@@ -18264,11 +18380,13 @@ function damageShip(dmg, soft){
       dmg-=absorbed;   // shield not consumed while inverting
     } else {
       ship.shield-=absorbed; dmg-=absorbed;
+      try{ if(window.SFZ) SFZ.shieldHit(absorbed); }catch(e){}
     }
     shieldHit=1;
     if(ship.dmgSndCd<=0){ SND.hitShield(); ship.dmgSndCd=.25; }
   }
   if(dmg>0 && ship.dmgSndCd<=0){ SND.hitHull(); ship.dmgSndCd=.25; }
+  if(window.SFZ) dmg=SFZ.hullHit(dmg);
   ship.hull-=dmg;
   if(!soft) ship.iframes=.06;
   if(ship.hull<=0 && !ship.dead && trialActive()){ ship.hull=1; trialCastOut(); return; }
@@ -18294,8 +18412,9 @@ function killEnemy(sec,e){
   if(typeof tutorialNote==="function") tutorialNote("kill");
   sec.enemies.splice(ix,1);
   try{ markOnKill(sec,e); }catch(err){ console.warn(err); }
+  try{ if(window.SFZ) SFZ.onKill(sec,e); }catch(err){ console.warn(err); }
   const R=ENEMY_RARITY[e.erar];
-  if(e.boss && !e.trialLite){
+  if(e.boss && !e.zc && !e.trialLite){
     sec.bossKilledAt=Date.now();
     sec.drops.push({x:e.x+rand(-30,30),y:e.y+rand(-30,30),kind:"credits",
       credits:1500+e.tier*800});
@@ -20021,7 +20140,8 @@ function markPickTarget(){
   return true;
 }
 /* damage multiplier for a player hit on enemy e */
-function markMul(e){
+function markMul(e){ return markMul0(e)*(window.SFZ?SFZ.dmgMul(e):1); }
+function markMul0(e){
   if(e && e===markTarget()){ e._markHit=.22; return MARK_DMG; }
   return 1;
 }
@@ -20780,6 +20900,1202 @@ const WFX=(function(){
 WFX.init({THREE, scene, forge:WEAPON_FX, geos:BULLET_GEOS, quality:partScale,
   audio:()=>SND.ctxBus()});
 window.WFX=WFX;
+/* ============================================================
+   ZONE CHALLENGES (Dec 16, 2026): per zone a zone boss with unique gear,
+   an arena boss behind an arena gate, and a ring race with medal times.
+   Shared engine + the zone table. Sample batch: Aurora's Veil, Ironreach
+   Expanse, The Silent Maw. Saved in ship.zc.
+   ============================================================ */
+const SFZ=(function(){
+  const Z={};
+  const TTK=[45,60,75,90,100,110,120];          /* zone boss time-to-kill by tier, seconds */
+  const TTL=[34,32,28,26,24,23,22];             /* boss time-to-live if every shot lands */
+  const WAVES=[2,3,3,3,4,4,5];
+  const RINGS=[40,50,60,70,80,90,100];
+  const RING_R=170, SPOT_MIN=6500;
+  const tierOfZ=i=>clamp(SECTOR_TIER[i]|0,0,6);
+  const lvTxt=T=>{ const L=MAP_TIERS[T]&&MAP_TIERS[T].lv; return L?("LV "+L[0]+"-"+L[1]):"TIER "+T; };
+
+  /* ---------- the zone table (sample batch) ---------- */
+  const ZONES={
+    0:{ color:0x5fe0d0, css:"#5fe0d0",
+      boss:{ name:"The Rift Shepherd", species:"ceph", tint:.45, moves:["volley"],
+        intro:"A lurker as big as a frigate drifts out of the veil, herding its brood.",
+        gear:{ name:"Shepherd's Lantern", slot:"reactor", perk:"secondwind" } },
+      arena:{ name:"Rift Sanctum", gate:"Rift Sanctum Gate", art:"Rift Observatory",
+        text:"The gate hums with the brood's song. Inside, the Shepherd's brood nests around their mother.\n\nStep through and the ring seals behind you. Clear the brood and break the Brood Mother.",
+        guards:[["ceph","vesper"],["shardling","vesper","ceph"]], hazards:[],
+        boss:{ name:"The Brood Mother", species:"ceph", tint:.85, moves:["volley","adds"], add:"vesper" } },
+      race:{ name:"Veil Pilgrimage", gate:"Pilgrim's Start Gate" } },
+    3:{ color:0xff8a3d, css:"#ff8a3d",
+      boss:{ name:"Foreman Grist", species:"marauder", tint:.06, moves:["mines","charge","adds"], add:"slagwright",
+        intro:"Foreman Grist runs these rigs, and he does not like visitors.",
+        gear:{ name:"Strip-King Emitter", slot:"miner", perk:"prospector" } },
+      arena:{ name:"Slagfall Crucible", gate:"Crucible Gate", art:"Slagfall Forge", scene:"crucible",
+        text:"Below the forge sits the crucible where the Combine settles disputes.\n\nStep through and the ring seals behind you. Survive the slag floor and the Overseer's crews, then face the Overseer and his crew. His Stoker hardens the whole crew against your fire, and his Tender mends them and can rekindle a fallen Stoker. Break them in the right order.",
+        guards:[["slagwright","raider","raider"],["marauder","mender","corsair"],["slagwright","mender","marauder","corsair"]], hazards:["pools"],
+        boss:{ name:"The Crucible Overseer", species:"marauder", tint:.95, moves:["sweep","mines","charge"], crew:true } },
+      race:{ name:"Tailings Dash", gate:"Tailings Start Gate" } },
+    19:{ color:0xb48cff, css:"#b48cff",
+      boss:{ name:"The Maw-Born", species:"ceph", tint:.72, moves:["pull","fan","adds","sweep"], add:"shardling", addCd:30, addCap:3, addNoSplit:true,
+        intro:"Something the Maw spat out. It drags light, and ships, toward its mouth.",
+        gear:{ name:"Maw Heart", slot:"reactor", perk:"bossbreaker" } },
+      arena:{ name:"The Horizon Pit", gate:"Horizon Pit Gate", art:"Event Horizon Watch",
+        text:"Past this gate the Maw's pull is stronger, and something sings from the bottom of the pit.\n\nStep through and the ring seals behind you. Hold against the pull, wave after wave, and silence the Horizon Seraph.",
+        guards:[["vyx","shardling","mender"],["shardling","shardling","ceph","vyx"],["mender","vyx","vyx","ceph"],["marauder","shardling","mender","vesper"],["vyx","ceph","mender","shardling","marauder"]],
+        hazards:["pull","pools"],
+        boss:{ name:"The Horizon Seraph", species:"vyx", tint:.8, moves:["fan","blink","sweep","adds"], add:"shardling" } },
+      race:{ name:"Gravewell Run", gate:"Gravewell Start Gate" } },
+  };
+  Z.ZONES=ZONES;
+  Z.zone=i=>ZONES[i]||null;
+
+  /* ---------- perks (unique gear) ---------- */
+  const PERKS={
+    bossbreaker:{name:"Bossbreaker",  desc:"+20% damage to bosses and elites"},
+    overcharge: {name:"Overcharge",   desc:"every 6th hit lands for double"},
+    leech:      {name:"Leech",        desc:"4% of damage dealt repairs your hull"},
+    secondwind: {name:"Second Wind",  desc:"a broken shield refills to 40%, once every 30 s"},
+    afterburn:  {name:"Afterburn",    desc:"+25% thrust for 3 s after a kill"},
+    prospector: {name:"Prospector's Luck", desc:"25% chance of an extra ore"},
+    coolrunning:{name:"Cool Running", desc:"+25% energy regen"},
+    arc:        {name:"Arc",          desc:"beam hits jump to a second target at 40%"},
+    splinter:   {name:"Splinter",     desc:"missile hits splash 30% onto two nearby foes"},
+    reflect:    {name:"Reflect",      desc:"15% of shield damage goes back at the nearest foe"},
+    pathfinder: {name:"Pathfinder",   desc:"warp 20% faster"},
+    ironclad:   {name:"Ironclad",     desc:"15% less hull damage"},
+    kindling:   {name:"Kindling",     desc:"hits burn for 3 s (+30% damage over time)"},
+    mending:    {name:"Mending",      desc:"shield regen doubles after 2 s without firing"},
+  };
+  Z.PERKS=PERKS;
+  let perkSet=new Set();
+  function refreshPerks(){
+    const s=new Set(); const eq=ship&&ship.equip;
+    if(eq) for(const k in eq){ const it=eq[k]; if(it&&it.perk&&PERKS[it.perk]) s.add(it.perk); }
+    perkSet=s;
+  }
+  Z.perk=p=>perkSet.has(p);
+  Z.perks=()=>[...perkSet];
+
+  /* ---------- save data ---------- */
+  function D(){
+    if(!ship.zc||typeof ship.zc!=="object") ship.zc={boss:{},arena:{},race:{}};
+    for(const k of ["boss","arena","race"]) if(!ship.zc[k]||typeof ship.zc[k]!=="object") ship.zc[k]={};
+    return ship.zc;
+  }
+  Z.data=D;
+  const bossD=i=>{ const d=D(); return d.boss[i]||(d.boss[i]={kills:0,gear:0,at:0}); };
+  const arenaD=i=>{ const d=D(); return d.arena[i]||(d.arena[i]={clears:0,best:0}); };
+  const raceD=i=>{ const d=D(); return d.race[i]||(d.race[i]={best:0,medal:0,runs:0}); };
+
+  /* ---------- placement: lair, arena gate, race gate in open water ---------- */
+  function obstacles(sec,solidOnly){
+    const out=[];
+    const add=(o,r)=>{ if(o&&isFinite(o.x)&&isFinite(o.y)) out.push([o.x,o.y,r]); };
+    if(sec.station) add(sec.station,(sec.station.dockR||1950)+STATION_SHIELD_R*.45+600);
+    for(const g of sec.gates||[]) add(g,900);
+    for(const p of sec.pois||[]) add(p,Math.max(900,(p.size||400)*1.1+500));
+    for(const n of sec.navpoints||[]) add(n,350);
+    for(const a of sec.asteroids||[]) add(a,(a.r||60)+200);
+    for(const w of sec.wells||[]) add(w,1500);
+    for(const k of (solidOnly?["wrecks","husks","loreNpcs"]:["gasclouds","wrecks","husks","loreNpcs"]))
+      for(const o of (Array.isArray(sec[k])?sec[k]:[])) add(o,(o.r||o.radius||150)+200);
+    if(sec.raceNpc) for(const n of sec.raceNpc.npcs||[]) add(n,500);
+    if(sec.rescue) for(const g of sec.rescue.givers||[]){ add(g.giver,500); add(g.site,500); add(g.crash,500); }
+    if(sec.envoy) add(sec.envoy,500);
+    if(sec.vault) add(sec.vault,1500);
+    try{ if(window.SFJ&&SFJ.route&&SFJ.route().includes(sec.idx)){ const s=SFJ.site(sec.idx); add(s,(SFJ.bubbleR||4200)+900); } }catch(e){}
+    return out;
+  }
+  Z.obstacles=obstacles;
+  function clearance(obs,x,y){
+    let m=Math.min(x,y,SEC_SIZE-x,SEC_SIZE-y)-1500;
+    for(const o of obs){ const d=Math.hypot(x-o[0],y-o[1])-o[2]; if(d<m) m=d; }
+    return m;
+  }
+  Z.clearance=clearance;
+  const siteCache={};
+  /* three spots, far apart, as open as the zone allows; fixed per zone */
+  function sites(i){
+    if(siteCache[i]) return siteCache[i];
+    const sec=sectors[i]; if(!sec) return null;
+    const obs=obstacles(sec), cand=[];
+    for(let gx=2600;gx<=SEC_SIZE-2600;gx+=550) for(let gy=2600;gy<=SEC_SIZE-2600;gy+=550){
+      const c=clearance(obs,gx,gy); if(c>150) cand.push([gx,gy,c]); }
+    cand.sort((a,b)=>b[2]-a[2]);
+    const pickFar=(taken,need)=>{
+      for(const c of cand){ if(taken.every(t=>Math.hypot(c[0]-t[0],c[1]-t[1])>=need)) return c; }
+      return null; };
+    const out=[];
+    for(let need=SPOT_MIN;out.length<3&&need>=2500;need-=500){
+      out.length=0;
+      for(let k=0;k<3;k++){ const c=pickFar(out,need); if(!c) break; out.push(c); }
+    }
+    while(out.length<3) out.push(cand[out.length]||[SEC_SIZE/2,SEC_SIZE/2,0]);
+    /* the biggest opening hosts the boss lair (it roams), then the arena gate, then the race gate */
+    const S={lair:{x:out[0][0],y:out[0][1],clear:out[0][2]}, arena:{x:out[1][0],y:out[1][1],clear:out[1][2]},
+      race:{x:out[2][0],y:out[2][1],clear:out[2][2]}};
+    siteCache[i]=S; return S;
+  }
+  Z.sites=sites;
+
+  /* ---------- unique gear ---------- */
+  function uniqueItem(i){
+    const z=ZONES[i], G=z.boss.gear, T=tierOfZ(i), t=clamp(Math.max(1,T),1,6);
+    let it=null;
+    for(let k=0;k<12;k++){ it=makeItem(G.slot,t,0,G.wtype||null,0); if(!G.wtype||it.wtype===G.wtype) break; }
+    /* stats as if it rolled top-grade Relic quality, then the UNIQUE grade on top */
+    const q=1.55, base=it.quality/100;
+    for(const k in it.stats){
+      const v=it.stats[k];
+      if(["rate","range","speed","turn","energy","drain","warp"].includes(k) && !(G.slot==="miner"&&k==="rate")) continue;
+      it.stats[k]=Math.round(v/base*q*10)/10;
+    }
+    if(G.slot==="engine") it.stats.warp=+(4.6+.55*t*q).toFixed(1);
+    it.rarity=5; it.quality=Math.round(q*100); it.name=G.name; it.perk=G.perk;
+    it.unique="z"+i; it.from=z.boss.name+" · "+SECTOR_NAMES[i];
+    it.value=Math.round(90*Math.pow(t,1.7)*q*q*3.2);
+    return it;
+  }
+  Z.uniqueItem=uniqueItem;
+
+  /* ---------- boss engine (zone bosses and arena bosses) ---------- */
+  function bossDps(T){ return playerRefEHP(Math.max(1,T))/TTL[T]; }
+  function makeBoss(sec,def,T,x,y,opts){
+    opts=opts||{};
+    const sp=def.species, S=SPECIES[sp], t=Math.max(1,T);
+    const ttk=TTK[T]*(opts.ttkMul||1);
+    const hp=ttk*playerRefDPS(t);
+    const baseDps=Math.max(.1,S.dmg(t)*(SPECIES_DPS_FACTOR[S.weapon]||1));
+    const spMul=sp==="raider"?1.3:(SPECIES_SHIP_MUL[sp]||1);
+    const e={
+      species:sp, boss:true, zcBoss:true, erar:3, bossColor:opts.color||0xff3a2a,
+      size:(PLAYER_LEN*0.9/SPECIES_BASE_LEN[sp])*spMul*2.7*1.5, rad:22*spMul*2.7*1.5*.8,
+      hue:def.tint||0, sat:1.05, lum:.9,
+      anchor:{x,y}, anchorR:opts.leash||3400,
+      x, y, h:0, vx:0, vy:0, angle:rand(0,TAU),
+      hull:hp, hullMax:hp,
+      dmg:S.dmg(t)*clamp(.55*bossDps(T)/baseDps,.35,6), speed:S.speed(t)*.95, xp:S.xp(t)*12,
+      crMul:2, eclass:"boss", fireCd:1.5, volleyCd:5, tier:t,
+      name:def.name, state:"patrol", px:x, py:y, flash:0, weave:0, burst:0, burstCd:0,
+      zc:{def, T, moveCd:4, mi:0, enraged:false, shieldT:0, charge:null, pullT:0, budget:.45*bossDps(T)}
+    };
+    if(opts.arena){ e.trialTag=true; e.zcArena=true; }
+    sec.enemies.push(e);
+    return e;
+  }
+  Z.makeBoss=makeBoss;
+  const MOVE_CD={volley:5, fan:6, charge:8, adds:14, shield:16, mines:9, sweep:8, pull:12, blink:9};
+  function hostileShot(sec,e,a,spd,dmg,o){
+    const b=Object.assign({x:e.x,y:e.y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1.8,dmg,hostile:true,sp:e.species,wtier:e.tier,boss:1},o||{});
+    sec.bullets.push(b); return b;
+  }
+  function doMove(sec,e,mv){
+    const Q=e.zc, aim=Math.atan2(ship.y-e.y,ship.x-e.x), cd=MOVE_CD[mv]||8, bud=Q.budget*cd;
+    const snd=k=>{ try{ WFX.snd.enemy(e,k); }catch(err){} };
+    switch(mv){
+      case "volley": snd("goop");
+        for(const o of [-.28,0,.28]) hostileShot(sec,e,aim+o,430,bud/2,{goop:true,size:30,slime:2,life:2.6,seed:rand(0,TAU),sp:"ceph"});
+        break;
+      case "fan": snd("bolt");
+        for(let k=-3;k<=3;k++) hostileShot(sec,e,aim+k*.15,620,bud/3.2,{life:2.2});
+        break;
+      case "sweep": snd("missile");
+        for(let k=0;k<18;k++) hostileShot(sec,e,k/18*TAU+rand(0,.2),520,bud/3,{life:2.6});
+        spawnShock(sec,e.x,e.y,e.h,true);
+        break;
+      case "mines": snd("goop");
+        for(let k=0;k<6;k++){ const a=aim+(k-2.5)*.55, r=rand(380,820);
+          sec.bullets.push({x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r,vx:0,vy:0,life:9,dmg:bud/2.2,hostile:true,goop:true,
+            size:24,slime:.9,seed:rand(0,TAU),sp:"ceph",wtier:e.tier,boss:1,zcMine:1}); }
+        toast(e.name.toUpperCase()+" SEEDS SLAG MINES","var(--hud-amber)",2.5);
+        break;
+      case "charge":
+        Q.charge={t:0,ax:ship.x,ay:ship.y,hit:false,dmg:bud};
+        toast(e.name.toUpperCase()+" LINES UP A CHARGE","var(--hud-red)",2);
+        break;
+      case "adds": {
+        const live=sec.enemies.filter(o=>o.zcAdd&&o.zcOwner===e).length, cap=Q.def.addCap||4;
+        if(live<cap){ const sp=Q.def.add||"raider";
+          for(let k=0;k<Math.min(2,cap-live);k++){ const a=rand(0,TAU);
+            const g=spawnEventEnemy(sec,sp,e.tier,1,e.x+Math.cos(a)*420,e.y+Math.sin(a)*420,{cls:ENEMY_CLASSES[0],anchor:e.anchor});
+            g.anchorR=e.anchorR; g.zcAdd=true; g.zcOwner=e; g.evTag=false; if(e.zcArena) g.trialTag=true; if(Q.def.addNoSplit) g.zcBossPart=true; }
+          Q.addT=Q.def.addCd||0;
+          toast(e.name.toUpperCase()+" CALLS FOR HELP","var(--hud-red)",2); }
+        break; }
+      case "shield":
+        Q.shieldT=4; toast(e.name.toUpperCase()+" RAISES A SHIELD","var(--hud-amber)",2);
+        break;
+      case "pull":
+        Q.pullT=3.2; toast(e.name.toUpperCase()+" DRAGS YOU IN — THRUST AWAY","var(--hud-red)",2.5);
+        break;
+      case "blink": {
+        spawnParticles(sec,e.x,e.y,e.h,"#c09aff",16);
+        const a=rand(0,TAU), r=rand(650,900);
+        e.x=clamp(ship.x+Math.cos(a)*r,400,SEC_SIZE-400); e.y=clamp(ship.y+Math.sin(a)*r,400,SEC_SIZE-400); e.vx=e.vy=0;
+        spawnParticles(sec,e.x,e.y,e.h,"#c09aff",16); spawnShock(sec,e.x,e.y,e.h,false);
+        break; }
+    }
+  }
+  function tickBoss(sec,e,dt){
+    const Q=e.zc; if(!Q) return;
+    const dS=dist(e.x,e.y,ship.x,ship.y), engaged=dS<2000 && e.hull<e.hullMax*.999 || dS<1500;
+    if(!Q.enraged && Q.T>=2 && e.hull<=e.hullMax/3){
+      Q.enraged=true; e.speed*=1.18; Q.budget*=1.25; e.bossColor=0xff2a10;
+      toast(e.name.toUpperCase()+" ENRAGES","var(--hud-red)",3); try{ SND.hail(); }catch(err){}
+    }
+    if(Q.shieldT>0){ Q.shieldT-=dt; if(Math.random()<dt*14) spawnParticles(sec,e.x+rand(-60,60),e.y+rand(-60,60),e.h,"#fff3c4",1); }
+    if(Q.pullT>0){
+      Q.pullT-=dt;
+      const dx=e.x-ship.x, dy=e.y-ship.y, d=Math.hypot(dx,dy)||1;
+      if(d<2800 && d>e.rad+40){ const f=(170+38*Q.T)*(Q.enraged?1.2:1); ship.vx+=dx/d*f*dt; ship.vy+=dy/d*f*dt; }
+      if(Math.random()<dt*20) sec.particles.push({x:ship.x+rand(-300,300),y:ship.y+rand(-300,300),h:0,vx:dx/d*500,vy:dy/d*500,vh:0,life:.5,color:"#b48cff"});
+    }
+    if(Q.charge){
+      const C=Q.charge; C.t+=dt;
+      if(C.t<.8){ e.vx*=.8; e.vy*=.8; e.flash=.1; if(Math.random()<dt*30) spawnParticles(sec,e.x,e.y,e.h,"#ff6a3a",1); }
+      else if(C.t<1.75){
+        const a=Math.atan2(C.ay-e.y,C.ax-e.x), sp=1500;
+        if(C.t-dt<.8) C.a=a;
+        e.angle=C.a; e.x=clamp(e.x+Math.cos(C.a)*sp*dt,300,SEC_SIZE-300); e.y=clamp(e.y+Math.sin(C.a)*sp*dt,300,SEC_SIZE-300); e.vx=e.vy=0;
+        if(!C.hit && dist(e.x,e.y,ship.x,ship.y)<e.rad+46){ C.hit=true; if(ship.iframes<=0) damageShip(C.dmg); camShake=Math.min(camShake+8,14);
+          spawnParticles(sec,ship.x,ship.y,0,"#ffb070",14); }
+      } else Q.charge=null;
+    }
+    if(Q.addT>0) Q.addT-=dt;
+    if(!engaged) return;
+    Q.moveCd-=dt*(Q.enraged?1.3:1);
+    if(Q.moveCd<=0 && !Q.charge){
+      let mv=Q.def.moves[Q.mi%Q.def.moves.length];
+      if(mv==="adds" && Q.addT>0 && Q.def.moves.length>1){ Q.mi++; mv=Q.def.moves[Q.mi%Q.def.moves.length]; }
+      Q.mi++;
+      doMove(sec,e,mv);
+      Q.moveCd=(MOVE_CD[mv]||8)*(Q.def.moves.length>1?.7:1);
+    }
+  }
+  Z.tickBoss=tickBoss; Z.doMove=doMove;
+
+  /* ---------- new enemy types: shardling, mender, slagwright ---------- */
+  const STANDOFF={shardling:300, mender:650, slagwright:400, stoker:750};
+  Z.STANDOFF=STANDOFF;
+  for(const k in STANDOFF) ENEMY_STANDOFF[k]=STANDOFF[k];
+  Object.assign(SPECIES_BLIP,{shardling:"#8ff0ff",mender:"#7bffc8",slagwright:"#ff8a3d",stoker:"#ffb347"});
+  Z.mixAdd=function(m,danger){
+    if(danger>=2) m.push("shardling","slagwright");
+    if(danger>=3) m.push("mender","stoker");
+    if(danger>=4) m.push("shardling","mender");
+  };
+  /* a stoker's buff: allies take less damage and hit harder while it lasts */
+  function buff(o,hard,dmgB,dur){
+    if(!o.zcHard||o.zcHard.m>hard) o.zcHard={t:dur,m:hard}; else o.zcHard.t=Math.max(o.zcHard.t,dur);
+    if(!o.zcDmgB){ o.zcDmgB=dmgB; o.dmg*=dmgB; if(o.zc) o.zc.budget*=dmgB; }
+  }
+  function unbuff(o){ o.zcHard=null; if(o.zcDmgB){ o.dmg/=o.zcDmgB; if(o.zc) o.zc.budget/=o.zcDmgB; o.zcDmgB=0; } }
+  Z.buff=buff;
+  const CREW={hard:.4, dmg:1.3, range:2400}, WILD={hard:.75, dmg:1.15, range:1100};
+  Z.CREW=CREW; Z.WILD=WILD;
+  function tickSpecies(sec,e,dt){
+    const dS=dist(e.x,e.y,ship.x,ship.y);
+    if(e.species==="stoker"){
+      const P=e.zcCrew?CREW:WILD;
+      e.buffT=(e.buffT||0)-dt;
+      if(e.buffT<=0){ e.buffT=.25; e.buffList=[];
+        for(const o of sec.enemies){ if(o===e||o.hull<=0||o.species==="stoker") continue;
+          if(dist(e.x,e.y,o.x,o.y)<P.range){ buff(o,P.hard,P.dmg,.6); e.buffList.push(o); } } }
+      if(e.buffList) for(const o of e.buffList) if(o.hull>0 && Math.random()<dt*6)
+        sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:o.x,h2:o.h,y2:o.y,color:"#ffb347",w:1.6,sp:"skarn",tier:e.tier});
+    }
+    if(e.species==="mender"){
+      e.healCd=(e.healCd===undefined?rand(1,2.5):e.healCd)-dt;
+      if(e.healCd<=0){
+        let best=null,bd=e.zcTender?2600:900, bf=2;
+        for(const o of sec.enemies){ if(o===e||o.hull>=o.hullMax*.98) continue; const d=dist(e.x,e.y,o.x,o.y);
+          if(e.zcTender){ const f=o.hull/o.hullMax; if(d<bd&&f<bf){bf=f;best=o;} } else if(d<bd){bd=d;best=o;} }
+        const amt=o=>e.zcTender?(o.boss?.04:.10):(o.boss?.02:.12);
+        if(best){ e.healCd=2.5; best.hull=Math.min(best.hullMax,best.hull+best.hullMax*amt(best)); e.healT=.45; e.healTo=best;
+          spawnParticles(sec,best.x,best.y,best.h,"#7bffc8",6); }
+        else e.healCd=.6;
+      }
+      if(e.healT>0){ e.healT-=dt; const o=e.healTo;
+        if(o&&sec.enemies.includes(o)) sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:o.x,h2:o.h,y2:o.y,color:"#7bffc8",w:2.2,sp:"skarn",tier:e.tier}); }
+    }
+    if(e.state!=="hunt") return;
+    e.zcFire=(e.zcFire===undefined?rand(.5,1.5):e.zcFire)-dt;
+    if(e.zcFire>0) return;
+    const aim=Math.atan2(ship.y-e.y,ship.x-e.x);
+    const snd=k=>{ try{ WFX.snd.enemy(e,k); WFX.enemyMuzzle(sec,e); }catch(err){} };
+    if(e.species==="shardling" && dS<760){
+      e.zcFire=1.9-e.tier*.08; snd("bolt");
+      for(const o of [-.13,0,.13]) sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim+o)*780,vy:Math.sin(aim+o)*780,life:1.2,dmg:e.dmg*.5,hostile:true,sp:"vyx",wtier:e.tier});
+    } else if(e.species==="mender" && dS<720){
+      e.zcFire=2.2; snd("bolt");
+      sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*700,vy:Math.sin(aim)*700,life:1.4,dmg:e.dmg,hostile:true,sp:"skarn",wtier:e.tier});
+    } else if(e.species==="stoker" && dS<900){
+      e.zcFire=2.6; snd("bolt");
+      sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*560,vy:Math.sin(aim)*560,life:1.8,dmg:e.dmg*.9,hostile:true,goop:true,size:18,slime:.5,seed:rand(0,TAU),sp:"ceph",wtier:e.tier});
+    } else if(e.species==="slagwright"){
+      e.zcFire=2.3-e.tier*.06;
+      if(dS<1400){
+        const bx=e.x-Math.cos(e.angle)*e.rad*1.4, by=e.y-Math.sin(e.angle)*e.rad*1.4;
+        sec.bullets.push({x:bx,y:by,vx:0,vy:0,life:9,dmg:e.dmg,hostile:true,goop:true,size:20,slime:.8,seed:rand(0,TAU),sp:"ceph",wtier:e.tier,zcMine:1});
+        try{ WFX.snd.enemy(e,"goop"); }catch(err){}
+        if(dS<620 && Math.random()<.5) sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(aim)*450,vy:Math.sin(aim)*450,life:1.6,dmg:e.dmg*.8,hostile:true,goop:true,size:16,slime:.6,seed:rand(0,TAU),sp:"ceph",wtier:e.tier});
+      }
+    } else e.zcFire=.3;
+  }
+  Z.tickSpecies=tickSpecies;
+
+  /* ---------- perk effects ---------- */
+  let hits=0, lastWt=null, abT=0, swCd=0, prevShield=0, idleFire=0;
+  const pending=[];
+  function nearestOther(sec,e,r){ let best=null,bd=r; for(const o of sec.enemies){ if(o===e||o.hull<=0) continue; const d=dist(e.x,e.y,o.x,o.y); if(d<bd){bd=d;best=o;} } return best; }
+  let lastTarget=null;
+  Z.dmgMul=function(e){
+    let m=1; lastTarget=e; lastWt=ship.weapon?ship.weapon.wtype:null;
+    if(e&&e.zc&&e.zc.shieldT>0) m*=.15;
+    if(e&&e.zcHard&&e.zcHard.t>0) m*=e.zcHard.m;
+    if(perkSet.has("bossbreaker") && e && (e.boss||e.erar>=2)) m*=1.2;
+    if(perkSet.has("overcharge") && lastWt!=="beam"){ hits++; if(hits%6===0){ m*=2; if(e) e.flash=.25; } }
+    return m;
+  };
+  Z.onDealt=function(amount){
+    if(!(amount>0)) return;
+    const sec=sectors[ship.sector], e=lastTarget;
+    if(perkSet.has("leech")) ship.hull=Math.min(ship.hullMax,ship.hull+amount*.04);
+    if(perkSet.has("kindling") && e){ const per=amount*.3/3; e.zcBurn={t:3,dps:Math.max(per,(e.zcBurn&&e.zcBurn.t>0)?e.zcBurn.dps:0)}; }
+    if(perkSet.has("arc") && lastWt==="beam" && e && sec){ const o=nearestOther(sec,e,460);
+      if(o){ o.hull-=amount*.4; o.flash=.1; sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:o.x,h2:o.h,y2:o.y,color:"#9fe8ff",w:1.4}); if(o.hull<=0) pending.push(o); } }
+    if(perkSet.has("splinter") && lastWt==="missile" && e && sec){
+      const near=sec.enemies.filter(o=>o!==e&&o.hull>0&&dist(o.x,o.y,e.x,e.y)<320).slice(0,2);
+      for(const o of near){ o.hull-=amount*.3; o.flash=.15; if(o.hull<=0) pending.push(o); }
+      spawnParticles(sec,e.x,e.y,e.h,"#ffb84d",5);
+    }
+  };
+  Z.hullHit=function(d){ return perkSet.has("ironclad")?d*.85:d; };
+  Z.shieldHit=function(absorbed){
+    if(!perkSet.has("reflect")||!(absorbed>0)) return;
+    const sec=sectors[ship.sector]; let tgt=null,bd=1500;
+    for(const e of sec.enemies){ const d=dist(ship.x,ship.y,e.x,e.y); if(d<bd){bd=d;tgt=e;} }
+    if(tgt){ tgt.hull-=absorbed*.15; tgt.flash=.15; if(tgt.hull<=0) pending.push(tgt); }
+  };
+  Z.speedMul=()=>abT>0?1.25:1;
+  Z.applyEquip=function(){
+    refreshPerks();
+    if(perkSet.has("pathfinder")&&ship.engineS) ship.engineS.warpMult*=1.2;
+    if(perkSet.has("coolrunning")) ship.reactorS*=1.25;
+  };
+  function tickPerks(dt,sec){
+    if(abT>0) abT-=dt;
+    if(swCd>0) swCd-=dt;
+    if(perkSet.has("secondwind") && ship.shieldMax>0 && prevShield>.5 && ship.shield<=.5 && swCd<=0){
+      ship.shield=ship.shieldMax*.4; swCd=30; toast("SECOND WIND — SHIELD RESTORED","var(--hud-green)",2);
+      spawnParticles(sec,ship.x,ship.y,0,"#9df0cf",10);
+    }
+    prevShield=ship.shield;
+    idleFire=keys.Space?0:idleFire+dt;
+    if(perkSet.has("mending") && idleFire>2 && ship.shield<ship.shieldMax)
+      ship.shield=Math.min(ship.shieldMax,ship.shield+ship.shieldS*dt);
+    for(const e of sec.enemies){
+      if(e.zcHard){ e.zcHard.t-=dt; if(e.zcHard.t<=0) unbuff(e); else if(Math.random()<dt*5) spawnParticles(sec,e.x+rand(-30,30),e.y+rand(-30,30),e.h,"#ffb347",1); }
+      if(e.zcBurn&&e.zcBurn.t>0){ e.zcBurn.t-=dt; e.hull-=e.zcBurn.dps*dt; if(Math.random()<dt*8) spawnParticles(sec,e.x,e.y,e.h,"#ff8a3d",1); if(e.hull<=0) pending.push(e); }
+    }
+    while(pending.length){ const e=pending.pop(); if(e.hull<=0 && sec.enemies.includes(e)) killEnemy(sec,e); }
+  }
+
+  /* ---------- kills: unique gear, splitters, afterburn ---------- */
+  Z.onKill=function(sec,e){
+    if(perkSet.has("afterburn")) abT=3;
+    if(e.species==="shardling" && !e.zcMini && !e.zcBossPart){
+      for(let k=0;k<2;k++){ const a=e.angle+(k?1:-1)*Math.PI/2;
+        const m=spawnEventEnemy(sec,"shardling",e.tier,0,e.x+Math.cos(a)*60,e.y+Math.sin(a)*60,{cls:ENEMY_CLASSES[0],hullMul:.35,anchor:e.anchor});
+        m.zcMini=true; m.size*=.62; m.rad*=.62; m.xp*=.3; m.evTag=!!e.evTag; m.trialTag=!!e.trialTag; if(e.anchorR) m.anchorR=e.anchorR;
+        m.vx=Math.cos(a)*260; m.vy=Math.sin(a)*260; m.state="hunt"; m.name="Shard Fragment";
+        if(e.zcAdd){ m.zcAdd=true; m.zcOwner=e.zcOwner; } }
+      spawnParticles(sec,e.x,e.y,e.h,"#8ff0ff",14);
+    }
+    if(e.zcBoss && !e.zcArena) bossKilled(sec,e);
+  };
+  function bossKilled(sec,e){
+    const i=sec.idx, b=bossD(i), first=!b.gear;
+    b.kills++; b.at=Date.now();
+    const drop=first||Math.random()<.2;
+    if(drop){ b.gear=1; sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"item",item:uniqueItem(i)}); }
+    toast(e.name.toUpperCase()+" FALLS"+(drop?" — "+ZONES[i].boss.gear.name.toUpperCase()+" DROPPED":"")+" · BACK IN 15 MINUTES","#ff8a3d",6,true);
+    try{ SND.questDone(); }catch(err){}
+    for(const o of sec.enemies) if(o.zcOwner===e){ o.anchor=null; o.zcOwner=null; }
+    bossLive[i]=null;
+  }
+
+  /* ---------- zone boss spawning ---------- */
+  const RESPAWN=15*60*1000, bossLive={};
+  Z.bossLive=i=>bossLive[i]||null;
+  Z.bossReady=i=>Date.now()>(bossD(i).at||0)+RESPAWN;
+  function tickZoneBoss(sec,dt,playerSafe){
+    const i=sec.idx, z=ZONES[i]; if(!z||sec.trial) return;
+    const S=sites(i), L=S.lair, dL=dist(ship.x,ship.y,L.x,L.y);
+    let e=bossLive[i];
+    if(e && !sec.enemies.includes(e)) e=bossLive[i]=null;
+    if(!e && dL<SPOT_MIN && !playerSafe && Z.bossReady(i)){
+      e=bossLive[i]=makeBoss(sec,z.boss,tierOfZ(i),L.x+rand(-300,300),L.y+rand(-300,300),{color:z.color});
+      toast("⚠ "+z.boss.name.toUpperCase()+" — "+z.boss.intro.toUpperCase(),"var(--hud-red)",5);
+      try{ SND.hail(); }catch(err){}
+    } else if(e && dL>SPOT_MIN+4500){
+      /* out of reach: it returns to its lair whole, and the pirate raids are free to come again */
+      const ix=sec.enemies.indexOf(e); if(ix>=0) sec.enemies.splice(ix,1);
+      for(let k=sec.enemies.length-1;k>=0;k--) if(sec.enemies[k].zcOwner===e) sec.enemies.splice(k,1);
+      bossLive[i]=null;
+    }
+  }
+  function dropOffscreenBosses(){
+    for(const k in bossLive){ const e=bossLive[k]; if(!e) continue; if(+k===ship.sector) continue;
+      const sec=sectors[k]; if(sec){ const ix=sec.enemies.indexOf(e); if(ix>=0) sec.enemies.splice(ix,1);
+        for(let j=sec.enemies.length-1;j>=0;j--) if(sec.enemies[j].zcOwner===e) sec.enemies.splice(j,1); }
+      bossLive[k]=null; }
+  }
+
+  /* ---------- arenas (built on the trial engine) ---------- */
+  const arenaCache={};
+  let saved30=null;
+  function arenaT(i){
+    const id="zc_"+i;
+    if(!TRIALS[id]){ const z=ZONES[i], T=tierOfZ(i);
+      TRIALS[id]={ id, zc:true, zone:i, name:z.arena.name, saga:null, tier:Math.max(1,T), zt:T, entrySector:i, entryPoi:z.arena.gate,
+        arenaR:4300, minMembers:1, maxMembers:1, wallText:"THE ARENA IS SEALED — USE THE PORTAL TO LEAVE" }; }
+    return TRIALS[id];
+  }
+  Z.arenaT=arenaT;
+  function arenaSector(T){
+    let sec=arenaCache[T.id]; const C=trialCenter(), z=ZONES[T.zone];
+    if(!sec){
+      const st=sites(T.zone).arena;
+      sec={ idx:TRIAL_SECTOR, name:T.name, danger:Math.max(1,sectors[T.zone].danger), tier:T.zt, visited:true, trial:T.id, zcArena:T.zone,
+        rng:mulberry(5151+T.zone), asteroids:[], gates:[], station:null, envoy:null,
+        enemies:[], bullets:[], missiles:[], drops:[], particles:[], beamFX:[], shocks:[],
+        nebula:{hue:Math.round(new THREE.Color(z.color).getHSL({h:0,s:0,l:0}).h*360), x:C.x, y:C.y-2600}, group:null,
+        haz:{t:0, warned:false, stormOn:false, sporeT:0, ghostT:0},
+        oreW:ORES.map(()=>0), gasW:GASES.map(()=>0), fields:[], gasclouds:[], pois:[],
+        wrecks:[], husks:[], navpoints:[], wells:[], planets:[] };
+      sec.gates.push({x:C.x, y:C.y+T.arenaR*.86, to:T.zone, pulse:0, mesh:null, link:{x:st.x,y:st.y}, trialExit:true});
+      sec.exitGate=sec.gates[0];
+      arenaCache[T.id]=sec;
+    }
+    for(const k of ["enemies","bullets","missiles","drops","particles","beamFX","shocks"]) sec[k].length=0;
+    sec.bossKilledAt=0; sec.zcPools=[];
+    return sec;
+  }
+  function setArenaNames(T){
+    if(!saved30) saved30={name:SECTOR_NAMES[TRIAL_SECTOR], theme:THEMES[TRIAL_SECTOR], tier:SECTOR_TIER[TRIAL_SECTOR], danger:SECTOR_DANGER[TRIAL_SECTOR]};
+    const z=ZONES[T.zone], hsl={h:0,s:0,l:0}; new THREE.Color(z.color).getHSL(hsl);
+    SECTOR_NAMES[TRIAL_SECTOR]=T.name; SECTOR_TIER[TRIAL_SECTOR]=T.zt; SECTOR_DANGER[TRIAL_SECTOR]=Math.max(1,sectors[T.zone].danger);
+    THEMES[TRIAL_SECTOR]=Object.assign({},saved30.theme||{},{tag:"A sealed arena beyond the "+z.arena.gate, hue:Math.round(hsl.h*360), pois:[]});
+  }
+  function restoreNames(){
+    if(!saved30) return;
+    SECTOR_NAMES[TRIAL_SECTOR]=saved30.name; THEMES[TRIAL_SECTOR]=saved30.theme; SECTOR_TIER[TRIAL_SECTOR]=saved30.tier; SECTOR_DANGER[TRIAL_SECTOR]=saved30.danger;
+    saved30=null;
+  }
+  Z.restoreNames=restoreNames;
+  function dressArena(sec,T){
+    if(!sec.group || sec.group.userData.zcDressed) return;
+    const C=trialCenter(), z=ZONES[T.zone];
+    try{ const art=z.arena.scene==="crucible"?buildCrucible(z.color):SFR.poi(z.arena.art,1500,T.zone);
+      if(art){ art.position.copy(w2s(C.x,C.y-3000,0)); sec.group.add(art); sec.group.userData.zcArt=art; } }catch(e){}
+    try{ const th=buildThrone(z.color); th.position.copy(w2s(C.x,C.y,0)); th.visible=false; sec.group.add(th); sec.group.userData.zcThrone=th; }catch(e){}
+    const wall=new THREE.Mesh(new THREE.TorusGeometry(T.arenaR,26,8,160),
+      new THREE.MeshBasicMaterial({color:z.color,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+    wall.rotation.x=Math.PI/2; wall.position.copy(w2s(C.x,C.y,0)); sec.group.add(wall); sec.group.userData.zcWall=wall;
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:z.color,transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.scale.set(T.arenaR*2.2,T.arenaR*2.2,1); glow.position.copy(w2s(C.x,C.y,-400)); sec.group.add(glow);
+    sec.group.userData.zcDressed=true;
+  }
+  Z.arenaOffer=function(i){
+    const z=ZONES[i], T=arenaT(i), a=arenaD(i), R=arenaRewards(i,!a.clears);
+    trialChoiceOpen=true;
+    openNpcChat(z.arena.gate.toUpperCase(), z.arena.name.toUpperCase()+" · ARENA", z.arena.text,
+      {color:z.css, offer:{kind:"ARENA · INSTANCED",
+        objective:"Clear "+WAVES[T.zt]+" waves, then break "+z.arena.boss.name+(z.arena.boss.crew?" and his crew":""),
+        location:z.arena.name+", a sealed arena behind the gate",
+        cr:R.cr, xp:{track:"combat",amt:R.xp},
+        note:"SOLO · RECOMMENDED "+lvTxt(T.zt)+(a.clears?" · CLEARED "+a.clears+"×":" · FIRST CLEAR: BONUS GEAR")+" · DYING CASTS YOU OUT WITH NOTHING LOST"},
+       onAccept:()=>{ trialChoiceOpen=false; Z.enterArena(i); },
+       onDecline:()=>{ trialChoiceOpen=false; }});
+  };
+  function arenaRewards(i,first){
+    const T=tierOfZ(i);
+    return first?{cr:800+900*T, xp:150+110*T, items:1}:{cr:Math.round((800+900*T)*.35), xp:Math.round((150+110*T)*.4), items:Math.random()<.25?1:0};
+  }
+  Z.arenaRewards=arenaRewards;
+  Z.enterArena=function(i){
+    const T=arenaT(i); if(activeTrial) return false;
+    if(poiEvent) endPoiEvent(false);
+    if(race) endRace("");
+    setArenaNames(T);
+    const sec=arenaSector(T);
+    sectors[TRIAL_SECTOR]=sec;
+    const seed=((Date.now()&0x7fffffff)^Math.floor(Math.random()*0x7fffffff))>>>0;
+    activeTrial={ trialId:T.id, sagaId:null, instanceId:"solo-"+seed.toString(36), seed, rng:mulberry(seed),
+      members:[{id:"local",ready:true}], phase:"ready", wave:0, t:0, startedAt:Date.now(),
+      firstClear:!arenaD(i).clears, enraged:false, out:null, log:[], zc:{wave:0, waveT:0, boss:null, pool:0, pull:0} };
+    const C=trialCenter();
+    ship.sector=TRIAL_SECTOR;
+    ship.x=C.x+rand(-150,150); ship.y=C.y+T.arenaR*.7; ship.vx=ship.vy=0;
+    ship.angle=-Math.PI/2; camYaw=0; camInit=false;
+    try{ SND.jump(); }catch(e){}
+    showSector(TRIAL_SECTOR);
+    dressArena(sec,T);
+    updateHud(true);
+    toast("THE RING SEALS BEHIND YOU — "+T.name.toUpperCase(),"var(--hud-amber)",5);
+    return true;
+  };
+  const ARENA_READY=6;
+  function guardCls(T){ return T<=1?ENEMY_CLASSES[0]:T<=4?ENEMY_CLASSES[1]:ENEMY_CLASSES[2]; }
+  function spawnWave(sec,T,tr){
+    const z=ZONES[T.zone], list=z.arena.guards[(tr.zc.wave-1)%z.arena.guards.length], C=trialCenter(), r=tr.rng;
+    for(const sp of list){
+      const a=r()*TAU, d=900+r()*1500;
+      const g=spawnEventEnemy(sec,sp,T.tier,tr.zc.wave>=WAVES[T.zt]?1:0,C.x+Math.cos(a)*d,C.y+Math.sin(a)*d,{cls:guardCls(T.zt),anchor:{x:C.x,y:C.y}});
+      g.evTag=false; g.trialTag=true; g.anchorR=T.arenaR*.85; g.state="hunt";
+    }
+  }
+  /* run from updateTrial for arena trials (after the wall) */
+  Z.arenaTick=function(dt,sec,T,tr){
+    const A=tr.zc, z=ZONES[T.zone];
+    if(tr.phase==="ready"){ if(tr.t>=ARENA_READY){ tr.phase="fight"; A.wave=1; spawnWave(sec,T,tr);
+        try{ SND.hail(); }catch(e){} toast("WAVE 1 OF "+WAVES[T.zt],"var(--hud-red)",3); } return; }
+    if(tr.phase==="won"){ wonTick(dt,sec,T,tr); return; }
+    if(tr.phase!=="fight") return;
+    arenaHazards(dt,sec,T,tr);
+    const guards=sec.enemies.filter(e=>e.trialTag&&!e.zcBoss);
+    if(!A.boss){
+      if(!guards.length){
+        if(A.wave<WAVES[T.zt]){ A.wave++; spawnWave(sec,T,tr); toast("WAVE "+A.wave+" OF "+WAVES[T.zt],"var(--hud-red)",3); try{ SND.hail(); }catch(e){} }
+        else { const C=trialCenter();
+          A.boss=makeBoss(sec,z.arena.boss,T.zt,C.x,C.y-1200,{arena:true,color:z.color,leash:T.arenaR*.85,ttkMul:.85});
+          A.boss.anchor={x:C.x,y:C.y}; A.boss.state="hunt";
+          if(z.arena.boss.crew){ spawnCrew(sec,T,tr);
+            toast(z.arena.boss.name.toUpperCase()+" AND HIS CREW ENTER — THE STOKER HARDENS THEM, THE TENDER MENDS THEM","var(--hud-red)",6); }
+          else toast(z.arena.boss.name.toUpperCase()+" ENTERS THE ARENA","var(--hud-red)",4);
+          try{ SND.hail(); }catch(e){} }
+      }
+      return;
+    }
+    if(A.crew) tickCrew(dt,sec,T,tr);
+    if(!sec.enemies.includes(A.boss) && !guards.length && !(A.crew&&A.crew.rekindle)) arenaVictory(sec,T,tr);
+  };
+  /* the Overseer's crew: a Stoker that hardens everyone and a Tender that heals and can rekindle the Stoker */
+  function crewMember(sec,T,sp,name,ttk,dx){
+    const C=trialCenter(), t=Math.max(1,T.zt);
+    const g=spawnEventEnemy(sec,sp,T.tier,2,C.x+dx,C.y-1000,{cls:guardCls(T.zt),anchor:{x:C.x,y:C.y}});
+    g.hull=g.hullMax=ttk*playerRefDPS(t); g.name=name; g.zcCrew=true; g.evTag=false; g.trialTag=true;
+    g.anchorR=T.arenaR*.85; g.state="hunt"; g.size*=1.35; g.rad*=1.35; g.xp*=3;
+    return g;
+  }
+  function spawnCrew(sec,T,tr){
+    const A=tr.zc;
+    A.crew={stoker:crewMember(sec,T,"stoker","Crucible Stoker",11,-700), tender:crewMember(sec,T,"mender","Crucible Tender",14,700), rekindle:null, told:0};
+    A.crew.tender.zcTender=true;
+  }
+  Z.spawnCrew=spawnCrew;
+  const REKINDLE=8;
+  function tickCrew(dt,sec,T,tr){
+    const K=tr.zc.crew, st=K.stoker, te=K.tender;
+    const stAlive=st&&sec.enemies.includes(st)&&st.hull>0, teAlive=te&&sec.enemies.includes(te)&&te.hull>0;
+    if(!stAlive && st && !K.rekindle){ K.where={x:st.x,y:st.y}; K.stoker=null;
+      if(teAlive){ K.rekindle={t:0}; toast("THE TENDER IS REKINDLING THE STOKER — BREAK THE TENDER IN "+REKINDLE+" SECONDS","var(--hud-red)",4); }
+      else toast("THE STOKER IS DOWN — THE CREW IS NO LONGER HARDENED","var(--hud-green)",3); }
+    if(K.rekindle){
+      if(!teAlive){ K.rekindle=null; toast("THE TENDER FALLS — THE STOKER STAYS DOWN","var(--hud-green)",4); return; }
+      K.rekindle.t+=dt; const w=K.where;
+      if(Math.random()<dt*14) sec.beamFX.push({x1:te.x,h1:te.h,y1:te.y,x2:w.x,h2:0,y2:w.y,color:"#7bffc8",w:2.6,sp:"skarn",tier:te.tier});
+      if(Math.random()<dt*10) spawnParticles(sec,w.x+rand(-60,60),w.y+rand(-60,60),0,"#ffb347",2);
+      if(K.rekindle.t>=REKINDLE){
+        const g=crewMember(sec,T,"stoker","Crucible Stoker",11,0); g.x=w.x; g.y=w.y; g.hull=g.hullMax*.5;
+        K.stoker=g; K.rekindle=null; spawnShock(sec,w.x,w.y,0,false);
+        toast("THE STOKER IS REKINDLED — BREAK THE TENDER FIRST NEXT TIME, OR RIGHT AFTER THE STOKER","var(--hud-red)",4);
+      }
+    }
+    if(!teAlive && te){ K.tender=null; if(stAlive) toast("THE TENDER FALLS — NOTHING MENDS THE CREW NOW","var(--hud-green)",3); }
+  }
+  Z.tickCrew=tickCrew;
+  function arenaHazards(dt,sec,T,tr){
+    const z=ZONES[T.zone], H=z.arena.hazards, A=tr.zc, C=trialCenter();
+    if(H.includes("pools")){
+      A.pool-=dt;
+      if(A.pool<=0){ A.pool=Math.max(3.5,7-A.wave*.6);
+        const a=rand(0,TAU), r=rand(0,600);
+        sec.zcPools.push({x:ship.x+Math.cos(a)*r,y:ship.y+Math.sin(a)*r,r:rand(260,380),t:0,warn:1.6,life:7.5}); }
+      for(let k=sec.zcPools.length-1;k>=0;k--){ const P=sec.zcPools[k]; P.t+=dt;
+        if(P.t>P.warn+P.life){ sec.zcPools.splice(k,1); continue; }
+        const live=P.t>=P.warn, n=live?3:1;
+        if(Math.random()<dt*14*n){ const a=rand(0,TAU), rr=Math.sqrt(Math.random())*P.r;
+          sec.particles.push({x:P.x+Math.cos(a)*rr,y:P.y+Math.sin(a)*rr,h:0,vx:0,vy:0,vh:rand(20,90),life:live?.7:.35,color:live?"#ff6a2a":"#ffd166"}); }
+        if(live && dist(ship.x,ship.y,P.x,P.y)<P.r) damageShip(bossDps(T.zt)*.22*dt,true);
+      }
+    }
+    if(H.includes("pull")){
+      const dx=C.x-ship.x, dy=C.y-ship.y, d=Math.hypot(dx,dy)||1, f=(60+25*A.wave)*(A.boss?1.3:1);
+      if(d>300){ ship.vx+=dx/d*f*dt; ship.vy+=dy/d*f*dt; }
+      if(Math.random()<dt*10) sec.particles.push({x:C.x+rand(-T.arenaR,T.arenaR)*.8,y:C.y+rand(-T.arenaR,T.arenaR)*.8,h:0,vx:0,vy:0,vh:0,life:.6,color:"#b48cff"});
+    }
+  }
+  function arenaVictory(sec,T,tr){
+    tr.phase="won";
+    const i=T.zone, a=arenaD(i), first=!a.clears, R=arenaRewards(i,first), t=Math.round(tr.t);
+    a.clears++; if(!a.best||t<a.best) a.best=t;
+    const near=()=>({x:ship.x+rand(-140,140), y:ship.y+rand(-140,140)});
+    sec.drops.push(Object.assign(near(),{kind:"credits",credits:R.cr}));
+    const zt=tierOfZ(i);
+    for(let k=0;k<R.items;k++){
+      const it=makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],clamp(Math.max(1,zt)+1,1,6),3,null,3);
+      sec.drops.push(Object.assign(near(),{kind:"item",item:it}));
+    }
+    addXp("combat",R.xp);
+    try{ SND.questDone(); }catch(e){}
+    tr.zc.rise=0; tr.zc.cel=null; tr.zc.first=first;
+    toast((first?"ARENA CLEARED — FIRST CLEAR BONUS. ":"ARENA CLEARED AGAIN. ")+"THE VICTOR'S THRONE RISES — COLLECT YOUR SPOILS, THEN CLAIM IT","var(--hud-green)",6);
+    try{ saveGame(false); }catch(e){}
+  }
+  Z.arenaVictory=arenaVictory;
+  /* ---------- the victor's throne and the victory celebration ---------- */
+  const CEL_T=5.2, THRONE_R=700;
+  function wonTick(dt,sec,T,tr){
+    const A=tr.zc, C=trialCenter(), z=ZONES[T.zone], gd=sec.group&&sec.group.userData;
+    if(A.rise===undefined) A.rise=0;
+    A.rise=Math.min(1,A.rise+dt/2.2);
+    const th=gd&&gd.zcThrone;
+    if(th){ th.visible=true; const e=1-Math.pow(1-A.rise,3);
+      th.scale.setScalar(.25+.75*e); th.position.copy(w2s(C.x,C.y,-500*(1-e)));
+      if(th.userData.beam) th.userData.beam.material.opacity=(A.cel?.75:.32)+.12*Math.sin(tr.t*3);
+      if(th.userData.gem) th.userData.gem.rotation.y+=dt*(A.cel?6:1.2); }
+    if(A.rise<1 && Math.random()<dt*20) spawnParticles(sec,C.x+rand(-300,300),C.y+rand(-300,300),0,z.css,2);
+    if(!A.cel) return;
+    const P=A.cel; P.t+=dt;
+    /* the ship is drawn up before the throne and held there */
+    const tx=C.x, ty=C.y+380;
+    ship.x+=(tx-ship.x)*Math.min(1,dt*2.4); ship.y+=(ty-ship.y)*Math.min(1,dt*2.4); ship.vx=ship.vy=0;
+    ship.angle+=angDiff(ship.angle,-Math.PI/2)*Math.min(1,dt*3); camYaw*=Math.pow(.1,dt);
+    ship.iframes=Math.max(ship.iframes||0,1);
+    /* every spoil still lying about flies to you */
+    for(const d of sec.drops){ const dx=ship.x-d.x, dy=ship.y-d.y, l=Math.hypot(dx,dy)||1; const v=Math.min(l,1800*dt); d.x+=dx/l*v; d.y+=dy/l*v; }
+    /* fireworks over the arena */
+    P.fw-=dt;
+    if(P.fw<=0 && P.t<CEL_T-.6){ P.fw=.16;
+      const a=rand(0,TAU), r=rand(500,2000), x=C.x+Math.cos(a)*r, y=C.y-200+Math.sin(a)*r*.7, h=rand(150,520);
+      const col=[z.css,"#ffd166","#ffffff",z.css][Math.floor(rand(0,4))];
+      for(let k=0;k<26;k++){ const b=rand(0,TAU), u=rand(-1,1), sp=rand(260,520), q=Math.sqrt(1-u*u);
+        sec.particles.push({x,y,h,vx:Math.cos(b)*q*sp,vy:Math.sin(b)*q*sp,vh:u*sp,life:rand(.7,1.3),color:col}); }
+      try{ SND.tone({f:rand(180,320),f2:rand(60,110),dur:.25,type:"triangle",vol:.05}); }catch(e){}
+    }
+    for(const at of [0,1.3,2.6,3.9]) if(P.t-dt<at && P.t>=at){ spawnShock(sec,C.x,C.y,0,true); camShake=Math.min(camShake+5,10); }
+    if(gd&&gd.zcWall) gd.zcWall.material.opacity=.55+.4*Math.abs(Math.sin(P.t*5));
+    if(P.t>=CEL_T && !tr.out){ tr.out="return"; }
+  }
+  function startCelebration(sec,T,tr){
+    const A=tr.zc, z=ZONES[T.zone], a=arenaD(T.zone);
+    A.cel={t:0,fw:0};
+    try{ [523,659,784,1047].forEach((f,k)=>SND.tone({f,dur:.32,type:"triangle",vol:.16,delay:k*.14}));
+         [1047,1319,1568].forEach((f,k)=>SND.tone({f,dur:.5,type:"sine",vol:.12,delay:.7+k*.12})); }catch(e){}
+    setTimeout(()=>{ try{ SND.questDone(); }catch(e){} },1500);
+    banner(z.css, T.name.toUpperCase(), (A.first?"FIRST CLEAR":"CLEARED "+a.clears+"×")+(a.best?" · BEST "+fmtT(a.best):""));
+  }
+  let winEl=null;
+  function banner(col,name,sub){
+    try{
+      if(!winEl){ winEl=document.createElement("div"); winEl.id="sfzwin";
+        Object.assign(winEl.style,{position:"fixed",top:"22%",left:"50%",transform:"translate(-50%,-50%) scale(.6)",textAlign:"center",
+          font:"bold 64px 'Courier New',monospace",letterSpacing:"10px",color:"#ffd166",textShadow:"0 0 24px rgba(255,209,102,.8)",
+          zIndex:"40",pointerEvents:"none",opacity:"0",transition:"opacity .5s, transform .7s cubic-bezier(.2,1.6,.4,1)"});
+        (document.body.appendChild?document.body:document.documentElement).appendChild(winEl); }
+      winEl.innerHTML='VICTORY<div style="font-size:22px;letter-spacing:4px;margin-top:8px;color:'+col+';text-shadow:0 0 14px '+col+'">'+name+
+        '</div><div style="font-size:15px;letter-spacing:3px;margin-top:6px;color:#e8eef4;text-shadow:none">'+sub+'</div>';
+      winEl.style.display="block";
+      requestAnimationFrame(()=>{ winEl.style.opacity="1"; winEl.style.transform="translate(-50%,-50%) scale(1)"; });
+    }catch(e){}
+  }
+  Z.bannerEl=()=>winEl;
+  function hideBanner(){ try{ if(winEl){ winEl.style.opacity="0"; winEl.style.transform="translate(-50%,-50%) scale(.6)"; setTimeout(()=>{ if(winEl) winEl.style.display="none"; },600); } }catch(e){} }
+  Z.arenaInteract=function(){
+    if(!Z.inArena()) return false;
+    const tr=activeTrial, T=TRIALS[tr.trialId], sec=sectors[TRIAL_SECTOR], C=trialCenter(), g=sec&&sec.exitGate;
+    if(tr.phase!=="won") return false;
+    if(tr.zc.cel) return true;
+    if(dist(ship.x,ship.y,C.x,C.y)<THRONE_R && tr.zc.rise>=1){ startCelebration(sec,T,tr); return true; }
+    if(g && dist(ship.x,ship.y,g.x,g.y)<620){ toast("THE GATE STAYS SHUT UNTIL YOU CLAIM YOUR VICTORY — FLY TO THE VICTOR'S THRONE IN THE MIDDLE OF THE ARENA","var(--hud-amber)",4); return true; }
+    return true;
+  };
+  function gatePos(i){ const s=sites(i).arena; return {x:s.x, y:s.y}; }
+  Z.arenaExit=function(reason){
+    const tr=activeTrial; if(!tr) return;
+    const T=TRIALS[tr.trialId], sec=sectors[TRIAL_SECTOR], back=sectors[T.entrySector], g=gatePos(T.zone), off=520;
+    if(sec) for(const dr of sec.drops) back.drops.push(Object.assign({},dr,{x:g.x+rand(-260,260), y:g.y+off+rand(-200,200)}));
+    hideBanner();
+    trialDiscard();
+    restoreNames();
+    ship.sector=T.entrySector;
+    ship.x=g.x+rand(-200,200); ship.y=g.y+off; ship.vx=ship.vy=0;
+    if(reason==="defeat"){ ship.hull=ship.hullMax; ship.shield=ship.shieldMax; ship.energy=ship.energyMax; }
+    try{ SND.jump(); }catch(e){}
+    spawnEnemies(back);
+    showSector(T.entrySector);
+    updateHud(true);
+    try{ saveGame(false); }catch(e){}
+    toast(reason==="defeat"?"THE ARENA CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN"
+         :reason==="abandon"?"YOU WITHDRAW FROM "+T.name.toUpperCase()+" — NOTHING LOST"
+         :"VICTORY CLAIMED — YOU RETURN TO "+SECTOR_NAMES[T.entrySector].toUpperCase(), reason==="defeat"?"var(--hud-red)":reason==="return"?"var(--hud-green)":"var(--hud-amber)",5);
+  };
+  /* a save made inside an arena is written as standing by its gate */
+  Z.arenaSave=function(showToast){
+    const T=TRIALS[activeTrial.trialId], g=gatePos(T.zone);
+    const keep={sector:ship.sector, x:ship.x, y:ship.y, sec:sectors[TRIAL_SECTOR]};
+    ship.sector=T.entrySector; ship.x=g.x; ship.y=g.y+520;
+    sectors.length=TRIAL_SECTOR;
+    try{ return saveGameCore(showToast); }
+    finally{ ship.sector=keep.sector; ship.x=keep.x; ship.y=keep.y; sectors[TRIAL_SECTOR]=keep.sec; }
+  };
+  Z.inArena=()=>!!(activeTrial&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zc&&ship.sector===TRIAL_SECTOR);
+
+  /* ---------- ring races ---------- */
+  const courseCache={};
+  function catmull(W,seg){
+    const out=[], n=W.length;
+    for(let i=0;i<n;i++){ const p0=W[(i-1+n)%n], p1=W[i], p2=W[(i+1)%n], p3=W[(i+2)%n];
+      for(let k=0;k<seg;k++){ const t=k/seg, t2=t*t, t3=t2*t;
+        out.push([.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
+                  .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]); } }
+    out.push(out[0].slice()); return out;
+  }
+  /* a closed loop from the race gate past the zone's open water: rings every ~620 units */
+  function course(i){
+    if(courseCache[i]) return courseCache[i];
+    const sec=sectors[i], T=tierOfZ(i), N=RINGS[T], S=sites(i), g=S.race;
+    const obs=obstacles(sec,true).concat([[S.lair.x,S.lair.y,1600],[S.arena.x,S.arena.y,900]]);
+    const ringObs=obs.map(o=>[o[0],o[1],o[2]-200+RING_R]);   /* rings may brush the outer keep-out of loose clutter */
+    const want=N*620, R0=want/(2*Math.PI)*.92, rng=mulberry(777+i*31);
+    const cx=clamp(g.x,R0+2200,SEC_SIZE-R0-2200), cy=clamp(g.y,R0+2200,SEC_SIZE-R0-2200);
+    let best=null;
+    const build=(W)=>{
+      const pts=catmull(W,50), M=pts.length-1, L=[0];
+      for(let k=1;k<=M;k++) L.push(L[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+      let s0=0,bd=1e9; for(let k=0;k<M;k++){ const d=Math.hypot(pts[k][0]-g.x,pts[k][1]-g.y); if(d<bd){bd=d;s0=L[k];} }
+      const at=s=>{ s=((s%L[M])+L[M])%L[M]; let lo=0,hi=M; while(hi-lo>1){ const m=(lo+hi)>>1; if(L[m]<s) lo=m; else hi=m; }
+        const a=pts[lo], b=pts[Math.min(M,lo+1)], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1;
+        const f=clamp((s-L[lo])/l,0,1); return {x:a[0]+dx*f, y:a[1]+dy*f, tx:dx/l, ty:dy/l, u:(lo+f)/50}; };
+      const sp=L[M]/N, rings=[];
+      for(let k=0;k<N;k++) rings.push(at(s0+(k+.5)*sp));
+      let worst=1e9, bad=[];
+      for(const r of rings){ const c=clearance(ringObs,r.x,r.y); worst=Math.min(worst,c); if(c<0) bad.push(r); }
+      let sharp=0; for(let k=1;k<N-1;k++){ const a=rings[k-1], b=rings[k], c=rings[k+1];
+        const t=Math.abs(angDiff(Math.atan2(b.y-a.y,b.x-a.x),Math.atan2(c.y-b.y,c.x-b.x))); if(t>sharp) sharp=t; }
+      return {rings,len:L[M],bad,worst,sharp,score:bad.length*1e6-worst+(sharp>1.1?20000:0)+Math.abs(L[M]-want)*.5};
+    };
+    for(let tryI=0;tryI<40;tryI++){
+      const K=7+Math.floor(rng()*3), W=[], rot=rng()*TAU;
+      for(let k=0;k<K;k++){ const a=rot+k/K*TAU, rr=R0*(.72+rng()*.56);
+        let x=clamp(cx+Math.cos(a)*rr,2200,SEC_SIZE-2200), y=clamp(cy+Math.sin(a)*rr,2200,SEC_SIZE-2200);
+        let bx=x,by=y,bc=clearance(ringObs,x,y);
+        for(let s=0;s<24;s++){ const aa=rng()*TAU, dd=rng()*1600, px=clamp(x+Math.cos(aa)*dd,2200,SEC_SIZE-2200), py=clamp(y+Math.sin(aa)*dd,2200,SEC_SIZE-2200);
+          const c=clearance(ringObs,px,py); if(c>bc){bc=c;bx=px;by=py;} }
+        W.push([bx,by]); }
+      /* push the control points near a ring that touches something away from it, a little at a time */
+      let cur=build(W);
+      for(let it=0;it<25&&cur.bad.length;it++){
+        for(const r of cur.bad){
+          let fx=0,fy=0; for(const o of ringObs){ const d=Math.hypot(r.x-o[0],r.y-o[1]); if(d<o[2]+40){ fx+=(r.x-o[0])/(d||1); fy+=(r.y-o[1])/(d||1); } }
+          const l=Math.hypot(fx,fy)||1, k0=Math.floor(r.u)%K, k1=(k0+1)%K, f=r.u-Math.floor(r.u);
+          for(const [k,w] of [[k0,1-f],[k1,f]]){ W[k][0]=clamp(W[k][0]+fx/l*140*w,2200,SEC_SIZE-2200); W[k][1]=clamp(W[k][1]+fy/l*140*w,2200,SEC_SIZE-2200); }
+        }
+        const nx=build(W); if(nx.score<cur.score) cur=nx; else if(nx.bad.length<=cur.bad.length) cur=nx; else break;
+      }
+      if(!best||cur.score<best.score) best=cur;
+      if(!best.bad.length && best.sharp<1.0 && Math.abs(best.len-want)<want*.25) break;
+    }
+    for(let k=0;k<N;k++){ const a=best.rings[(k-1+N)%N], b=best.rings[(k+1)%N], dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1; best.rings[k].tx=dx/l; best.rings[k].ty=dy/l; }
+    const C={rings:best.rings, len:best.len, N};
+    C.botT=botTime(C,T); C.medals=[C.botT*1.8,C.botT*1.4,C.botT*1.15];   /* bronze, silver, gold */
+    courseCache[i]=C; return C;
+  }
+  Z.course=course;
+  /* the autopilot: flies the course with the zone's best engine and reactor, warping on the straights */
+  function botTime(C,T){
+    const t=Math.max(1,T), q=1.38;
+    const thrust=(300+55*t)*q, warpM=4.6+.55*t*q, eCap=(90+30*t)*q, eReg=(10+2.3*t)*q;
+    let x=C.rings[0].x-C.rings[0].tx*900, y=C.rings[0].y-C.rings[0].ty*900, a=Math.atan2(C.rings[0].ty,C.rings[0].tx), vx=0, vy=0, en=eCap;
+    let next=0, time=0, started=false; const dt=1/30;
+    for(let step=0;step<30*900&&next<C.rings.length;step++){
+      const r=C.rings[next], r2=C.rings[Math.min(C.rings.length-1,next+1)];
+      const want=Math.atan2(r.y-y,r.x-x), d=Math.hypot(r.x-x,r.y-y);
+      a+=clamp(angDiff(a,want),-3.1*dt,3.1*dt);
+      const ahead=Math.abs(angDiff(a,want))<.12 && Math.abs(angDiff(Math.atan2(r2.y-r.y,r2.x-r.x),want))<.2 && d>500;
+      const warping=ahead && en>20;
+      const th=thrust*(warping?warpM:1); vx+=Math.cos(a)*th*dt; vy+=Math.sin(a)*th*dt;
+      if(warping) en-=14*dt; else en=Math.min(eCap,en+eReg*dt);
+      const maxV=warping?2600:520, fd=vx*Math.cos(a)+vy*Math.sin(a), cap=fd<0?maxV*.5:maxV, v=Math.hypot(vx,vy);
+      if(v>cap){ vx*=cap/v; vy*=cap/v; }
+      vx*=Math.pow(.55,dt); vy*=Math.pow(.55,dt);
+      const lx=x, ly=y; x+=vx*dt; y+=vy*dt;
+      if(started) time+=dt;
+      if(passed(r,lx,ly,x,y)){ if(!started){ started=true; time=0; } next++; }
+    }
+    return Math.round(time*10)/10;
+  }
+  function passed(r,lx,ly,x,y){
+    if(Math.hypot(x-r.x,y-r.y)<RING_R*.85) return true;
+    const s0=(lx-r.x)*r.tx+(ly-r.y)*r.ty, s1=(x-r.x)*r.tx+(y-r.y)*r.ty;
+    if(s0<0&&s1>=0){ const f=s0/(s0-s1), px=lx+(x-lx)*f, py=ly+(y-ly)*f; return Math.hypot(px-r.x,py-r.y)<RING_R*1.05; }
+    return false;
+  }
+  Z.passed=passed;
+  const fmtT=t=>{ const m=Math.floor(t/60), s=t-m*60; return m+":"+(s<10?"0":"")+s.toFixed(1); };
+  Z.fmtT=fmtT;
+  const MEDAL=["","BRONZE","SILVER","GOLD"], MEDAL_CSS=["#9fb4c0","#d08a4e","#d6e2ea","#ffd166"];
+  function raceRewards(i,m){ const T=tierOfZ(i); return {cr:[0,150,300,600][m]*(T+1), xp:Math.round([0,60,120,240][m]*(1+T*.5))}; }
+  Z.raceRewards=raceRewards;
+  let race=null;
+  Z.race=()=>race;
+  Z.raceOffer=function(i){
+    const z=ZONES[i], C=course(i), d=raceD(i);
+    const m=C.medals.map(fmtT);
+    openNpcChat(z.race.gate.toUpperCase(), z.race.name.toUpperCase()+" · RING RACE",
+      C.N+" rings loop through "+SECTOR_NAMES[i]+". You'll be set down facing ring 1; the clock starts when you fly through it. Each ring vanishes as you pass it.\n\n"+
+      "Gold "+m[2]+" · Silver "+m[1]+" · Bronze "+m[0]+"\nYour best: "+(d.best?fmtT(d.best)+(d.medal?" ("+MEDAL[d.medal]+")":""):"none yet"),
+      {color:z.css, offer:{kind:"RING RACE", objective:"Fly all "+C.N+" rings in order", location:SECTOR_NAMES[i],
+        cr:raceRewards(i,3).cr, xp:{track:"explore",amt:raceRewards(i,3).xp},
+        note:"FIRST BRONZE, SILVER AND GOLD EACH PAY · FIRST GOLD ALSO GIVES AN ENGINE"},
+       onAccept:()=>{ Z.startRace(i); }, onDecline:()=>{} });
+  };
+  Z.startRace=function(i){
+    if(race) endRace("");
+    const C=course(i);
+    placeAtStart(i,C);
+    race={sector:i, phase:"armed", next:0, t:0, lastX:ship.x, lastY:ship.y, limit:C.medals[0]*2+60};
+    buildRaceMesh(i); toast(ZONES[i].race.name.toUpperCase()+" — RING 1 IS RIGHT AHEAD. FLY THROUGH IT TO START THE CLOCK",ZONES[i].css,5,true);
+    try{ SND.questAccept&&SND.questAccept(); }catch(e){}
+    return race;
+  };
+  /* the ship is set down just behind ring 1, facing it */
+  function startSpot(i,C){
+    const r=C.rings[0], obs=obstacles(sectors[i],true);
+    for(const back of [650,520,400,300,220]){ const x=r.x-r.tx*back, y=r.y-r.ty*back; if(clearance(obs,x,y)>60) return {x,y}; }
+    return {x:r.x-r.tx*220, y:r.y-r.ty*220};
+  }
+  Z.startSpot=startSpot;
+  function placeAtStart(i,C){
+    const p=startSpot(i,C), r=C.rings[0], sec=sectors[i];
+    try{ spawnParticles(sec,ship.x,ship.y,0,ZONES[i].css,14); }catch(e){}
+    ship.x=p.x; ship.y=p.y; ship.vx=ship.vy=0; ship.angle=Math.atan2(r.ty,r.tx);
+    camYaw=0; camInit=false;
+    try{ spawnParticles(sec,ship.x,ship.y,0,ZONES[i].css,14); SND.jump(); }catch(e){}
+  }
+  function endRace(msg,col){ race=null; if(raceG) raceG.visible=false; hudRace(); if(msg) toast(msg,col||"var(--hud-amber)",4); }
+  Z.endRace=endRace;
+  function finishRace(){
+    const i=race.sector, C=course(i), d=raceD(i), t=Math.round(race.t*10)/10;
+    const m=t<=C.medals[2]?3:t<=C.medals[1]?2:t<=C.medals[0]?1:0;
+    d.runs++; const newBest=!d.best||t<d.best; if(newBest) d.best=t;
+    let cr=0,xp=0; const got=[];
+    for(let k=(d.medal||0)+1;k<=m;k++){ const R=raceRewards(i,k); cr+=R.cr; xp+=R.xp; got.push(MEDAL[k]); }
+    if(m>(d.medal||0)){
+      if(m===3){ const sec=sectors[i], cap=lootRarityCap(sec); let it=null;
+        for(let k=0;k<60;k++){ it=makeItem("engine",clamp(Math.max(1,tierOfZ(i)),1,6),4,null,cap); if(it.rarity===cap) break; }
+        sec.drops.push({x:ship.x+rand(-80,80),y:ship.y+rand(-80,80),kind:"item",item:it}); }
+      d.medal=m; }
+    if(cr){ ship.credits+=cr; } if(xp) addXp("explore",xp); else addXp("explore",15);
+    endRace("");
+    toast((newBest?"NEW BEST! ":"")+ZONES[i].race.name.toUpperCase()+" · "+fmtT(t)+(m?" · "+MEDAL[m]:" · NO MEDAL")+(got.length?" · FIRST "+got.join(", ")+": +⌬"+cr.toLocaleString():""),MEDAL_CSS[m],7,true);
+    try{ SND.questDone(); }catch(e){}
+    try{ saveGame(false); }catch(e){}
+    return m;
+  }
+  Z.finishRace=finishRace;
+  function tickRace(dt){
+    if(!race) return;
+    if(ship.dead){ endRace("RACE ENDED"); return; }
+    if(ship.sector!==race.sector){ endRace("RACE ABANDONED — YOU LEFT THE ZONE"); return; }
+    const C=course(race.sector), r=C.rings[race.next];
+    if(race.phase==="go"){ race.t+=dt; if(race.t>race.limit){ endRace("RACE TIMED OUT"); return; } }
+    if(dist(ship.x,ship.y,r.x,r.y)>9000){ endRace("RACE ABANDONED — TOO FAR FROM THE NEXT RING"); return; }
+    if(passed(r,race.lastX,race.lastY,ship.x,ship.y)){
+      if(race.phase==="armed"){ race.phase="go"; race.t=0; toast("GO!","#8fe36a",1.4,true); }
+      try{ if(SND.tone){ const f=440*Math.pow(2,(race.next%24)/12); SND.tone({f,dur:.2,type:"sine",vol:.11}); } }catch(e){}
+      hideRing(race.next); race.next++;
+      if(race.next>=C.N){ race.lastX=ship.x; race.lastY=ship.y; finishRace(); return; }
+    }
+    race.lastX=ship.x; race.lastY=ship.y;
+    hudRace();
+  }
+
+  /* ---------- meshes: gates, lair beacon, race rings ---------- */
+  const zoneG={}; let raceG=null, raceIM=null, raceNext=null, raceFor=-1;
+  function gateMesh(col,kind){
+    const g=new THREE.Group(), glowM=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending});
+    const stone=eaM(0x2a2633,{r:.7,m:.3,flat:true}), trim=eaM(col,{e:col,ei:.7,r:.4,m:.4});
+    if(kind==="arena"){
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(260,34,10,40),stone); ring.rotation.y=Math.PI/2; ring.position.y=300; g.add(ring);
+      const inner=new THREE.Mesh(new THREE.TorusGeometry(226,9,8,40),glowM); inner.rotation.y=Math.PI/2; inner.position.y=300; g.add(inner);
+      for(let k=0;k<8;k++){ const a=k/8*TAU; const sp=new THREE.Mesh(new THREE.ConeGeometry(16,90,5),trim);
+        sp.position.set(0,300+Math.sin(a)*300,Math.cos(a)*300); sp.rotation.x=-a+Math.PI/2; sp.rotation.order="YXZ"; g.add(sp); }
+      const veil=new THREE.Mesh(new THREE.CircleGeometry(222,36),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+      veil.rotation.y=Math.PI/2; veil.position.y=300; g.add(veil); g.userData.veil=veil;
+      for(const s of [1,-1]){ const base=new THREE.Mesh(new THREE.BoxGeometry(110,80,110),stone); base.position.set(0,20,s*240); g.add(base); }
+    } else if(kind==="race"){
+      for(const s of [1,-1]){
+        const post=new THREE.Mesh(new THREE.CylinderGeometry(18,24,380,8),stone); post.position.set(0,190,s*230); g.add(post);
+        for(let k=0;k<6;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(44,26,44),k%2?trim:eaM(0xf2f2f2,{e:0xffffff,ei:.4})); b.position.set(0,60+k*58,s*230); g.add(b); }
+      }
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(36,46,500),stone); bar.position.set(0,400,0); g.add(bar);
+      for(let k=0;k<8;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(40,40,58),k%2?trim:eaM(0x111111,{})); b.position.set(0,400,-203+k*58); g.add(b); }
+      const lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));
+      lamp.scale.set(420,420,1); lamp.position.set(0,250,0); g.add(lamp); g.userData.lamp=lamp;
+    } else {
+      const disc=new THREE.Mesh(new THREE.RingGeometry(520,560,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+      disc.rotation.x=-Math.PI/2; disc.position.y=-60; g.add(disc); g.userData.disc=disc;
+      const sk=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff3a2a,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));
+      sk.scale.set(900,900,1); sk.position.y=-40; g.add(sk); g.userData.lamp=sk;
+    }
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending}));
+    halo.scale.set(900,900,1); halo.position.y=280; g.add(halo);
+    return g;
+  }
+  /* THE VICTOR'S THRONE: a stepped dais with a tall crowned seat, a spinning gem and a column of light */
+  function buildThrone(col){
+    const g=new THREE.Group(); g.userData.sfrSkip=true;
+    const stone=eaM(0x2c2836,{r:.6,m:.35,flat:true}), dark=eaM(0x18161f,{r:.7,m:.5,flat:true});
+    const gold=eaM(0xd9a640,{r:.3,m:.9,e:0x6a4a10,ei:.35}), trim=eaM(col,{e:col,ei:1.1,r:.3,m:.4});
+    const gemM=eaM(0xffe6a0,{e:0xffd166,ei:2.2,r:.1,m:0});
+    [[440,60,0],[350,60,60],[270,60,120]].forEach(([r,h,y])=>{
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.04,h,10),stone); c.position.y=y+h/2; g.add(c);
+      const t=new THREE.Mesh(new THREE.TorusGeometry(r*1.01,7,6,40),trim); t.rotation.x=Math.PI/2; t.position.y=y+h; g.add(t); });
+    const top=180;
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(230,60,200),dark); seat.position.set(0,top+30,10); g.add(seat);
+    const cushion=new THREE.Mesh(new THREE.BoxGeometry(200,14,170),trim); cushion.position.set(0,top+66,16); g.add(cushion);
+    for(const s of [1,-1]){
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(40,90,210),stone); arm.position.set(s*132,top+75,10); g.add(arm);
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(48,14,220),gold); cap.position.set(s*132,top+126,10); g.add(cap);
+      const orb=new THREE.Mesh(new THREE.SphereGeometry(18,10,8),gemM); orb.position.set(s*132,top+148,112); g.add(orb); }
+    const back=new THREE.Mesh(new THREE.BoxGeometry(260,440,52),dark); back.position.set(0,top+250,-92); g.add(back);
+    const inlay=new THREE.Mesh(new THREE.BoxGeometry(150,330,8),trim); inlay.position.set(0,top+235,-64); g.add(inlay);
+    for(const s of [1,-1]){ const pil=new THREE.Mesh(new THREE.BoxGeometry(34,480,62),gold); pil.position.set(s*140,top+260,-92); g.add(pil); }
+    for(let k=0;k<5;k++){ const x=(k-2)*58, h=k===2?150:k%2?90:115;
+      const sp=new THREE.Mesh(new THREE.ConeGeometry(k===2?30:22,h,5),gold); sp.position.set(x,top+470+h/2,-92); g.add(sp); }
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(46,0),gemM); gem.position.set(0,top+760,-92); g.add(gem); g.userData.gem=gem;
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(150,260,2600,24,1,true),
+      new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    beam.position.y=1300; g.add(beam); g.userData.beam=beam;
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd166,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));
+    halo.scale.set(1400,1400,1); halo.position.y=400; g.add(halo);
+    const pad=new THREE.Mesh(new THREE.RingGeometry(470,700,56),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    pad.rotation.x=-Math.PI/2; pad.position.y=4; g.add(pad);
+    return g;
+  }
+  Z.buildThrone=buildThrone;
+  /* SLAGFALL CRUCIBLE: a giant tipped crucible on a gantry, pouring slag into a glowing pool, with slag channels */
+  function buildCrucible(col){
+    const g=new THREE.Group(); g.userData.sfrSkip=true;
+    const iron=eaM(0x4a3a32,{r:.75,m:.65,flat:true}), dark=eaM(0x1e1814,{r:.8,m:.6,flat:true}), rust=eaM(0x7a4a2a,{r:.8,m:.4,flat:true});
+    const brass=eaM(0xb08a4a,{r:.4,m:.8}), molten=eaM(0xff8a3d,{e:0xff5a10,ei:2.2,r:.3,m:0});
+    const hotB=new THREE.MeshBasicMaterial({color:0xffb060,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending});
+    /* gantry: two lattice towers and a crossbeam */
+    for(const s of [1,-1]){ const T=new THREE.Group(); T.position.set(s*1050,0,0); g.add(T);
+      for(const [dx,dz] of [[-90,-90],[90,-90],[-90,90],[90,90]]){ const leg=new THREE.Mesh(new THREE.BoxGeometry(34,1500,34),iron); leg.position.set(dx,750,dz); T.add(leg); }
+      for(let k=0;k<7;k++){ const y=120+k*200;
+        for(const [w,d,x,z] of [[214,22,0,-90],[214,22,0,90],[22,214,-90,0],[22,214,90,0]]){ const b=new THREE.Mesh(new THREE.BoxGeometry(w,18,d),dark); b.position.set(x,y,z); T.add(b); }
+        const br=new THREE.Mesh(new THREE.BoxGeometry(14,250,14),rust); br.position.set(0,y+100,-90); br.rotation.z=(k%2?1:-1)*.72; T.add(br); }
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(60,40,60),molten); lamp.position.set(0,1530,0); T.add(lamp);
+      const foot=new THREE.Mesh(new THREE.BoxGeometry(320,80,320),dark); foot.position.y=40; T.add(foot); }
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(2400,90,120),iron); beam.position.set(0,1460,0); g.add(beam);
+    for(let k=0;k<10;k++){ const r=new THREE.Mesh(new THREE.BoxGeometry(18,96,124),rust); r.position.set(-1080+k*240,1460,0); g.add(r); }
+    /* the crucible: a lathed bowl hung on trunnions, tipped toward the pool */
+    const bowl=new THREE.Group(); bowl.position.set(0,880,0); g.add(bowl);
+    const prof=[[0,-380],[240,-372],[420,-300],[540,-150],[600,40],[620,240],[660,300],[640,320],[560,300],[540,60],[480,-120],[330,-250],[0,-280]].map(p=>new THREE.Vector2(p[0],p[1]));
+    const shell=new THREE.Mesh(new THREE.LatheGeometry(prof,28),iron); bowl.add(shell);
+    for(const y of [-200,20,200]){ const band=new THREE.Mesh(new THREE.TorusGeometry(y<0?470:y<100?605:640,16,6,40),brass); band.rotation.x=Math.PI/2; band.position.y=y; bowl.add(band); }
+    const melt=new THREE.Mesh(new THREE.CircleGeometry(560,36),molten); melt.rotation.x=-Math.PI/2; melt.position.y=270; bowl.add(melt);
+    const lip=new THREE.Mesh(new THREE.BoxGeometry(220,60,160),iron); lip.position.set(640,300,0); bowl.add(lip);
+    for(const s of [1,-1]){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(70,70,180,12),dark); tr.rotation.x=Math.PI/2; tr.position.set(0,60,s*640); bowl.add(tr);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(60,520,60),iron); arm.position.set(0,1200,s*640); g.add(arm); }
+    const ch=[]; for(let k=0;k<6;k++){ const c=new THREE.Mesh(new THREE.TorusGeometry(26,9,5,10),dark); c.position.set(k%2?-560:560,1420-k*60,0); c.rotation.y=k%2?Math.PI/2:0; g.add(c); }
+    bowl.rotation.z=-.42;
+    /* the pour and the pool */
+    const pour=new THREE.Mesh(new THREE.CylinderGeometry(70,40,900,12,1,true),hotB); pour.position.set(720,560,0); g.add(pour); g.userData.pour=pour;
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(520,40),molten); pool.rotation.x=-Math.PI/2; pool.position.set(780,6,0); g.add(pool);
+    const crust=new THREE.Mesh(new THREE.RingGeometry(520,620,40),dark); crust.rotation.x=-Math.PI/2; crust.position.set(780,8,0); g.add(crust);
+    /* slag channels running out toward the arena floor */
+    for(let k=0;k<5;k++){ const a=-.9+k*.45, L=1500+k%2*500;
+      const c=new THREE.Mesh(new THREE.BoxGeometry(L,10,70),molten); c.position.set(780+Math.cos(a)*(L/2+520),3,Math.sin(a)*(L/2+520)); c.rotation.y=-a; g.add(c);
+      const rim=new THREE.Mesh(new THREE.BoxGeometry(L,16,120),dark); rim.position.copy(c.position); rim.position.y=1; rim.rotation.y=-a; g.add(rim); }
+    for(const [x,y,z,s] of [[780,60,0,2600],[0,1000,0,2200],[1050,1560,0,700],[-1050,1560,0,700]]){
+      const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff7a2a,transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending}));
+      gl.scale.set(s,s,1); gl.position.set(x,y,z); g.add(gl); }
+    g.scale.setScalar(1.15);
+    return g;
+  }
+  Z.buildCrucible=buildCrucible;
+  function buildZone(i){
+    if(zoneG[i]) return zoneG[i];
+    const z=ZONES[i], S=sites(i), G=new THREE.Group(); G.name="sfzZone"+i; G.userData.sfrSkip=true;
+    const a=gateMesh(z.color,"arena"); a.position.set(S.arena.x,0,S.arena.y); G.add(a); G.userData.arena=a;
+    const r=gateMesh(z.color,"race"); r.position.set(S.race.x,0,S.race.y);
+    const c0=course(i).rings[0]; r.rotation.y=Math.atan2(c0.tx,c0.ty)-Math.PI/2; G.add(r); G.userData.race=r;
+    const l=gateMesh(z.color,"lair"); l.position.set(S.lair.x,0,S.lair.y); G.add(l); G.userData.lair=l;
+    scene.add(G); zoneG[i]=G; return G;
+  }
+  function buildRaceMesh(i){
+    const C=course(i);
+    if(!raceG){ raceG=new THREE.Group(); raceG.name="sfzRace"; raceG.userData.sfrSkip=true; scene.add(raceG); }
+    if(raceFor!==i){
+      while(raceG.children.length) raceG.remove(raceG.children[0]);
+      const z=ZONES[i], geo=new THREE.TorusGeometry(RING_R,10,8,44);
+      raceIM=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),C.N);
+      const c=new THREE.Color(); raceIM.userData.mats=[];
+      C.rings.forEach((r,k)=>{ const d=new THREE.Object3D(); d.position.set(r.x,0,r.y); d.rotation.set(0,Math.atan2(r.tx,r.ty),0); d.updateMatrix();
+        raceIM.setMatrixAt(k,d.matrix); raceIM.userData.mats.push(d.matrix.clone());
+        raceIM.setColorAt(k,c.set(k===C.N-1?"#fff3c4":z.css).lerp(new THREE.Color(0xffffff),(k%5===0)?.35:0)); });
+      raceIM.instanceMatrix.needsUpdate=true; if(raceIM.instanceColor) raceIM.instanceColor.needsUpdate=true; raceIM.frustumCulled=false;
+      raceG.add(raceIM);
+      raceNext=new THREE.Mesh(new THREE.TorusGeometry(RING_R*1.1,15,10,48),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+      raceG.add(raceNext); raceFor=i;
+    } else {
+      raceIM.userData.mats.forEach((m,k)=>raceIM.setMatrixAt(k,m)); raceIM.instanceMatrix.needsUpdate=true;
+    }
+    raceG.visible=true;
+  }
+  const zeroM=new THREE.Matrix4().makeScale(0,0,0);
+  function hideRing(k){ if(raceIM&&k<raceIM.count){ raceIM.setMatrixAt(k,zeroM); raceIM.instanceMatrix.needsUpdate=true; } }
+  let animT2=0;
+  function tickVisuals(dt){
+    animT2+=dt;
+    for(const k in zoneG){ const G=zoneG[k]; G.visible=(+k===ship.sector);
+      if(!G.visible) continue;
+      const v=G.userData.arena.userData.veil; if(v) v.material.opacity=.2+.12*Math.sin(animT2*2.2);
+      const lm=G.userData.lair.userData.lamp; const live=!!bossLive[k];
+      if(lm) lm.material.opacity=live?.12:(Z.bossReady(+k)?.35+.15*Math.sin(animT2*3):.08);
+      const disc=G.userData.lair.userData.disc; if(disc) disc.rotation.z+=dt*.4;
+    }
+    if(Z.inArena()){ const sec=sectors[TRIAL_SECTOR], gd=sec&&sec.group&&sec.group.userData, art=gd&&gd.zcArt;
+      if(art&&art.userData.pour){ art.userData.pour.material.opacity=.7+.2*Math.sin(animT2*9);
+        const C=trialCenter();
+        if(Math.random()<dt*12) sec.particles.push({x:C.x+897+rand(-500,500),y:C.y-3000+rand(-500,500),h:rand(0,60),vx:rand(-20,20),vy:rand(-20,20),vh:rand(80,220),life:rand(.8,1.6),color:Math.random()<.5?"#ff8a3d":"#ffd166"}); } }
+    if(raceG && race && raceNext){ const r=course(race.sector).rings[race.next];
+      if(r){ raceNext.position.set(r.x,0,r.y); raceNext.rotation.set(0,Math.atan2(r.tx,r.ty),0); raceNext.scale.setScalar(1+.06*Math.sin(animT2*6)); } }
+  }
+
+  /* ---------- HUD line for races ---------- */
+  let hudEl=null;
+  function hudRace(){
+    try{
+      if(!hudEl){ hudEl=document.createElement("div"); hudEl.id="sfzrace";
+        Object.assign(hudEl.style,{position:"fixed",top:"86px",left:"50%",transform:"translateX(-50%)",padding:"6px 14px",
+          font:"bold 15px 'Courier New',monospace",letterSpacing:"1px",color:"#fff",background:"rgba(10,14,24,.72)",
+          border:"1px solid rgba(255,255,255,.25)",borderRadius:"6px",zIndex:"30",pointerEvents:"none",display:"none"});
+        (document.body.appendChild?document.body:document.documentElement).appendChild(hudEl); }
+      if(!race){ hudEl.style.display="none"; return; }
+      const C=course(race.sector), z=ZONES[race.sector];
+      const m=race.t<=C.medals[2]?3:race.t<=C.medals[1]?2:race.t<=C.medals[0]?1:0;
+      const html='<span style="color:'+z.css+'">'+z.race.name.toUpperCase()+'</span> · RING '+Math.min(C.N,race.next+1)+'/'+C.N+
+        ' · <span style="color:'+MEDAL_CSS[m]+'">'+(race.phase==="go"?fmtT(race.t):"READY")+'</span>'+(race.phase==="go"?' · '+(m?MEDAL[m]+' PACE':'OFF PACE'):'');
+      if(hudEl._h!==html){ hudEl._h=html; hudEl.innerHTML=html; }
+      hudEl.style.display="block";
+    }catch(e){}
+  }
+
+  /* ---------- tick, prompt, interact, radar ---------- */
+  let lastSector=-1;
+  Z.tick=function(dt,sec,playerSafe){
+    refreshPerks();
+    if(ship.sector!==lastSector){ lastSector=ship.sector; dropOffscreenBosses(); }
+    if(saved30 && !Z.inArena() && !(activeTrial&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zc)) restoreNames();
+    if(ZONES[sec.idx]){ buildZone(sec.idx); tickZoneBoss(sec,dt,playerSafe); }
+    for(const e of sec.enemies){ if(e.zc) tickBoss(sec,e,dt); else if(STANDOFF[e.species]!==undefined && !playerSafe) tickSpecies(sec,e,dt); }
+    tickPerks(dt,sec);
+    tickRace(dt);
+    tickVisuals(dt);
+  };
+  function nearSite(){
+    const i=ship.sector, z=ZONES[i]; if(!z||trialActive()) return null;
+    const S=sites(i);
+    if(dist(ship.x,ship.y,S.arena.x,S.arena.y)<650) return {kind:"arena",i};
+    if(dist(ship.x,ship.y,S.race.x,S.race.y)<650) return {kind:"race",i};
+    return null;
+  }
+  Z.nearSite=nearSite;
+  Z.prompt=function(pr){
+    if(Z.inArena()){
+      const tr=activeTrial, sec=sectors[TRIAL_SECTOR], g=sec&&sec.exitGate;
+      if(tr.phase==="won"){
+        if(tr.zc.cel) return "VICTORY!";
+        if(dist(ship.x,ship.y,trialCenter().x,trialCenter().y)<THRONE_R) return tr.zc.rise>=1?"PRESS [E] — CLAIM YOUR VICTORY AT THE VICTOR'S THRONE":"THE VICTOR'S THRONE IS RISING…";
+        if(g && dist(ship.x,ship.y,g.x,g.y)<620) return "THE GATE STAYS SHUT — CLAIM YOUR VICTORY AT THE VICTOR'S THRONE FIRST";
+        return "COLLECT YOUR SPOILS, THEN FLY TO THE VICTOR'S THRONE IN THE MIDDLE OF THE ARENA";
+      }
+      if(g && dist(ship.x,ship.y,g.x,g.y)<620) return pr;
+      if(tr.phase==="ready") return TRIALS[tr.trialId].name.toUpperCase()+" — THE FIRST WAVE COMES IN "+Math.max(0,Math.ceil(ARENA_READY-tr.t))+"…";
+      return pr;
+    }
+    const n=nearSite(); if(!n) return pr;
+    const z=ZONES[n.i];
+    if(n.kind==="arena"){ const a=arenaD(n.i); return "PRESS [E] — ENTER "+z.arena.name.toUpperCase()+" (ARENA"+(a.clears?" · CLEARED":"")+")"; }
+    if(race&&race.sector===n.i) return "PRESS [E] — CALL OFF THE "+z.race.name.toUpperCase();
+    const d=raceD(n.i); return "PRESS [E] — "+z.race.name.toUpperCase()+" (RING RACE"+(d.medal?" · "+MEDAL[d.medal]:"")+")";
+  };
+  Z.interact=function(){
+    const n=nearSite(); if(!n) return false;
+    if(n.kind==="arena"){ Z.arenaOffer(n.i); return true; }
+    if(race&&race.sector===n.i){ endRace("RACE CALLED OFF"); return true; }
+    Z.raceOffer(n.i); return true;
+  };
+  Z.radar=function(){
+    if(!started) return;
+    const i=ship.sector, z=ZONES[i];
+    const won=Z.inArena()&&activeTrial.phase==="won";
+    if(!z && !race && !won) return;
+    let radarC=null; try{ radarC=$("radar"); }catch(e){} if(!radarC||!radarC.getContext) return;
+    const c=radarC.getContext("2d"), W=radarC.width, R=W/2, k=W/170, range=(window.SFR&&SFR.radarRange)||3200, Ri=R-11*k, sc=Ri/range;
+    const Pp=(x,y)=>[R+(x-ship.x)*sc, R+(y-ship.y)*sc];
+    const inside=p=>Math.hypot(p[0]-R,p[1]-R)<Ri-4*k;
+    c.save(); c.setTransform(1,0,0,1,0,0);
+    if(z && !trialActive()){
+      const S=sites(i);
+      const lp=Pp(S.lair.x,S.lair.y);
+      if(inside(lp)){ c.fillStyle=Z.bossReady(i)?"#ff3a2a":"#7a4a44"; c.beginPath(); c.moveTo(lp[0],lp[1]-6*k); c.lineTo(lp[0]+5*k,lp[1]); c.lineTo(lp[0],lp[1]+6*k); c.lineTo(lp[0]-5*k,lp[1]); c.closePath(); c.fill(); }
+      const ap=Pp(S.arena.x,S.arena.y);
+      if(inside(ap)){ c.strokeStyle=z.css; c.lineWidth=2*k; c.beginPath(); for(let q=0;q<6;q++){ const a=q/6*TAU; c.lineTo(ap[0]+Math.cos(a)*5.5*k,ap[1]+Math.sin(a)*5.5*k);} c.closePath(); c.stroke(); }
+      const rp=Pp(S.race.x,S.race.y);
+      if(inside(rp)){ c.fillStyle="#f2f2f2"; c.fillRect(rp[0]-5*k,rp[1]-5*k,5*k,5*k); c.fillRect(rp[0],rp[1],5*k,5*k); c.fillStyle=z.css; c.fillRect(rp[0],rp[1]-5*k,5*k,5*k); c.fillRect(rp[0]-5*k,rp[1],5*k,5*k); }
+    }
+    if(won){ const C=trialCenter(); let q=Pp(C.x,C.y); const dx=q[0]-R, dy=q[1]-R, l=Math.hypot(dx,dy), lim=Ri-6*k; if(l>lim) q=[R+dx/l*lim,R+dy/l*lim];
+      c.fillStyle="#ffd166"; c.beginPath(); c.moveTo(q[0],q[1]-6*k); c.lineTo(q[0]+5*k,q[1]+4*k); c.lineTo(q[0]-5*k,q[1]+4*k); c.closePath(); c.fill(); }
+    if(race && race.sector===i){ const r=course(i).rings[race.next];
+      if(r){ let q=Pp(r.x,r.y); const dx=q[0]-R, dy=q[1]-R, l=Math.hypot(dx,dy), lim=Ri-6*k; if(l>lim) q=[R+dx/l*lim,R+dy/l*lim];
+        c.strokeStyle="#fff3c4"; c.lineWidth=2*k; c.beginPath(); c.arc(q[0],q[1],4.5*k,0,TAU); c.stroke(); } }
+    c.restore();
+  };
+  /* item cards: the perk and where it came from */
+  Z.itemNote=function(it){
+    if(!it||!it.perk||!PERKS[it.perk]) return "";
+    const P=PERKS[it.perk];
+    return '<div style="margin-top:4px;color:#ff8a3d">✦ '+P.name.toUpperCase()+': '+P.desc+'</div>'+
+      (it.from?'<div class="tipfit" style="color:#c9a27a">unique · from '+it.from+'</div>':'');
+  };
+  /* galaxy map tooltip: what's cleared in this zone */
+  Z.mapTip=function(i){
+    const z=ZONES[i]; if(!z||!window.SFZ) return "";
+    const d=D(), b=d.boss[i], a=d.arena[i], r=d.race[i];
+    const tick=v=>v?'<b style="color:#8fe36a">✓</b>':'<span style="color:#7d8a96">○</span>';
+    return '<div style="margin-top:6px;color:#ff8a3d;font-weight:bold">ZONE CHALLENGES</div>'+
+      '<div>'+tick(b&&b.kills)+' Boss: '+z.boss.name+'</div>'+
+      '<div>'+tick(a&&a.clears)+' Arena: '+z.arena.name+'</div>'+
+      '<div>'+tick(r&&r.medal)+' Race: '+z.race.name+(r&&r.medal?' ('+MEDAL[r.medal].toLowerCase()+')':'')+'</div>';
+  };
+  try{ const gt=gmapTipHtml; gmapTipHtml=function(i){ return gt(i)+(Z.mapTip(i)||""); }; }catch(e){}
+  Z.reset=function(){
+    if(race) endRace("");
+    for(const k in bossLive) bossLive[k]=null;
+    hits=0; abT=0; swCd=0; prevShield=0;
+  };
+  return Z;
+})();
+window.SFZ=SFZ;
+
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
@@ -20790,6 +22106,7 @@ function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   renderFrame();
   drawRadar(sectors[ship.sector]);
   try{ SFJ.radar(); }catch(e){}
+  try{ if(window.SFZ) SFZ.radar(); }catch(e){}
   requestAnimationFrame(frame);
 }
 initTouchControls();
