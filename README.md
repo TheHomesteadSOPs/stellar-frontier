@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.42.2 pre-alpha, build 119**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.43.0 pre-alpha, build 120**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.43.0 pre-alpha, build 120:
+
+- v5.43.0 build 120: Veil Cloak replaces Phase Drift, making Veil-Concord pilots invisible to enemies until their first shot
 
 v5.42.2 pre-alpha, build 119:
 

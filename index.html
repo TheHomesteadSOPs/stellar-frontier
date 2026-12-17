@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.42.2 pre-alpha · build 119</title>
+<title>Stellar Frontier v5.43.0 pre-alpha · build 120</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1014,7 +1014,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.42.2-pre-alpha · b119</span></div>
+    <span style="color:#3d525a">BUILD v5.43.0-pre-alpha · b120</span></div>
   <div class="keys">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -9604,6 +9604,7 @@ const SFM=(()=>{
   let enabled=true, zoneIx=0, chord=null;
   let mode="zone", track=null, trackId=null, inten=0, wantInten=0, wonAt=-1, forced=null, trialKey=null;
   let nextT=0, step=0, bar=0, phraseOff=0, padDucked=false, refade=true, errs=0, lastErr=null;
+  let carnOut=null, carnOn=false, carnSwitch=-99, cNext=0, cStep=0, forcedCarn=null;
 
   function ac(){ try{ const m=SND.musicCtx&&SND.musicCtx(); return m||null; }catch(e){ return null; } }
   function build(){
@@ -9614,6 +9615,7 @@ const SFM=(()=>{
     out.connect(comp); comp.connect(A.bus);
     layerOut=c.createGain(); layerOut.gain.value=0; layerOut.connect(out);
     arenaOut=c.createGain(); arenaOut.gain.value=0; arenaOut.connect(out);
+    carnOut=c.createGain(); carnOut.gain.value=0; carnOut.connect(out);
     /* echo send (dotted eighth-ish), shared */
     dlyIn=c.createGain(); dlyIn.gain.value=1;
     const d=c.createDelay(2); d.delayTime.value=.36;
@@ -9848,6 +9850,56 @@ const SFM=(()=>{
     crash(t+sx*8,.12,d); tom(t,60,.6,d); tom(t+sx*6,70,.5,d); tom(t+sx*8,55,.7,d);
   }
 
+
+  /* ---------- Jubilee carnival: a bouncy band-organ waltz (original) ---------- */
+  /* plays inside the Centennial Jubilee's gold shield bubble; 3/4, eighth-note grid (6 per bar) */
+  const CARN={bpm:168, root:174.61};   /* F major */
+  const CI=[0,4,7], CIV=[5,9,12], CV=[7,11,14,17];
+  const CPROG=[CI,CI,CV,CV,CV,CV,CI,CI, CI,CI,CIV,CIV,CI,CV,CI,CI];
+  /* melody: [semitones above F4, eighths]; -99 = rest */
+  const CMEL=[
+    [[0,2],[4,2],[7,2]], [[12,3],[11,1],[12,2]], [[14,2],[11,2],[7,2]], [[10,4],[11,2]],
+    [[7,2],[11,2],[14,2]], [[17,3],[16,1],[14,2]], [[12,2],[9,2],[7,2]], [[4,4],[-99,2]],
+    [[0,1],[4,1],[7,1],[12,1],[7,1],[4,1]], [[12,3],[14,1],[16,2]], [[17,2],[14,2],[12,2]], [[9,4],[7,2]],
+    [[4,2],[7,2],[12,2]], [[11,2],[14,2],[19,2]], [[16,1],[17,1],[16,1],[14,1],[12,2]], [[12,4],[-99,2]]
+  ];
+  function tuba(t,f,dur,vol,dest){
+    const g=gainTo(dest); const b=filt("lowpass",420,1.2,g);
+    osc("square",f,t,dur,b); osc("sine",f,t,dur,g);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.025); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  }
+  function pipes(t,fs,dur,vol,dest){
+    const g=gainTo(dest);
+    fs.forEach(f=>{ osc("sine",f,t,dur,g); osc("triangle",f*2,t,dur,g); osc("sine",f*3,t,dur*.6,g); });
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  }
+  function calliope(t,f,dur,vol,dest){
+    const g=gainTo(dest);
+    const o1=osc("sine",f,t,dur,g), o2=osc("triangle",f*2,t,dur,g);
+    const v=A.ctx.createOscillator(), vg=A.ctx.createGain(); v.frequency.value=6.6; vg.gain.value=f*.009;
+    v.connect(vg); vg.connect(o1.frequency); v.start(t); v.stop(t+dur+.05);
+    const v2=A.ctx.createGain(); v2.gain.value=2; vg.connect(v2); v2.connect(o2.frequency);
+    nz(t,Math.min(dur,.12),vol*.25,"bandpass",f*2,dest,6);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.018);
+    g.gain.setValueAtTime(vol*.85,t+dur*.75); g.gain.linearRampToValueAtTime(.0001,t+dur);
+    const s=A.ctx.createGain(); s.gain.value=.3; g.connect(s); s.connect(dlyIn);
+  }
+  function block(t,vol,dest){ nz(t,.035,vol,"bandpass",1900,dest,4); }
+  function carnStep(t,ex){
+    const d=carnOut, s=cStep%6, b=Math.floor(cStep/6), bar16=b%16, pass=Math.floor(b/16);
+    const key=CARN.root*semi(pass%2?2:0);                 /* every other chorus a step higher */
+    const ch=CPROG[bar16].map(n=>key*semi(n));
+    if(s===0){ tuba(t,octTo(ch[0],70,140),ex*1.8,.32,d); kick(t,.16,d); }
+    if(s===2||s===4){ pipes(t,ch.slice(0,3).map(f=>octTo(f,220,440)),ex*1.4,.035,d); block(t,.05,d); }
+    if(s===4 && bar16%2===1) tuba(t,octTo(ch[2]||ch[1],70,140),ex*1.2,.18,d);
+    /* melody */
+    let at=0; for(const [n,len] of CMEL[bar16]){ if(at===s && n>-99) calliope(t,key*2*semi(n),ex*len*.95,.075,d); at+=len; }
+    /* glockenspiel doubles the tune an octave up on the second half of each chorus */
+    if(bar16>=8){ at=0; for(const [n,len] of CMEL[bar16]){ if(at===s && n>-99 && len>=2) bell(t,key*4*semi(n),.03,d); at+=len; } }
+    if(s===0 && bar16%8===0) crash(t,.05,d);
+    if(bar16===15 && s>=4) snare(t,.05+.02*(s-4),d);
+  }
+
   /* ---------- state: which music should play now ---------- */
   function trialState(){
     if(forced) return forced;
@@ -9867,11 +9919,16 @@ const SFM=(()=>{
     }
     return {key:tr.instanceId||tr.trialId, id, I};
   }
+  function inJubilee(){
+    if(forcedCarn!==null) return forcedCarn;
+    try{ if(typeof window==="undefined"||!window.SFJ||!SFJ.inBubble) return false;
+      return !!SFJ.inBubble(ship.x,ship.y,250,sectors[ship.sector]); }catch(e){ return false; }
+  }
   function fade(node,v,tc){ if(node) node.gain.setTargetAtTime(v,A.ctx.currentTime,tc||.4); }
   function setPad(on){ if(padDucked===!on) return; padDucked=!on; try{ SND.padLevel&&SND.padLevel(on?1:0); }catch(e){} }
 
   function tick(){
-    if(!enabled){ if(A){ fade(layerOut,0,.3); fade(arenaOut,0,.3); setPad(true); mode="off"; } return; }
+    if(!enabled){ if(A){ fade(layerOut,0,.3); fade(arenaOut,0,.3); fade(carnOut,0,.3); carnOn=false; setPad(true); mode="off"; } return; }
     if(mode==="off"){ mode="zone"; refade=true; }
     const m=ac(); if(!m) return;
     if(!A||A.ctx!==m.ctx){ A=m; build(); nextT=A.ctx.currentTime+.1; step=0; bar=0; }
@@ -9893,6 +9950,20 @@ const SFM=(()=>{
       mode="zone"; trialKey=null; track=null; trackId=null;
       fade(arenaOut,0,.35); setPad(true); fade(layerOut,1,1.2); step=0; bar=0; nextT=A.ctx.currentTime+.1;
     } else if(refade){ refade=false; fade(layerOut,1,1.2); }
+    /* Jubilee carnival: crossfade at the bubble edge (zone music only, never over an arena) */
+    const now=A.ctx.currentTime, wantC=mode==="zone"&&inJubilee();
+    if(wantC!==carnOn){
+      carnOn=wantC; carnSwitch=now;
+      if(carnOn){ if(cNext<now){ cNext=now+.05; cStep=0; }
+        carnOut.gain.cancelScheduledValues(now); fade(carnOut,1,.9); fade(layerOut,0,.8); setPad(false); }
+      else { fade(carnOut,0,1.1); if(mode==="zone"){ fade(layerOut,1,1.4); setPad(true); } }
+    }
+    if(carnOn||now-carnSwitch<6){
+      const ex=60/CARN.bpm/2;
+      if(cNext<now-.2) cNext=now+.05;
+      while(cNext<now+.25){ try{ carnStep(cNext,ex); }catch(e){ errs++; lastErr=String(e&&e.stack||e); } cNext+=ex; cStep++; }
+    }
+    if(mode==="zone" && carnOn && now-carnSwitch>4) { nextT=now+.05; return; }
     /* schedule a quarter second ahead */
     const bpm=mode==="arena"?track.bpm*(inten>=3?1.06:1):(ZS[zoneIx]?ZS[zoneIx].bpm:84);
     const sx=60/bpm/4, ahead=A.ctx.currentTime+.25;
@@ -9905,15 +9976,16 @@ const SFM=(()=>{
   }
   if(typeof setInterval!=="undefined") setInterval(tick,50);
   return {
-    zone(i){ if(i===zoneIx) return; zoneIx=i; phraseOff=(i*5)%24; if(A&&mode==="zone"){ layerOut.gain.setTargetAtTime(0,A.ctx.currentTime,.2);
+    zone(i){ if(i===zoneIx) return; zoneIx=i; phraseOff=(i*5)%24; if(A&&mode==="zone"&&!carnOn){ layerOut.gain.setTargetAtTime(0,A.ctx.currentTime,.2);
       layerOut.gain.setTargetAtTime(1,A.ctx.currentTime+.8,1.2); step=0; bar=0; } },
     chord(c){ chord=c; },
     padOff(){ return enabled && mode==="arena"; },
     setEnabled(b){ enabled=!!b; if(enabled) refade=true; },
     /* preview/test hooks: force an arena track and intensity, or clear */
     force(id,I){ forced=id?{key:"preview-"+id,id,I}:null; },
+    forceCarnival(b){ forcedCarn=(b===null||b===undefined)?null:!!b; },
     styles:ZS, tracks:TRACKS, zoneTrack, TRIAL_TRACK,
-    state(){ return {mode,zoneIx,trackId,inten,enabled,bar,errs,lastErr,padDucked}; },
+    state(){ return {mode,zoneIx,trackId,inten,enabled,bar,errs,lastErr,padDucked,carnOn,carnLevel:carnOut?carnOut.gain.value:0}; },
     _tick:tick
   };
 })();
@@ -10142,9 +10214,9 @@ const SKILL_ICONS={
       stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M12 7 V16 M8.5 11.5 H15.5" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/></svg>`,
   phase:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <ellipse cx="12" cy="12" rx="9" ry="4.4" stroke="${c}" stroke-width="1.5" opacity=".85"/>
-    <ellipse cx="12" cy="12" rx="4.4" ry="9" stroke="${c}" stroke-width="1.5" opacity=".55"/>
-    <circle cx="12" cy="12" r="2.2" fill="${c}"/></svg>`,
+    <path d="M2.5 12 C5.5 7 8.6 5 12 5 C15.4 5 18.5 7 21.5 12 C18.5 17 15.4 19 12 19 C8.6 19 5.5 17 2.5 12 Z" stroke="${c}" stroke-width="1.5" stroke-dasharray="2.4 2" opacity=".8"/>
+    <circle cx="12" cy="12" r="3" stroke="${c}" stroke-width="1.5" opacity=".55"/>
+    <path d="M4 20 L20 4" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   siphon:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M12 3 L19 6 V12 C19 16.4 15.9 19.6 12 21 C8.1 19.6 5 16.4 5 12 V6 Z"
       stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>
@@ -11096,8 +11168,8 @@ const SKILLS={
     r5:"Your hits slow their target by 25%."},
   aegis:   {name:"AEGIS VEIL",     kind:"defensive",dur:7, cd:28, icon:"aegis", mag:[5,1],
     r5:"Ending with a full shield grants a 20% overshield for 10 s."},
-  phase:   {name:"PHASE DRIFT",    kind:"utility",  dur:5, cd:32, icon:"phase", mag:[.70,.10],
-    r5:"For 1.5 s after you leave phase, your weapons deal double."},
+  phase:   {name:"VEIL CLOAK",     kind:"utility",  dur:6, cd:30, icon:"phase", mag:[.60,.15],
+    r5:"A kill during the ambush strike cloaks you again for 3 s, once per use."},
   /* ---- Meridian Syndicate ---- */
   siphon:  {name:"SHIELD SIPHON", kind:"sustain",  dur:6, cd:22, icon:"siphon", mag:[.20,.03],
     r5:"Shield it would restore past full repairs your hull at half rate."},
@@ -11145,7 +11217,7 @@ function skillDescAt(id,r){
     case "invert": return "Fire striking your shield is reflected at its source. Your shield takes only "+p(m)+" of each hit.";
     case "lance": return "The Veil sharpens your fire: +"+p(m)+" weapon damage and +25% range.";
     case "aegis": return "Shield regeneration multiplied "+m+"x and capacity raised 30%.";
-    case "phase": return "Slip half out of realspace: +"+p(m)+" thrust and hostiles lose their firing solution.";
+    case "phase": return "Vanish into the Veil: no enemy can see you or fire at you, and you fly 25% faster. Your first shot breaks the cloak and hits +"+p(m)+" harder for 1.5 s.";
     case "siphon": return p(m)+" of the damage you deal becomes shield, up to "+p(.12+.02*(Math.max(0,Math.min(3,(r||skillRank(id))-1))))+" of your shield each second.";
     case "overclock": return "Pay the maintenance later: guns and missiles fire "+p(m)+" faster, beams deal +"+p(.40+.06*Math.max(0,Math.min(3,(r||skillRank(id))-1)))+" damage.";
     case "bulwark": return "An underwritten barrier soaks damage equal to "+p(m)+" of your shield before your shield is touched.";
@@ -11176,6 +11248,7 @@ function activateSkillById(id){
   toast("★ "+S.name+" ENGAGED","var(--hud-green)",3,true);
   /* instant-effect skills fire once on activation */
   if(id==="warcry"||id==="phase") breakEnemyLock(id==="warcry");
+  if(id==="phase"){ ship._reclk=false; ship._phaseAfterT=0; }
   if(id==="bulwark") ship.absorb=(ship.absorb||0)+ship.shieldMax*skillMag("bulwark");
   if(id==="aegis")   ship.shield=Math.min(ship.shieldMax*1.3, ship.shield+ship.shieldMax*.15);
 }
@@ -11232,7 +11305,7 @@ function skillEnded(id){
     ship.absorb=(ship.absorb||0)+ship.shieldMax*.2; ship._ovT=10;
     toast("AEGIS OVERSHIELD","var(--hud-cyan)",2);
   }
-  if(id==="phase" && skillTwist("phase")) ship._phaseAfterT=1.5;
+  if(id==="phase"){ ship._ambush=skillMag("phase"); ship._phaseAfterT=1.5; }
 }
 /* ---- effect helpers consumed by the combat paths ---- */
 /* boosts from abilities ADD together (Mark +60% and Frenzy +55% make +115%) */
@@ -11241,7 +11314,7 @@ function skillDmgBonus(){
   if(skillActive("frenzy")) b+=skillMag("frenzy");
   if(skillActive("lance"))  b+=skillMag("lance");
   if(skillActive("overclock") && ship.weapon && ship.weapon.wtype==="beam") b+=.40+.06*skillSteps("overclock");
-  if(ship._phaseAfterT>0) b+=1;
+  if(ship._phaseAfterT>0) b+=(ship._ambush||0);
   return b;
 }
 function skillDmgMul(){ return 1+skillDmgBonus(); }
@@ -11261,7 +11334,7 @@ function skillReloadMul(){
   return m;
 }
 function skillRangeMul(){ return skillActive("lance")?1.25:1; }
-function skillSpeedMul(){ return (skillActive("phase")?1+skillMag("phase"):1)*(window.SFZ?SFZ.speedMul():1); }
+function skillSpeedMul(){ return (skillActive("phase")?1.25:1)*(window.SFZ?SFZ.speedMul():1); }
 function skillIncomingMul(){
   let m=1;
   if(skillActive("ironhide")) m*=1-skillMag("ironhide");
@@ -11303,6 +11376,7 @@ function markChainNext(sec,e){
 }
 /* called from killEnemy for every kill */
 function skillOnKill(sec,e){
+  cloakRekill();
   if(skillActive("frenzy") && skillTwist("frenzy") && (ship._frzExt||0)<6){ ship.skT.frenzy+=1; ship._frzExt=(ship._frzExt||0)+1; }
   if(skillActive("windfall") && skillTwist("windfall"))
     sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"comp",comp:pick(Object.keys(COMPS))});
@@ -17910,7 +17984,7 @@ function firePlayerWeapon(sec,dt){
       if(FX){ SND.fx(FX.snd); WFX.snd.shot("proj",wTier,{forge:true}); } else WFX.snd.shot("proj",wTier);
       WFX.muzzle(sec,ship.x+Math.cos(ship.angle)*34,0,ship.y+Math.sin(ship.angle)*34,ship.angle,"proj",wTier,FX?ship.equip.weapon.fx:null);
       const n=FX?FX.count:1, sprd=FX?FX.spread:0;
-      const dmgEach=(w.dmg*skillDmgMul())/(n>1?n:1);   /* v5.36.0: a volley totals the listed damage */   /* volleys split damage */
+      skillOnFire(); const dmgEach=(w.dmg*skillDmgMul())/(n>1?n:1);   /* v5.36.0: a volley totals the listed damage */   /* volleys split damage */
       for(let k=0;k<n;k++){
         const off=n>1?((k-(n-1)/2)*sprd):0;
         const ang=ship.angle+off;
@@ -17952,7 +18026,7 @@ function firePlayerWeapon(sec,dt){
       }
       if(best){
         playerBeamTarget=best;
-        const bdmg=w.dps*dt*skillDmgMul();
+        skillOnFire(); const bdmg=w.dps*dt*skillDmgMul();
         const bdm=bdmg*markMul(best); best.hull-=bdm; best.flash=.1; onPlayerDamage(bdm);
         const FXb=weaponFx();
         const jit=FXb?(FXb.jitter||0)*rand(-6,6):0;
@@ -17988,7 +18062,7 @@ function firePlayerWeapon(sec,dt){
         if(d<bd){bd=d;tgt=e;}
       }
       const nm=FXm?FXm.count:1, sprdm=FXm?FXm.spread:0;
-      const dmgM=(w.dmg*skillDmgMul())/(nm>1?nm:1);
+      skillOnFire(); const dmgM=(w.dmg*skillDmgMul())/(nm>1?nm:1);
       for(let k=0;k<nm;k++){
         const off=nm>1?((k-(nm-1)/2)*sprdm):0;
         sec.missiles.push({x:ship.x,y:ship.y,h:0,angle:ship.angle+off,
@@ -18492,7 +18566,7 @@ function update(dt){
       const leash=e.anchorR||2300;
       const dA=dist(e.x,e.y,e.anchor.x,e.anchor.y);
       if(dA>leash){ e.state="patrol"; e.px=e.anchor.x; e.py=e.anchor.y; }
-      else if(dToShip<1700 && !playerSafe) e.state="hunt";
+      else if(dToShip<1700 && !playerSafe && !cloakHides(dToShip)) e.state="hunt";
       else e.state="patrol";
       if(e.state==="patrol" &&
          (dist(e.px,e.py,e.anchor.x,e.anchor.y)>leash*.6 || dist(e.x,e.y,e.px,e.py)<140)){
@@ -18501,8 +18575,8 @@ function update(dt){
         e.py=clamp(e.anchor.y+Math.sin(aa)*rand(200,Math.min(900,leash*.5)),300,SEC_SIZE-300);
       }
     } else {
-      if(dToShip<1500 && !playerSafe) e.state="hunt";
-      else if(dToShip>2600 || playerSafe) e.state="patrol";
+      if(dToShip<1500 && !playerSafe && !cloakHides(dToShip)) e.state="hunt";
+      else if(dToShip>2600 || playerSafe || cloakHides(dToShip)) e.state="patrol";
     }
     let tx,ty, standoff=0;
     if(e.state==="hunt"){
@@ -18588,7 +18662,7 @@ function update(dt){
     if(e.flash>0)e.flash-=dt;
     e.fireCd-=dt;
 
-    if(e.state==="hunt" && !playerSafe){
+    if(e.state==="hunt" && !playerSafe && !cloakHides(dToShip)){
       if(e.species==="raider" && dToShip<760 && e.fireCd<=0){
         e.fireCd=(e.boss?.85:1.1)-e.tier*.08;
         WFX.snd.enemy(e,"bolt"); WFX.enemyMuzzle(sec,e);
@@ -19162,6 +19236,7 @@ function syncScene(dt){
   playerMesh.rotation.set(0,-ship.angle,0);
   playerMesh.rotateX(ship.bank);
   playerMesh.visible=!ship.dead;
+  try{ cloakVisual(dt); }catch(err){}
   const throttle = (!paused()&&keys.KeyW)?(ship.warping?1:.6):((!paused()&&keys.KeyS)?.3:0);
   const engBase = shipVisualRefs?shipVisualRefs.engBase:20;
   for(const eng of (playerMesh.userData.engines||[playerMesh.userData.engine])){
@@ -23935,6 +24010,55 @@ renderSkillsPane=function(){
     renderCharPanes(true);
   };
 };
+
+/* ================= VEIL CLOAK (Concord ability 4, replaces Phase Drift; Dec 17, 2026) =================
+   Internal id stays "phase" so ranks bought for Phase Drift carry over.
+   While cloaked: every foe loses you and holds fire (total invisibility, Ian's pick Dec 17), +25% thrust.
+   Your first shot breaks the cloak and opens a 1.5 s ambush window (+60% damage, +15% per rank 2-4).
+   The cloak running out also opens the window. Rank 5: a kill in the window cloaks you again for 3 s, once per use.
+   Look: the ship fades to a faint shimmer, like the zone bosses' cloak. */
+function cloakOn(){ return skillActive("phase"); }
+function cloakHides(d){ return cloakOn(); }
+/* called by every player shot just before its damage is worked out */
+function skillOnFire(){
+  if(!cloakOn()) return;
+  ship.skT.phase=0;
+  ship._ambush=skillMag("phase"); ship._phaseAfterT=1.5;
+  toast("AMBUSH!","var(--hud-amber)",1.4,true);
+  try{ const sec=sectors[ship.sector]; spawnParticles(sec,ship.x,ship.y,0,"#c8c0ff",16); }catch(e){}
+}
+function cloakRekill(){
+  if(ship._phaseAfterT>0 && skillTwist("phase") && !ship._reclk){
+    ship._reclk=true; ship.skT.phase=3; ship._phaseAfterT=0;
+    toast("BACK INTO THE VEIL","#c8c0ff",1.6);
+    try{ breakEnemyLock(false); }catch(e){}
+  }
+}
+/* the ship fades to a shimmer while cloaked */
+let cloakFade=0;
+function cloakVisual(dt){
+  if(typeof playerMesh==="undefined"||!playerMesh) return;
+  const want=cloakOn()&&!ship.dead?1:0;
+  cloakFade+=(want-cloakFade)*Math.min(1,dt*8);
+  if(cloakFade<.01 && !want){
+    if(playerMesh.userData.clk){ playerMesh.traverse(o=>{ if(o.userData&&o.userData.clkOrig){ o.material=o.userData.clkOrig; o.userData.clkOrig=null; } });
+      playerMesh.userData.clk=false; }
+    return;
+  }
+  const op=1-cloakFade*(.9-.05*Math.sin(performance.now()/140));
+  playerMesh.traverse(o=>{
+    if(!o.isMesh||(typeof shieldMesh!=="undefined"&&o===shieldMesh)||Array.isArray(o.material)) return;
+    if(!o.userData.clkOrig){
+      const base=o.material; o.userData.clkOrig=base;
+      const m=base.clone(); m.transparent=true; m.depthWrite=false; m.userData={clkBase:base.opacity==null?1:base.opacity};
+      o.material=m;
+    }
+    o.material.opacity=o.material.userData.clkBase*op;
+  });
+  playerMesh.userData.clk=true;
+  if(want && Math.random()<dt*10){ try{ const sec=sectors[ship.sector];
+    sec.particles.push({x:ship.x+rand(-30,30),y:ship.y+rand(-30,30),h:0,vx:0,vy:0,vh:rand(10,40),life:.45,color:"#c8c0ff"}); }catch(e){} }
+}
 
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
