@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.43.0 pre-alpha · build 120</title>
+<title>Stellar Frontier v5.43.1 pre-alpha · build 121</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -553,7 +553,25 @@
 
 <div class="hud panel" id="buffs"></div>
 <div id="minefeed"></div>
+<!-- mobile controls (v5.43.1) -->
+<style>
+  /* CRUISE sits just above the touch stick */
+  #tcruise{position:absolute;left:18px;bottom:160px;z-index:9;width:132px;height:38px;
+    font-size:11px;letter-spacing:2px}
+  #tcruise.on{border-color:var(--hud-green);color:#eafff0;
+    background:linear-gradient(180deg,#145a32dd,#0a2c18dd);box-shadow:0 0 14px #3dff6e55}
+  @media (max-height:420px){ #tcruise{bottom:156px;height:32px} }
+  /* the tutorial box ignores taps, but its SKIP button takes them */
+  #tutorial .tutskip{pointer-events:auto;margin-top:8px;padding:7px 16px;font-family:inherit;
+    font-size:10px;letter-spacing:2px;color:var(--hud-cyan);background:#06141bcc;
+    border:1px solid #2a6f7a;border-radius:4px;-webkit-tap-highlight-color:transparent}
+  /* title screen: keyboard or touch controls */
+  .sftouch{display:none}
+  body.touch .sftouch{display:inline}
+  body.touch .sfkb{display:none}
+</style>
 <div id="touchui">
+  <button class="tbtn" id="tcruise">CRUISE</button>
   <div id="tstick"><div id="tstickbase"></div><div id="tstickknob"></div></div>
   <div id="tbtns">
     <button class="tbtn tfire" data-act="fire">FIRE</button>
@@ -1014,12 +1032,16 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.43.0-pre-alpha · b120</span></div>
-  <div class="keys">
+    <span style="color:#3d525a">BUILD v5.43.1-pre-alpha · b121</span></div>
+  <div class="keys"><span class="sfkb">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
     <b>F</b> — mining beam &nbsp;·&nbsp; <b>E</b> — dock / jump / hail NPCs &nbsp;·&nbsp; <b>G</b> — galaxy map &nbsp;·&nbsp; <b>M</b> — sector map<br>
-    <b>I</b> — fittings &amp; inventory &nbsp;·&nbsp; <b>C</b> — camera &nbsp;·&nbsp; <b>U</b> — mute<br><br>
+    <b>I</b> — fittings &amp; inventory &nbsp;·&nbsp; <b>C</b> — camera &nbsp;·&nbsp; <b>U</b> — mute<br><br></span><span class="sftouch">
+    <b>STICK</b> (bottom-left) — push up to thrust, left or right to turn, back to brake<br>
+    <b>CRUISE</b> — keep flying forward on its own &nbsp;·&nbsp; <b>WARP</b> — hold while thrusting<br>
+    <b>FIRE</b> &nbsp;·&nbsp; <b>MINE</b> &nbsp;·&nbsp; <b>E</b> — dock / jump / hail NPCs &nbsp;·&nbsp; <b>☰</b> — ship terminal<br>
+    <b>M</b> — sector map &nbsp;·&nbsp; <b>G</b> — galaxy map &nbsp;·&nbsp; <b>I</b> — fittings &amp; inventory<br><br></span>
     Three weapon classes: <span style="color:#7be0ff">PROJECTILE</span> · <span style="color:#7be07b">BEAM</span> · <span style="color:#ffb84d">MISSILE</span><br>
     Prospect <span style="color:#c9a06a">ore asteroids</span> and <span style="color:#9df0cf">gas clouds</span> in resource fields — but mind the field patrols.<br>
     Hail orange distress beacons for rescue work; visit station MISSIONS desks for contracts.
@@ -8203,7 +8225,7 @@ function poiReach(poi){
   return Math.max(poi.r, Math.min(poiArtHalf(poi)+150, 2600)+250, ev&&ev.t==="commune"?communeAuraR(poi)+250:0);
 }
 function communeThrusting(){
-  return !!(keys.KeyW||keys.KeyS||ship.warping||touch.mag>0.18);
+  return !!(keys.KeyW||keys.KeyS||ship.warping||touchThrusting(.05)||(TCTL&&TCTL.rev>.05));
 }
 /* prompt for a landmark whose event can't start right now (instead of no prompt at all) */
 function poiWaitPrompt(poi){
@@ -10238,6 +10260,100 @@ const SKILL_KIND_COL={offensive:"#ff6b5e", defensive:"#7be0ff", sustain:"#7be07b
 let skillHudKey="";
 /* An on-screen pointer to the current objective, in the spirit of a quest
    tracker: it rides the screen edge pointing the way and shows the range. */
+/* ---------- mobile controls: steady touch steering, CRUISE, touch wording (v5.43.1) ---------- */
+/* Touch detection that is safe to call at any point of loading (IS_TOUCH is
+   declared further down the script). */
+function sfTouch(){
+  try{ return (typeof window!=="undefined") &&
+    (("ontouchstart" in window) || ((navigator&&navigator.maxTouchPoints)||0)>0); }
+  catch(e){ return false; }
+}
+/* Rewrite keyboard and mouse wording for touch players. Keys that have an
+   on-screen button with the same label (E, I, M, G) keep it: only the verb
+   changes. Keys with no button are pointed at the button that does the job. */
+function sfKeyRules(){
+  if(sfKeyRules.r) return sfKeyRules.r;
+  return sfKeyRules.r=[
+    [/\b(PRESS|Press|press) (\[ ?[EIMG] ?\])/g, (m,p,k)=>({PRESS:"TAP",Press:"Tap",press:"tap"})[p]+" "+k],
+    [/HOVER FOR DETAILS · /g, ""],
+    [/RIGHT-CLICK/g, "LONG-PRESS"],
+    [/LEFT-CLICK/g, "TAP"],
+    [/CLICK MOUNT/g, "TAP MOUNT"],
+    [/Settings \[ ?O ?\]/g, "Settings (☰ menu)"],
+    [/\[ ?F ?\]/g, "[MINE]"],
+    [/\[ ?ESC ?\]/g, "[☰]"],
+    [/\[ ?H ?\] skips it/g, "the SKIP button skips it"],
+  ];
+}
+function sfKeys(s){
+  if(typeof s!=="string"||!sfTouch()) return s;
+  for(const [re,to] of sfKeyRules()) s=s.replace(re,to);
+  return s;
+}
+/* Touch wording for the new-pilot tutorial, by step id. */
+var SF_TUT_TOUCH={
+  fly:"Push the <span class='tkey'>STICK</span> (bottom-left) up to thrust and left or right to turn. Pull it back to brake. Tap <span class='tkey'>CRUISE</span> to keep flying forward without holding the stick.",
+  look:"Your hull, shield and energy sit in the bar at the bottom. Shields recharge on their own; hull does not — repair at a station.",
+  fire:"Hold <span class='tkey'>FIRE</span> to shoot. There are practice drones in home space — hunt a few down.",
+  mine:"Fly close to an asteroid or gas cloud and hold <span class='tkey'>MINE</span> to run your mining beam.",
+  skill:"Your people taught you a combat art. Tap the skill button above <span class='tkey'>FIRE</span> to use it.",
+  map:"Tap <span class='tkey'>M</span> for the sector map and <span class='tkey'>G</span> for the galaxy map (top-left). Gold <span class='tkey'>!</span> marks show active missions.",
+  dock:"Fly to the station marker and tap <span class='tkey'>E</span> to dock. Sell ore, repair, refit, and use the FORGE to craft.",
+  saga:"Find your race's saga-giver — the marked ship beside the tall beacon — and tap <span class='tkey'>E</span> for your first task.",
+  done:"That is everything. Tap <span class='tkey'>☰</span> any time for the ship terminal. The cluster is yours, captain."
+};
+function sfSkipTutorial(){
+  if(!tut.active) return;
+  endTutorial(); toast("TUTORIAL SKIPPED","var(--hud-cyan-dim)",2);
+}
+var SF_TOUCH_CONTROLS_HTML='<div class="srow"><div class="slab" style="line-height:1.9">'+
+  '<b>STICK</b> up thrust · left/right turn · back brake<br>'+
+  '<b>CRUISE</b> keep flying forward · <b>WARP</b> hold while thrusting<br>'+
+  '<b>FIRE</b> shoot · <b>MINE</b> mining beam · <b>E</b> interact/dock<br>'+
+  '<b>skill buttons</b> racial skills · <b>I</b> fittings<br>'+
+  '<b>M</b> sector map · <b>G</b> galaxy map · <b>☰</b> ship terminal (log, settings)<br>'+
+  '<b>LONG-PRESS</b> cargo to sell or jettison</div></div>';
+
+/* ---- touch flight: smoothed stick -> turn rate, thrust and brake ----
+   Chase camera: the stick works like a car. Up thrusts, left/right turns with a
+   dead zone and a soft curve, back brakes. Top-down camera: the stick points the
+   way to fly (that view never rotates, so an absolute heading is stable there). */
+var TCTL={sx:0, sy:0, cruise:false, turn:0, thr:0, rev:0, want:null, shown:null};
+var TSTICK={dz:.16, curve:1.7, thrOn:.22, thrFull:.77, revOn:.35, revFull:.80, smooth:16};
+function sfCruise(on){
+  TCTL.cruise=!!on;
+  if(TCTL.shown!==TCTL.cruise){
+    TCTL.shown=TCTL.cruise;
+    try{ const b=document.getElementById("tcruise");
+      if(b){ b.classList.toggle("on",TCTL.cruise); b.textContent=TCTL.cruise?"CRUISE ON":"CRUISE"; } }catch(e){}
+  }
+}
+function touchFlight(dt,mode){
+  const live=touch.active;
+  const rx=live?touch.dx:0, ry=live?-touch.dy:0;          /* ry: up is positive */
+  const k=1-Math.exp(-dt*TSTICK.smooth);
+  TCTL.sx+=(rx-TCTL.sx)*k; TCTL.sy+=(ry-TCTL.sy)*k;
+  if(!live && Math.abs(TCTL.sx)<.004 && Math.abs(TCTL.sy)<.004){ TCTL.sx=0; TCTL.sy=0; }
+  const sx=TCTL.sx, sy=TCTL.sy;
+  let turn=0, thr=0, rev=0, want=null;
+  if(mode===1){
+    const mag=Math.hypot(sx,sy);
+    if(mag>.25){ want=Math.atan2(-sy,sx)+Math.PI/2; thr=clamp((mag-.25)/.55,0,1); }
+  } else {
+    const ax=Math.abs(sx);
+    if(ax>TSTICK.dz) turn=Math.sign(sx)*Math.pow(Math.min(1,(ax-TSTICK.dz)/(1-TSTICK.dz)),TSTICK.curve);
+    if(sy>TSTICK.thrOn) thr=clamp((sy-TSTICK.thrOn)/(TSTICK.thrFull-TSTICK.thrOn),0,1);
+    else if(sy<-TSTICK.revOn) rev=clamp((-sy-TSTICK.revOn)/(TSTICK.revFull-TSTICK.revOn),0,1);
+  }
+  if(rev>.5) sfCruise(false);                 /* pulling back drops cruise */
+  if(TCTL.cruise) thr=1;
+  TCTL.turn=turn; TCTL.thr=thr; TCTL.rev=rev; TCTL.want=want;
+  return TCTL;
+}
+/* true while a touch pilot is thrusting (past `min`) or cruising */
+function touchThrusting(min){
+  return !!(TCTL && (TCTL.cruise || TCTL.thr>(min===undefined?.5:min)));
+}
 /* ================== NEW-PILOT TUTORIAL ==================
    A short guided sequence for every new captain. Each step watches for the
    player actually doing the thing rather than just timing out, and the whole
@@ -10297,10 +10413,15 @@ function renderTutorial(){
   }
   const step=TUTORIAL[tut.ix]; if(!step){ endTutorial(); return; }
   el.style.display="block";
-  el.innerHTML='<div class="ttitle">NEW PILOT · '+step.title+'</div>'+
-    '<div class="tbody">'+step.body+'</div>'+
+  const onTouch=sfTouch();
+  const html='<div class="ttitle">NEW PILOT · '+step.title+'</div>'+
+    '<div class="tbody">'+((onTouch&&SF_TUT_TOUCH[step.id])||step.body)+'</div>'+
     '<div class="tprog">STEP '+(tut.ix+1)+' OF '+TUTORIAL.length+
-    ' · PRESS [ H ] TO SKIP THE TUTORIAL</div>';
+    (onTouch?'</div><button class="tutskip" onclick="sfSkipTutorial()">SKIP TUTORIAL</button>'
+            :' · PRESS [ H ] TO SKIP THE TUTORIAL</div>');
+  /* only rebuild when the text changes: this runs every frame, and rebuilding the
+     box each frame would swallow a tap on its SKIP button */
+  if(el._sfHtml!==html){ el.innerHTML=html; el._sfHtml=html; }
 }
 function tickTutorial(dt){
   if(!tut.active||!started) return;
@@ -11552,7 +11673,7 @@ function sagaStepDesc(s){
     case "station": return "Dock at "+sagaStationName(s.sector)+" in "+S+", sell your cargo and fit your best gear";
     case "escort":  return "Escort a convoy from "+s.poi+" in "+S+" and dock with it at "+sagaStationName(s.to);
     case "attune":  return "Attune at "+s.poi+" in "+S+": hold still at the marker";
-    case "event":   return "Press [E] at "+s.poi+" in "+S+" and see its event through";
+    case "event":   return sfKeys("Press [E] at ")+s.poi+" in "+S+" and see its event through";
     case "trial":   return "Enter "+TRIALS[s.trialId].name+" at "+s.poi+" in "+S+" and win";
     case "shadowgate": if(s.desc) return s.desc;
   }
@@ -11737,9 +11858,9 @@ const SAGA_TEACH={
   station:"HOW — While docked, sell cargo at the market and fit any better gear from your hold.",
   escort:"HOW — Reach the marker, then fly to the station steadily so the convoy keeps up. Docking delivers it.",
   attune:"HOW — Reach the shrine and hold still until the attunement finishes.",
-  event:"HOW — Landmarks hold events. Fly to the site, press [E] to start it, and see it through.",
-  trial:"HOW — A trial is a sealed arena of its own. Press [E] at the landmark to enter. If you fall, you are cast out with nothing lost and can try again.",
-  shadowgate:"HOW — Press [E] at the Shadow Gate in Nightforge Abyss to enter the Hollow Throne."
+  event:sfKeys("HOW — Landmarks hold events. Fly to the site, press [E] to start it, and see it through."),
+  trial:sfKeys("HOW — A trial is a sealed arena of its own. Press [E] at the landmark to enter. If you fall, you are cast out with nothing lost and can try again."),
+  shadowgate:sfKeys("HOW — Press [E] at the Shadow Gate in Nightforge Abyss to enter the Hollow Throne.")
 };
 let RACE_CHAINS={};
 function ensureRaceChain(){
@@ -12193,6 +12314,17 @@ function initTouchControls(){
 
   /* ---- racial skill buttons, rebuilt when the race is known ---- */
   buildTouchSkills();
+  /* ---- CRUISE: tap to keep full forward thrust, tap again to stop (v5.43.1) ---- */
+  const cr=$("tcruise");
+  if(cr){
+    cr.addEventListener("touchstart",e=>{ e.preventDefault();
+      if(!paused()&&!ship.dead) sfCruise(!TCTL.cruise); },{passive:false});
+    sfCruise(false);
+  }
+  /* key suffixes like "[ I ]" mean nothing on a phone: drop them from plain buttons */
+  for(const b of document.querySelectorAll(".bigbtn")){
+    if(b.children.length===0) b.textContent=b.textContent.replace(/\s*\[ ?[A-Z]+ ?\]\s*$/,"");
+  }
   /* keep the browser from panning/zooming the page during play */
   document.addEventListener("touchmove",e=>{
     if(e.target.closest("#touchui")) e.preventDefault();
@@ -12294,7 +12426,7 @@ const $=id=>document.getElementById(id);
 const toastEl=$("toast"), promptEl=$("prompt");
 let toastT=0;
 function toast(msg,color,secs,big){
-  toastEl.textContent=msg; toastEl.style.color=color||"var(--hud-cyan)";
+  toastEl.textContent=sfKeys(msg); toastEl.style.color=color||"var(--hud-cyan)";
   toastEl.style.fontSize=big?"26px":"13px";
   toastEl.style.opacity=1; toastT=secs||2.6;
 }
@@ -15594,7 +15726,7 @@ function renderSettings(){
   fBtn.onclick=()=>{ SETTINGS.showFeed=!SETTINGS.showFeed; syncF(); };
 
   const trow=add('<div class="srow"><div><div class="slab">TUTORIAL</div>'+
-    '<div class="shint">guided intro for new captains · [H] skips it</div></div>'+
+    '<div class="shint">'+sfKeys('guided intro for new captains · [H] skips it')+'</div></div>'+
     '<button style="font-size:10px;padding:4px 12px"></button></div>');
   const tBtn=trow.querySelector("button");
   const syncT=()=>{ tBtn.textContent=SETTINGS.tutorial?"ON":"OFF";
@@ -15603,6 +15735,7 @@ function renderSettings(){
   tBtn.onclick=()=>{ SETTINGS.tutorial=!SETTINGS.tutorial; syncT();
     if(!SETTINGS.tutorial) endTutorial(); };
   add('<div class="sgroup">CONTROLS</div>');
+  if(sfTouch()) add(SF_TOUCH_CONTROLS_HTML); else
   add('<div class="srow"><div class="slab" style="line-height:1.9">'+
     '<b>W A S D</b> fly · <b>SPACE</b> fire · <b>SHIFT</b> warp<br>'+
     '<b>F</b> mine · <b>E</b> interact/dock · <b>1-4</b> racial skills<br>'+
@@ -16885,9 +17018,9 @@ function tipForEntry(e,mode){
   html+='<div class="tipfit" style="margin-top:3px">requires '+SLOT_TRACK[it.slot]+' level '+it.tier+
     ' · value ⌬'+it.value.toLocaleString()+'</div>';
   if(vendorView){ /* no hold-action hints at the vendor */ }
-  else if(!isFitted) html+='<div style="margin-top:4px;color:var(--hud-amber)">LEFT-CLICK: FIT'+
-    (docked?' · RIGHT-CLICK: SELL':' · RIGHT-CLICK: JETTISON')+'</div>';
-  else html+='<div style="margin-top:4px;color:var(--hud-amber)">CLICK MOUNT TO UNFIT</div>';
+  else if(!isFitted) html+='<div style="margin-top:4px;color:var(--hud-amber)">'+sfKeys('LEFT-CLICK: FIT'+
+    (docked?' · RIGHT-CLICK: SELL':' · RIGHT-CLICK: JETTISON'))+'</div>';
+  else html+='<div style="margin-top:4px;color:var(--hud-amber)">'+sfKeys('CLICK MOUNT TO UNFIT')+'</div>';
   return html;
 }
 function entryValue(e){
@@ -16949,9 +17082,9 @@ function renderInv(){
   hideTip();
   renderCharPanes(false);
   $("invcredits").textContent="⌬ "+ship.credits.toLocaleString()+" credits";
-  $("invsub").textContent=docked
+  $("invsub").textContent=sfKeys(docked
     ? "DOCKED AT "+sectors[ship.sector].station.name.toUpperCase()+" — RIGHT-CLICK CARGO TO SELL AT LOCAL PRICES"
-    : "HOVER FOR DETAILS · LEFT-CLICK EQUIPMENT TO FIT · RIGHT-CLICK TO JETTISON";
+    : "HOVER FOR DETAILS · LEFT-CLICK EQUIPMENT TO FIT · RIGHT-CLICK TO JETTISON");
   /* hardpoint mounts */
   document.querySelectorAll(".slotbox").forEach(box=>{
     const slot=box.dataset.slot, it=ship.equip[slot];
@@ -17025,7 +17158,7 @@ const NPC_NAMES=["Foreman Tasq","Warden Bel","Quartermaster Hyne","Broker Ostran
 const NPC_ROLES=["MINING GUILD LIAISON","SECURITY DESK","LOGISTICS BROKER","SURVEY OFFICE"];
 function dock(st){
   if(typeof tutorialNote==="function") tutorialNote("dock");
-  docked=true; ship.vx=ship.vy=0;
+  docked=true; ship.vx=ship.vy=0; sfCruise(false);
   ship.shield=ship.shieldMax; ship.energy=ship.energyMax;
   SND.dock();
   if(!st.stock){
@@ -17330,7 +17463,7 @@ function buildTrade(st){
   }
   const note=document.createElement("div");
   note.style.cssText="font-size:10px;color:var(--hud-cyan-dim);padding:8px 4px";
-  note.textContent = (any?"":"Hold is empty — mine asteroids with [F]. ")+
+  note.textContent = (any?"":sfKeys("Hold is empty — mine asteroids with [F]. "))+
     "Keep ore that a MISSIONS contract wants: contracts pay above market. Spare equipment sells via SHIP FITTINGS below.";
   el.appendChild(note);
 }
@@ -18108,6 +18241,7 @@ function assignEnemySlots(sec,dt){
 }
 function update(dt){
   if(!started||paused()||ship.dead){
+    if(!started||ship.dead) sfCruise(false);
     SND.warpLoop(false); SND.mineLoop(false); SND.beamLoop(false);
     promptEl.style.display="none";
     if(toastT>0){ toastT-=dt; if(toastT<=0) toastEl.style.opacity=0; }
@@ -18376,7 +18510,7 @@ function update(dt){
   }
 
   const warpReq = keys.ShiftLeft||keys.ShiftRight;
-  ship.warping = warpReq && ship.energy>4 && keys.KeyW && ship.engineS.warpMult>0;
+  ship.warping = warpReq && ship.energy>4 && (keys.KeyW||(IS_TOUCH&&touchThrusting())) && ship.engineS.warpMult>0;
   SND.warpLoop(ship.warping);
   if(ship.slimed>0) ship.slimed-=dt;
   const slimeMul = ship.slimed>0 ? .5 : 1;
@@ -18399,19 +18533,24 @@ function update(dt){
       ship.angle+=clamp(angDiff(ship.angle,want),-3.1*dt,3.1*dt);
     }
   }
-  if(touch.mag>0.18){
-    /* The stick is read in screen space and converted with the same mapping
-       the mouse steering uses, so it stays correct as the camera orbits. */
-    const bearing=Math.atan2(touch.dy,touch.dx);
-    const azim=(camMode===0)?(ship.angle+camYaw):0;
-    const want=bearing+azim+Math.PI/2;
-    ship.angle+=clamp(angDiff(ship.angle,want),-3.1*dt,3.1*dt);
-    /* push past half deflection to throttle up */
-    const thr=clamp((touch.mag-0.18)/0.62,0,1);
-    ship.vx+=Math.cos(ship.angle)*thrust*thr*dt;
-    ship.vy+=Math.sin(ship.angle)*thrust*thr*dt;
-    if(ship.warping) ship.energy-=14*dt*thr*treeWarpMul();
-    tut.flown+=dt*thr;
+  if(IS_TOUCH){
+    /* Touch flight (v5.43.1): see touchFlight(). The old code aimed at a heading
+       measured from the ship's own nose, so the aim moved with the ship and any
+       thumb a few degrees off centre spun it at full turn rate. */
+    const T=touchFlight(dt,camMode);
+    if(T.want!==null) ship.angle+=clamp(angDiff(ship.angle,T.want),-3.1*dt,3.1*dt);
+    else if(T.turn) ship.angle+=T.turn*3.1*dt;
+    if(T.thr>0){
+      ship.vx+=Math.cos(ship.angle)*thrust*T.thr*dt;
+      ship.vy+=Math.sin(ship.angle)*thrust*T.thr*dt;
+      if(ship.warping) ship.energy-=14*dt*T.thr*treeWarpMul();
+      tut.flown+=dt*T.thr;
+    }
+    if(T.rev>0 && !ship.warping){
+      /* brake: the same retro thrusters as S, scaled by how far back the stick is */
+      ship.vx-=Math.cos(ship.angle)*ship.engineS.thrust*.5*slimeMul*hazMul*T.rev*dt;
+      ship.vy-=Math.sin(ship.angle)*ship.engineS.thrust*.5*slimeMul*hazMul*T.rev*dt;
+    }
   }
   if(keys.KeyW){
     ship.vx+=Math.cos(ship.angle)*thrust*dt;
@@ -18432,7 +18571,7 @@ function update(dt){
   ship.vx*=Math.pow(.55,dt); ship.vy*=Math.pow(.55,dt);
   ship.x=clamp(ship.x+ship.vx*dt,0,SEC_SIZE);
   ship.y=clamp(ship.y+ship.vy*dt,0,SEC_SIZE);
-  const turn=(keys.KeyA?-1:0)+(keys.KeyD?1:0);
+  const turn=clamp((keys.KeyA?-1:0)+(keys.KeyD?1:0)+(IS_TOUCH?TCTL.turn:0),-1,1);
   ship.bank += (turn*.55 - ship.bank)*clamp(6*dt,0,1);
 
   ship.energy=clamp(ship.energy+(ship.warping?0:ship.reactorS*dt),0,ship.energyMax);
@@ -19035,7 +19174,7 @@ function update(dt){
   try{ if(!paused()&&!docked) pr=SFJ.prompt(pr); }catch(e){}
   try{ if(!paused()&&!docked&&window.SFZ) pr=SFZ.prompt(pr); }catch(e){}
   promptEl.style.display=pr?"block":"none";
-  promptEl.textContent=pr;
+  promptEl.textContent=sfKeys(pr);
 
   if(toastT>0){ toastT-=dt; if(toastT<=0) toastEl.style.opacity=0; }
   updateHud();
@@ -19547,7 +19686,7 @@ function syncScene(dt){
   /* camera */
   const fwd=new THREE.Vector3(Math.cos(ship.angle),0,Math.sin(ship.angle));
   /* gentle auto-recenter behind the ship while thrusting forward */
-  if(!camDrag && keys.KeyW && !paused()){
+  if(!camDrag && (keys.KeyW||(IS_TOUCH&&touchThrusting(.05))) && !paused()){
     camYaw*=Math.pow(.2,dt);
     camPitch+=( .55-camPitch)*clamp(1.6*dt,0,1);
   }
