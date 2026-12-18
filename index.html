@@ -3,7 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Stellar Frontier v5.43.1 pre-alpha · build 121</title>
+<!-- full screen + install (v5.44.0) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#03070c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  .sffs{display:none;margin:12px auto 0;padding:7px 16px;font:inherit;font-size:12px;letter-spacing:.12em;
+    color:var(--hud-cyan,#5fd8e8);background:transparent;border:1px solid var(--hud-cyan-dim,#2a6f7a);border-radius:4px;cursor:pointer}
+  body.sffs-on .sffs{display:block}
+  #mainmenu .sffs{width:100%;margin:0 0 10px}
+</style>
+
+<title>Stellar Frontier v5.44.0 pre-alpha · build 122</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -992,6 +1006,7 @@
     <h2>SHIP TERMINAL</h2>
     <div class="sub" id="mmsub"></div>
     <div id="mmgrid"></div>
+    <button class="sffs" id="mmfull" type="button">FULL SCREEN</button>
     <button class="bigbtn" id="mmresume">RESUME [ ESC ]</button>
   </div>
 </div>
@@ -1032,7 +1047,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.43.1-pre-alpha · b121</span></div>
+    <span style="color:#3d525a">BUILD v5.44.0-pre-alpha · b122</span></div>
   <div class="keys"><span class="sfkb">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -1050,6 +1065,7 @@
     <button id="launch">PLAY</button>
     <button id="continue" style="display:none">CONTINUE</button>
   </div>
+  <button class="sffs" id="fsbtn" type="button">FULL SCREEN</button>
   <div id="slotpick" style="display:none;margin-top:18px">
     <div class="sub" id="slotsub" style="margin-bottom:10px">SELECT A FLIGHT RECORD</div>
     <div id="slotlist"></div>
@@ -24217,6 +24233,45 @@ spawnEnemies(sectors[0]);
 updateHud(true);
 renderQuestHud();
 requestAnimationFrame(frame);
+</script>
+<script>
+/* full screen + install (v5.44.0): touch devices whose browser allows full screen get a FULL SCREEN
+   button on the title screen and in the ship terminal. Hidden on PC, on iPhone (no full screen
+   support) and when the game already runs as an installed app. */
+(function(){
+  var d=document, el=d.documentElement;
+  function isFull(){ return !!(d.fullscreenElement||d.webkitFullscreenElement); }
+  function canFull(){ return !!(d.fullscreenEnabled||d.webkitFullscreenEnabled) && !!(el.requestFullscreen||el.webkitRequestFullscreen); }
+  function asApp(){ try{ return matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: standalone)").matches; }catch(e){ return false; } }
+  function touch(){ return (navigator.maxTouchPoints||0)>0 || ("ontouchstart" in window); }
+  function label(){
+    var t=isFull()?"EXIT FULL SCREEN":"FULL SCREEN";
+    ["fsbtn","mmfull"].forEach(function(id){ var b=d.getElementById(id); if(b) b.textContent=t; });
+  }
+  function toggle(e){
+    if(e){ e.preventDefault(); e.stopPropagation(); }
+    if(!canFull()){
+      ["fsbtn","mmfull"].forEach(function(id){ var b=d.getElementById(id); if(b) b.textContent="NOT AVAILABLE IN THIS VIEW: OPEN IN CHROME"; });
+      setTimeout(label,3500); return;
+    }
+    try{
+      if(isFull()){ var x=d.exitFullscreen||d.webkitExitFullscreen; if(x){ var p=x.call(d); if(p&&p.catch) p.catch(function(){}); } }
+      else { var r=el.requestFullscreen||el.webkitRequestFullscreen; var q=r.call(el,{navigationUI:"hide"}); if(q&&q.catch) q.catch(function(){}); }
+    }catch(err){}
+  }
+  window.sfToggleFullscreen=toggle;
+  function setup(){
+    /* inside an embedded view (like a preview in another app) the browser may refuse full screen;
+       still show the button there so a tap can explain, instead of hiding it with no word */
+    var framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
+    var on=touch()&&!asApp()&&(canFull()||framed);
+    d.body.classList.toggle("sffs-on",on);
+    ["fsbtn","mmfull"].forEach(function(id){ var b=d.getElementById(id); if(b) b.onclick=toggle; });
+    label();
+  }
+  d.addEventListener("fullscreenchange",label); d.addEventListener("webkitfullscreenchange",label);
+  if(d.readyState==="loading") d.addEventListener("DOMContentLoaded",setup); else setup();
+})();
 </script>
 </body>
 </html>
