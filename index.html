@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.49.0 pre-alpha · build 131</title>
+<title>Stellar Frontier v5.49.1 pre-alpha · build 132</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1316,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.49.0-pre-alpha · b131</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.49.1-pre-alpha · b132</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -6414,8 +6414,12 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
   }
   SFR.clearPlanets=function(sec){
     try{
-      if(!sec||!sec.planets||sec.sfrFar) return;
-      sec.sfrFar=1;
+      /* v5.45.3: key on the planets list itself, so a sector whose planets are built after its first tick
+         (every trial arena) still gets its sky planets, and a rebuilt list is redone */
+      if(!sec||!sec.planets||!sec.planets.length||sec.sfrFarDone===sec.planets) return;
+      sec.sfrFarDone=sec.planets; sec.sfrFar=1;
+      sec.sfrSkyDirs=[];
+      if(sec.sfrFarG&&sec.sfrFarG.parent) sec.sfrFarG.parent.remove(sec.sfrFarG);
       const far=sec.sfrFarG=new THREE.Group(); far.name="sfrFarPlanets"+sec.idx; far.visible=false; starShell.add(far);
       const half=SEC_SIZE/2, rng=mulberry(sec.idx*7717+3);
       const sunDir=sunL.position.clone().normalize();
@@ -6431,6 +6435,11 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
         const el=(i===0?6:12+rng()*16)*Math.PI/180*(rng()<.8?1:-.4);
         const dir=new THREE.Vector3(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
         if(i===0&&dir.dot(sunDir)>.55){ az+=Math.PI*.6; dir.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)); }
+        /* v5.45.3: keep each sky planet clear of the ones already placed (a 4 degree gap at least) */
+        for(let tries=0;tries<14&&i>0;tries++){
+          const clash=(sec.sfrSkyDirs||[]).some(q=>Math.acos(Math.max(-1,Math.min(1,q.d.dot(dir))))*180/Math.PI<(q.deg+deg)/2+4);
+          if(!clash) break; az+=Math.PI/7; dir.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)); }
+        (sec.sfrSkyDirs=sec.sfrSkyDirs||[]).push({d:dir.clone(),deg});
         const pr=D*Math.sin(deg/2*Math.PI/180);
         const SS=SKY_SETS[sec.idx], spec=SS?SS[Math.min(i,SS.length-1)]:null;
         const pal=spec?FAR_PALS[spec.p]:FAR_PALS[FAR_BY_SECTOR[sec.idx]?FAR_BY_SECTOR[sec.idx][i%3]:(sec.idx+2+i*3)%4];
@@ -7332,7 +7341,12 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
     const sec=sectors&&sectors[sector];
     if(sec){ try{ upgradeSector(sec); }catch(e){ console.warn("art: rocks/gas skipped",e); }
       SFR.clearPlanets(sec); }
-    if(sectors) for(const s of sectors) if(s&&s.sfrFarG) s.sfrFarG.visible=(s.idx===sector);
+    /* v5.45.3: show only this sector's sky planets; drop sets left by trial arenas that are gone */
+    if(sectors&&typeof starShell!=="undefined"){
+      const cur=sectors[sector], live=new Set(); for(const s of sectors) if(s&&s.sfrFarG) live.add(s.sfrFarG);
+      for(const o of starShell.children.slice()){ if(!o.name||o.name.indexOf("sfrFarPlanets")!==0) continue;
+        if(!live.has(o)){ starShell.remove(o); o.traverse(m=>{ if(m.geometry) m.geometry.dispose(); }); continue; }
+        o.visible=!!(cur&&o===cur.sfrFarG); } }
     scene.traverseVisible(o=>{
       if(!o.isMesh) return;
       const ms=Array.isArray(o.material)?o.material:[o.material];
@@ -12649,7 +12663,7 @@ addEventListener("keyup",e=>keys[e.code]=false);
 let camMode=0;
 
 /* ---------- mouse camera: drag to orbit, wheel to zoom ---------- */
-let camYaw=0, camPitch=.55, camDist=230, camDrag=false, lastMX=0, lastMY=0;
+let camYaw=0, camPitch=.14, camDist=230, /* lower camera v2 */ camDrag=false, lastMX=0, lastMY=0;
 /* right-drag flies the ship: the nose turns toward the pointer */
 let mouseSteer=false, steerMX=0, steerMY=0;
 canvas.addEventListener("mousedown",e=>{
@@ -18741,6 +18755,7 @@ function resetRunState(){
     (sc.pois||[]).forEach((p,j)=>{ const o=R.pois[j]; if(o){ p.found=o.f; p.evAt=o.e; } });
     (sc.navpoints||[]).forEach((n,j)=>{ n.found=!!R.navs[j]; });
     if(Array.isArray(sc.drops)) sc.drops.length=0;
+    /* new pilot fix v1 */ if(sc.station){ delete sc.station.stock; delete sc.station.npcs; }
     (sc.husks||[]).forEach((h,j)=>{ const o=R.husks[j]; if(!o) return;
       h.alive=o.a; h.respawnAt=o.t; h.yield=o.y; if(h.mesh) h.mesh.visible=!!h.alive; });
   });
@@ -20490,7 +20505,7 @@ function syncScene(dt){
   /* gentle auto-recenter behind the ship while thrusting forward */
   if(!camDrag && (keys.KeyW||(IS_TOUCH&&touchThrusting(.05))) && !paused()){
     camYaw*=Math.pow(.2,dt);
-    camPitch+=( .55-camPitch)*clamp(1.6*dt,0,1);
+    camPitch+=( .14-camPitch)*clamp(1.6*dt,0,1);
   }
   let targetPos, targetLook;
   if(camMode===0){
@@ -20503,7 +20518,7 @@ function syncScene(dt){
       ship.y-Math.sin(a)*d*cp);
     /* look further ahead when the camera is centered; at the ship when orbiting */
     const ahead=clamp(1-Math.abs(camYaw)/.8,0,1)*220;
-    targetLook=new THREE.Vector3(ship.x,10,ship.y).addScaledVector(fwd,60+ahead);
+    targetLook=new THREE.Vector3(ship.x,40,ship.y).addScaledVector(fwd,60+ahead);
   } else {
     targetPos = new THREE.Vector3(ship.x,1500,ship.y+1);
     targetLook = new THREE.Vector3(ship.x,0,ship.y);
@@ -20648,7 +20663,7 @@ function drawRadar(sec){
    (two widths) -> composite that replicates three.js ACES tone
    mapping + sRGB so the base image is unchanged, plus glow.
    ============================================================ */
-const BLOOM_THRESHOLD=0.85, BLOOM_STRENGTH=1.15, BLOOM_EXPOSURE=1.12;
+const BLOOM_THRESHOLD=0.92, BLOOM_STRENGTH=0.75, BLOOM_EXPOSURE=1.12; /* softer bloom v5.46 */
 
 const fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const fsScene=new THREE.Scene();
@@ -26127,6 +26142,34 @@ body.touch #tbtns .tbtn[data-act=interact]{font-size:8px;letter-spacing:.4px}</s
       sfKeys=wrapped;
     }
   }catch(e){}
+})();
+</script>
+<!-- warp turn fix on touch (v5.47.1) -->
+<script>
+/* warp turn fix (touch), v5.47.1. On a computer you hold W and SHIFT and can turn with A/D
+   while warping. On touch, warp needed the stick pushed well up, so steering sideways
+   dropped the "up" part below the threshold and warp cut out.
+   Now, while you are already warping, hold WARP and keep your thumb on the stick (or
+   CRUISE on): warp stays on and pushes full forward like W, and the stick only steers.
+   Pulling the stick back to brake, letting go of the stick (without CRUISE) or letting go
+   of WARP still ends it, as before. Computers are untouched. */
+(function(){
+  if(typeof touchFlight!=="function"||typeof touchThrusting!=="function") return;
+  var origFlight=touchFlight, origThrusting=touchThrusting;
+  function warpHeld(){ try{ return !!(keys.ShiftLeft||keys.ShiftRight); }catch(e){ return false; } }
+  function holding(){
+    try{
+      return !!(ship.warping && warpHeld() && TCTL && TCTL.rev<.35 && (touch.active || TCTL.cruise));
+    }catch(e){ return false; }
+  }
+  touchFlight=function(dt,mode){
+    var T=origFlight(dt,mode);
+    if(T && holding()) T.thr=1;          /* full forward, like W held on a computer */
+    return T;
+  };
+  touchThrusting=function(min){
+    return origThrusting(min) || holding();
+  };
 })();
 </script>
 </body>
