@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.47.0 pre-alpha · build 129</title>
+<title>Stellar Frontier v5.48.0 pre-alpha · build 130</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -181,6 +181,31 @@
   .tabs button.on{background:#0e3a46;color:var(--hud-cyan);border-color:var(--hud-cyan-dim)}
   .tabs button:focus-visible{outline:2px solid var(--hud-cyan)}
   .svc{display:none}.svc.on{display:block}
+
+  /* Paint Bay */
+  #svc-paint .pbview{position:relative;height:200px;background:radial-gradient(ellipse at 50% 60%,#13303c,#050d12 70%);border:1px solid #102830;margin-bottom:8px}
+  #svc-paint .pbview canvas{width:100%;height:100%;display:block}
+  #svc-paint .pbcap{position:absolute;left:8px;bottom:6px;font-size:9px;letter-spacing:1px;color:var(--hud-cyan-dim)}
+  #svc-paint .pbh{font-size:9px;letter-spacing:2px;color:var(--hud-cyan-dim);margin:10px 0 5px}
+  #svc-paint .pbrow{display:flex;flex-wrap:wrap;gap:5px}
+  #svc-paint button,#svc-paint label.pbc{background:#07181f;border:1px solid var(--panel-edge);color:var(--text);font-family:inherit;
+    font-size:9.5px;letter-spacing:1px;padding:6px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  #svc-paint button.on{background:#0e3a46;color:var(--hud-cyan);border-color:var(--hud-cyan)}
+  #svc-paint button:disabled{opacity:.35;cursor:default}
+  #svc-paint .pbd{display:flex}#svc-paint .pbd i{width:8px;height:14px;display:block}#svc-paint .pbd i.fac{width:32px;background:linear-gradient(90deg,#62242a,#f0f5fa,#e8a02a)}
+  #svc-paint .pbl i{width:18px;height:11px;display:block;border:1px solid #0008}
+  #svc-paint .pbsw{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px;margin-top:6px}
+  #svc-paint .pbc{position:relative;aspect-ratio:1;padding:3px !important;justify-content:center}
+  #svc-paint .pbc i{display:block;width:100%;height:100%}
+  #svc-paint .pbc b{position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--hud-amber)}
+  #svc-paint .pbc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+  #svc-paint .pbnm{font-size:9.5px;color:var(--hud-cyan-dim);margin-top:5px;letter-spacing:1px}
+  #svc-paint .pbt{font-size:8.5px;padding:1px 4px;border-radius:2px;letter-spacing:.5px}
+  #svc-paint .pbt.cr{background:#2a2108;color:var(--hud-amber)}#svc-paint .pbt.ea{background:#22163a;color:#c9a8ff}
+  #svc-paint .pbnote{font-size:9.5px;color:#ffd166;margin-top:10px}
+  #svc-paint .pbbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:8px;border-top:1px solid #102830;font-size:10px}
+  #svc-paint .pbbar span{flex:1 1 160px;color:var(--hud-amber)}
+  #svc-paint .pbbar .go{background:#07251a;border-color:#1d553a;color:var(--hud-green)}
   .trow{display:flex;align-items:center;gap:10px;font-size:11px;padding:6px 4px;
     border-bottom:1px solid #102830}
   .trow .nm{flex:1}
@@ -683,12 +708,14 @@
       <button id="tab-missions">MISSIONS</button>
       <button id="tab-repair">SERVICES</button>
       <button id="tab-forge">FORGE</button>
+      <button id="tab-paint">PAINT</button>
     </div>
     <div class="svc on" id="svc-trade"></div>
     <div class="svc" id="svc-outfit"></div>
     <div class="svc" id="svc-missions"></div>
     <div class="svc" id="svc-repair"></div>
     <div class="svc" id="svc-forge"></div>
+    <div class="svc" id="svc-paint"></div>
     <button class="bigbtn alt" id="openfit">SHIP FITTINGS &amp; SELL EQUIPMENT [ I ]</button>
     <button class="bigbtn" id="undock">UNDOCK [ E ]</button>
   </div>
@@ -1288,7 +1315,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.47.0-pre-alpha · b129</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.48.0-pre-alpha · b130</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -15315,6 +15342,412 @@ function buildShipMeridian(){
 }
 
 /* dispatcher: pick the ship for the active race (default = original fighter) */
+/* ---------- ship paint jobs (cosmetic only: no stats) ----------
+   ship.paint = null              -> stock factory look (old saves, new pilots)
+   ship.paint = {p,s,t,g,pat,dec,fin}
+     p,s,t,g : primary hull, secondary armour, trim, glow colours (hex numbers, null = stock)
+     pat     : pattern id from PAINT_PATTERNS ("none" = solid)
+     dec     : emblem id from PAINT_DECALS ("none" = no emblem)
+     fin     : finish id from PAINT_FINISHES
+   Engine flames, nav lights and weapon hardpoints are never repainted: their colours carry
+   game information (drive tier, heading, fitted weapon). */
+const PAINT_FINISHES={
+  stock:   {name:"Factory",  r:null, m:null},
+  gloss:   {name:"Gloss",    r:.22,  m:.45},
+  matte:   {name:"Matte",    r:.82,  m:.18},
+  metallic:{name:"Metallic", r:.3,   m:.88},
+  chrome:  {name:"Chrome",   r:.1,   m:1, env:2.2},
+};
+const PAINT_PATTERNS={
+  none:"Solid", stripes:"Racing stripes", chevron:"Chevrons", splinter:"Splinter camo",
+  digital:"Digital camo", hex:"Hex plate", tiger:"Tiger", checker:"Checker", flames:"Flames",
+};
+const PAINT_DECALS={
+  none:"None", star:"Star", skull:"Skull", wings:"Wings", bolt:"Lightning",
+  crown:"Crown", eye:"All-seeing eye", maple:"Maple leaf", sun:"Sunburst", founder:"Founder crest",
+};
+/* preset schemes = a starting point; every layer can then be changed */
+const PAINT_SCHEMES=[
+  {id:"stock",    name:"Factory",       paint:null},
+  {id:"midnight", name:"Midnight",      paint:{p:0x1c2233,s:0x0b0d14,t:0x8a96b8,g:0x5fd8ff,pat:"none",dec:"none",fin:"gloss"}},
+  {id:"arctic",   name:"Arctic",        paint:{p:0xeef4fa,s:0x9fb4c8,t:0x4a6a8a,g:0x9fe8ff,pat:"splinter",dec:"star",fin:"matte"}},
+  {id:"crimson",  name:"Crimson Ace",   paint:{p:0xb3151f,s:0x1a1012,t:0xf2f2f2,g:0xff6a3a,pat:"stripes",dec:"bolt",fin:"gloss"}},
+  {id:"hazard",   name:"Hazard",        paint:{p:0xf5c518,s:0x161616,t:0x2a2a2a,g:0xffd166,pat:"chevron",dec:"skull",fin:"matte"}},
+  {id:"jade",     name:"Jade Dragon",   paint:{p:0x157a5c,s:0x0c2b22,t:0xd9b45a,g:0x6bffb8,pat:"hex",dec:"eye",fin:"metallic"}},
+  {id:"royal",    name:"Royal",         paint:{p:0x3a1f7a,s:0x1a0f33,t:0xf0c040,g:0xc59bff,pat:"none",dec:"crown",fin:"metallic"}},
+  {id:"chrome",   name:"Mirror",        paint:{p:0xd8dde4,s:0x5a6270,t:0x2a2f38,g:0xffffff,pat:"none",dec:"none",fin:"chrome"}},
+  {id:"ghost",    name:"Ghost",         paint:{p:0x2b2f33,s:0x121416,t:0x3a4046,g:0x39ffe0,pat:"digital",dec:"wings",fin:"matte"}},
+  {id:"inferno",  name:"Inferno",       paint:{p:0x1a1a1a,s:0x0a0a0a,t:0xff7a1a,g:0xff3a1a,pat:"flames",dec:"skull",fin:"gloss"}},
+  {id:"maple",    name:"Northern",      paint:{p:0xf4f4f0,s:0xc8102e,t:0xc8102e,g:0xff5a5a,pat:"stripes",dec:"maple",fin:"gloss"}},
+  /* Founder's Pack (later, paid, cosmetic only): locked unless the pilot owns "founder" */
+  {id:"f_aurora", name:"Founder Aurora", own:"founder", paint:{p:0x0e2a3a,s:0x07131c,t:0x7fffd4,g:0x7fffd4,pat:"none",dec:"founder",fin:"metallic"}},
+  {id:"f_gold",   name:"Founder Gold",   own:"founder", paint:{p:0xd4a63a,s:0x1a1408,t:0xfff3c4,g:0xffe08a,pat:"hex",dec:"founder",fin:"chrome"}},
+  {id:"f_eclipse",name:"Founder Eclipse",own:"founder", paint:{p:0x101014,s:0x2a0f2e,t:0xff9a3c,g:0xff5ad6,pat:"stripes",dec:"founder",fin:"gloss"}},
+  {id:"tiger",    name:"Tiger",         paint:{p:0xe8841a,s:0x1a1208,t:0x2a1a0a,g:0xffb84d,pat:"tiger",dec:"eye",fin:"metallic"}},
+];
+
+/* the ship's own material under any Veil Cloak or Jubilee livery clone */
+function paintBaseMat(o){
+  let m=(o.userData&&o.userData.clkOrig)||o.material;
+  if(m&&m.userData&&m.userData.sfjPaint&&o.userData.sfjOrig) m=o.userData.sfjOrig;
+  return m;
+}
+/* ---- sort a built ship's materials into paint layers (cached on the group) ---- */
+function paintSetup(grp){
+  if(grp.userData.paintSlots) return grp.userData.paintSlots;
+  const R=grp.userData.visualRefs||{}, skip=new Set();
+  const wg=R.weaponGroups||{}, inWeapon=new Set();
+  for(const k in wg) wg[k].traverse(o=>inWeapon.add(o));     // weapon-only materials keep their look
+  for(const m of (R.discMats||[])) skip.add(m);
+  for(const m of (R.lipMats||[])) skip.add(m);
+  const use=new Map();
+  grp.traverse(o=>{
+    if(!o.material||o.isSprite||inWeapon.has(o)||o.userData.isDecal) return;
+    for(const m of [].concat(paintBaseMat(o))){
+      if(skip.has(m)||!m.color) continue;
+      const hex=m.color.getHex(), em=m.emissive?m.emissive.getHex():0;
+      if(hex===0x44ff66||hex===0xff4444) continue;           // red/green nav lights
+      use.set(m,(use.get(m)||0)+1);
+    }
+  });
+  const S={p:[],s:[],t:[],g:[],c:[]}; const plain=[];
+  for(const [m,n] of use){
+    const em=m.emissive?m.emissive.getHex():0;
+    if(m.transparent&&m.opacity<1&&em) S.c.push(m);                       // canopy glass
+    else if(m.isMeshBasicMaterial||(em&&m.emissiveIntensity>=.3)) S.g.push(m); // running lights / veins
+    else if(m.map) S.p.push(m);                                           // panelled hull skin
+    else plain.push([m,n]);
+  }
+  plain.sort((a,b)=>b[1]-a[1]);
+  plain.forEach(([m],i)=>(i===0?S.s:S.t).push(m));
+  /* remember the stock look so paint can always be taken off again */
+  const stock=m=>({m,c:m.color.getHex(),e:m.emissive?m.emissive.getHex():0,r:m.roughness,mt:m.metalness,
+    env:m.envMapIntensity,map:m.map});
+  grp.userData.paintStock=[].concat(S.p,S.s,S.t,S.g,S.c).map(stock);
+  grp.userData.paintSlots=S;
+  return S;
+}
+
+/* ---- pattern textures: base panel art x paint, cached by key ---- */
+const PAINT_TEX_CACHE=new Map();
+function hexCss(h){ return "#"+(h>>>0).toString(16).padStart(6,"0").slice(-6); }
+function drawPattern(g,W,pat,col){
+  g.fillStyle=col; g.strokeStyle=col;
+  const rng=mulberry(pat.length*977+13);
+  const wrap=(fn)=>{ for(const ox of [-W,0,W]) for(const oy of [-W,0,W]){ g.save(); g.translate(ox,oy); fn(); g.restore(); } };
+  if(pat==="stripes"){ g.fillRect(0,W*.30,W,W*.12); g.fillRect(0,W*.50,W,W*.12); }
+  else if(pat==="chevron"){ g.lineWidth=W*.07;
+    for(let y=-W*.25;y<W*1.25;y+=W*.25){ g.beginPath(); g.moveTo(0,y); g.lineTo(W/2,y+W*.12); g.lineTo(W,y); g.stroke(); } }
+  else if(pat==="splinter"){ wrap(()=>{ for(let i=0;i<14;i++){ const x=rng()*W,y=rng()*W; g.beginPath();
+      g.moveTo(x,y); for(let k=0;k<3;k++) g.lineTo(x+(rng()-.3)*W*.45,y+(rng()-.5)*W*.3); g.closePath(); g.fill(); } }); }
+  else if(pat==="digital"){ const c=W/16; for(let i=0;i<16;i++) for(let j=0;j<16;j++){
+      const n=Math.sin(i*1.7+j*.9)+Math.sin(i*.6-j*1.3)+rng()*.9; if(n>.9) g.fillRect(i*c,j*c,c,c); } }
+  else if(pat==="hex"){ g.lineWidth=W*.018; const r=W/8, h=r*Math.sqrt(3);
+    for(let row=-1;row<=Math.ceil(W/h)+1;row++) for(let col=-1;col<=Math.ceil(W/(r*1.5))+1;col++){
+      const cx=col*r*1.5, cy=row*h+(col%2?h/2:0); g.beginPath();
+      for(let k=0;k<6;k++){ const a=k*Math.PI/3; g[k?"lineTo":"moveTo"](cx+r*.92*Math.cos(a),cy+r*.92*Math.sin(a)); }
+      g.closePath(); g.stroke(); } }
+  else if(pat==="tiger"){ for(let i=0;i<9;i++){ const x=i*W/9+rng()*8; g.beginPath(); g.moveTo(x,0);
+      for(let y=0;y<=W;y+=W/8) g.lineTo(x+Math.sin(y*.05+i)*W*.04+(y%2?W*.03:0),y);
+      for(let y=W;y>=0;y-=W/8) g.lineTo(x+W*.025+Math.sin(y*.05+i)*W*.02,y); g.closePath(); g.fill(); } }
+  else if(pat==="checker"){ const c=W/8; for(let i=0;i<8;i++) for(let j=0;j<8;j++) if((i+j)%2) g.fillRect(i*c,j*c,c,c); }
+  else if(pat==="flames"){ for(let i=0;i<7;i++){ const y=i*W/7; g.beginPath(); g.moveTo(0,y);
+      g.quadraticCurveTo(W*.35,y-W*.05,W*.55,y+W*.02); g.quadraticCurveTo(W*.38,y+W*.05,W*.7,y+W*.07);
+      g.quadraticCurveTo(W*.3,y+W*.12,0,y+W*.1); g.closePath(); g.fill(); } }
+}
+function paintTexture(base,P){
+  const img=base.image, key=(img&&img.__pid||(img&&(img.__pid=Math.random())))+"|"+P.pat+"|"+P.p+"|"+P.s;
+  if(PAINT_TEX_CACHE.has(key)){ const t=PAINT_TEX_CACHE.get(key).clone(); copyTexXf(t,base); t.needsUpdate=true; return t; }
+  const W=256, c=document.createElement("canvas"); c.width=c.height=W; const g=c.getContext("2d");
+  g.fillStyle=hexCss(P.p); g.fillRect(0,0,W,W);
+  if(P.pat&&P.pat!=="none") drawPattern(g,W,P.pat,hexCss(P.s));
+  if(img){ g.globalCompositeOperation="multiply"; g.drawImage(img,0,0,W,W); g.globalCompositeOperation="source-over"; }
+  const t=new THREE.CanvasTexture(c); PAINT_TEX_CACHE.set(key,t);
+  const out=t.clone(); copyTexXf(out,base); out.needsUpdate=true; return out;
+}
+function copyTexXf(t,b){ t.wrapS=b.wrapS; t.wrapT=b.wrapT; t.repeat.copy(b.repeat); t.offset.copy(b.offset);
+  t.rotation=b.rotation; t.center.copy(b.center); }
+
+/* ---- emblem decals: a flat sticker on each wing, found by probing the hull from above ---- */
+function drawDecal(id,col){
+  const W=128,c=document.createElement("canvas"); c.width=c.height=W; const g=c.getContext("2d");
+  g.translate(W/2,W/2); g.fillStyle=col; g.strokeStyle=col; g.lineWidth=7; g.lineJoin="round";
+  const star=(n,R,r)=>{ g.beginPath(); for(let i=0;i<n*2;i++){ const a=i*Math.PI/n-Math.PI/2, q=i%2?r:R;
+    g.lineTo(Math.cos(a)*q,Math.sin(a)*q); } g.closePath(); g.fill(); };
+  if(id==="star") star(5,54,22);
+  else if(id==="founder"){ g.lineWidth=6; g.beginPath(); g.moveTo(0,-56); g.lineTo(48,-30); g.lineTo(42,24); g.lineTo(0,56);
+    g.lineTo(-42,24); g.lineTo(-48,-30); g.closePath(); g.stroke(); star(5,30,12); g.fillRect(-30,34,60,6); }
+  else if(id==="sun"){ star(12,58,34); }
+  else if(id==="skull"){ g.beginPath(); g.arc(0,-8,40,Math.PI*.85,Math.PI*2.15); g.lineTo(22,30); g.lineTo(-22,30); g.closePath(); g.fill();
+    g.globalCompositeOperation="destination-out"; g.beginPath(); g.arc(-15,-6,11,0,7); g.arc(15,-6,11,0,7); g.fill();
+    g.fillRect(-4,10,8,10); g.globalCompositeOperation="source-over"; g.fillRect(-20,36,40,12); }
+  else if(id==="wings"){ for(const s of [1,-1]){ g.beginPath(); g.moveTo(0,10); g.quadraticCurveTo(s*30,-30,s*60,-20);
+      g.lineTo(s*50,-6); g.lineTo(s*58,4); g.lineTo(s*42,12); g.lineTo(s*46,22); g.quadraticCurveTo(s*18,20,0,26); g.fill(); }
+    g.beginPath(); g.arc(0,8,10,0,7); g.fill(); }
+  else if(id==="bolt"){ g.beginPath(); g.moveTo(12,-58); g.lineTo(-26,6); g.lineTo(0,6); g.lineTo(-12,58); g.lineTo(30,-10);
+    g.lineTo(4,-10); g.closePath(); g.fill(); }
+  else if(id==="crown"){ g.beginPath(); g.moveTo(-48,30); g.lineTo(-52,-26); g.lineTo(-26,4); g.lineTo(0,-40); g.lineTo(26,4);
+    g.lineTo(52,-26); g.lineTo(48,30); g.closePath(); g.fill(); g.fillRect(-48,36,96,12); }
+  else if(id==="eye"){ g.beginPath(); g.moveTo(-58,0); g.quadraticCurveTo(0,-52,58,0); g.quadraticCurveTo(0,52,-58,0); g.stroke();
+    g.beginPath(); g.arc(0,0,18,0,7); g.fill(); }
+  else if(id==="maple"){ g.beginPath(); const p=[[0,-58],[10,-36],[24,-42],[20,-14],[44,-28],[40,-14],[56,-6],[30,12],[36,22],
+      [8,18],[6,44],[-6,44],[-8,18],[-36,22],[-30,12],[-56,-6],[-40,-14],[-44,-28],[-20,-14],[-24,-42],[-10,-36]];
+    p.forEach(([x,y],i)=>g[i?"lineTo":"moveTo"](x,y)); g.closePath(); g.fill(); }
+  const t=new THREE.CanvasTexture(c); return t;
+}
+function decalAnchors(grp){
+  if(grp.userData.decalAnchors) return grp.userData.decalAnchors;
+  grp.updateMatrixWorld(true);
+  const solid=[]; grp.traverse(o=>{ if(o.isMesh&&!o.isSprite&&!o.userData.isDecal){
+    let v=true; for(let p=o;p&&p!==grp.parent;p=p.parent) if(!p.visible) v=false;
+    const m=paintBaseMat(o); if(v&&m&&(m.isMeshStandardMaterial||m.isMeshBasicMaterial)&&!(m.transparent&&m.opacity<.5)) solid.push(o); } });
+  const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), out=[];
+  const hitAt=(x,z)=>{ ray.set(new THREE.Vector3(x,60,z),down); const h=ray.intersectObjects(solid,false)[0];
+    if(!h||!h.face) return null; const n=h.face.normal.clone().transformDirection(h.object.matrixWorld); return {y:h.point.y,n}; };
+  for(const s of [1,-1]){ let best=null;
+    for(let x=-20;x<=10;x+=1) for(let z=5;z<=24;z+=1){
+      const c=hitAt(x,s*z); if(!c||c.n.y<.85) continue;
+      let ok=true; for(const [dx,dz] of [[2.6,0],[-2.6,0],[0,2.6],[0,-2.6],[1.9,1.9],[-1.9,1.9],[1.9,-1.9],[-1.9,-1.9]]){ const q=hitAt(x+dx,s*(z+dz));
+        if(!q||Math.abs(q.y-c.y)>.6||q.n.y<.8){ ok=false; break; } }
+      if(ok&&(!best||z>best.z)) best={x,z,y:c.y};
+    }
+    if(best) out.push({x:best.x,y:best.y,z:s*best.z});
+  }
+  grp.userData.decalAnchors=out; return out;
+}
+function setShipDecal(grp,id,col){
+  for(const d of (grp.userData.decals||[])){ grp.remove(d); d.geometry.dispose(); }
+  grp.userData.decals=[];
+  if(!id||id==="none") return;
+  const tex=drawDecal(id,hexCss(col));
+  const mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.5,metalness:.2,
+    polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  for(const a of decalAnchors(grp)){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),mat);
+    m.rotation.x=-Math.PI/2; m.rotation.z=-Math.PI/2;   // emblem top points to the nose, readable from above
+    m.position.set(a.x,a.y+.06,a.z); m.userData.isDecal=true; grp.add(m); grp.userData.decals.push(m);
+  }
+}
+
+/* ---- apply (or remove, with null) a paint job on a built ship group ---- */
+function applyShipPaint(grp,paint){
+  const S=paintSetup(grp);
+  for(const st of grp.userData.paintStock){            // back to stock first
+    st.m.color.setHex(st.c); if(st.m.emissive) st.m.emissive.setHex(st.e);
+    st.m.roughness=st.r; st.m.metalness=st.mt; st.m.envMapIntensity=st.env;
+    if(st.m.map!==st.map){ st.m.map=st.map; st.m.needsUpdate=true; }
+  }
+  setShipDecal(grp,null);
+  if(!paint) return;
+  const F=PAINT_FINISHES[paint.fin]||PAINT_FINISHES.stock;
+  const fin=m=>{ if(F.r!=null){ m.roughness=F.r; m.metalness=F.m; } if(F.env) m.envMapIntensity=F.env; };
+  if(paint.p!=null) for(const m of S.p){
+    const st=grp.userData.paintStock.find(x=>x.m===m);
+    if(st.map){ m.map=paintTexture(st.map,paint); m.color.setHex(0xffffff); m.needsUpdate=true; }
+    else m.color.setHex(paint.p);
+    fin(m);
+  }
+  if(paint.s!=null) for(const m of S.s){ m.color.setHex(paint.s); fin(m); }
+  if(paint.t!=null) for(const m of S.t){ m.color.setHex(paint.t); fin(m); }
+  if(paint.g!=null){
+    for(const m of S.g){ m.color.setHex(paint.g); if(m.emissive) m.emissive.setHex(paint.g); }
+    for(const m of S.c){ if(m.emissive) m.emissive.setHex(paint.g); }
+  }
+  setShipDecal(grp,paint.dec,paint.t!=null?paint.t:0xffffff);
+}
+
+/* ---------- Paint Bay: station tab where pilots repaint their ship (cosmetic only) ----------
+   ship.paint      : null (factory look) or {p,s,t,g,pat,dec,fin}; see applyShipPaint
+   ship.paintOwned : unlock keys bought with credits ("c:1f5fd1","pat:hex","dec:wings","fin:chrome","mixer")
+                     plus "founder" for the Founder's Pack (later, granted by the account, never sold here)
+   Earned items (sagas, arenas, ring races, the Hollow Throne, the Jubilee) are read live from progress.
+   Pilots can try anything on the turntable; only APPLY needs the parts to be owned. */
+const PAINT_SWATCHES=[ // [hex,name,credits (0 = free) or earned id]
+ [0xe6eef4,"Hull White",0],[0x2a2f38,"Gunmetal",0],[0x161616,"Black",0],[0xb3151f,"Red",0],
+ [0x1f5fd1,"Blue",0],[0x2f8f3a,"Green",0],[0xf5c518,"Yellow",0],[0xe8841a,"Orange",0],
+ [0x1c2233,"Midnight",500],[0x3a1f7a,"Royal Purple",500],[0x157a5c,"Jade",500],[0xc8102e,"Maple Red",500],
+ [0x9fb4c8,"Ice",800],[0x7a4a3a,"Rust",800],[0x0a0a0a,"Void Black",800],[0x5a6270,"Steel",800],
+ [0xf2f2f2,"Pearl",800],[0x12202c,"Deep Navy",800],[0xff5fa2,"Hot Pink",1200],[0x39ffe0,"Neon Teal",1200],
+ [0x7fffd4,"Aquamarine",1200],[0xff9a3c,"Sunset",1200],[0xd9b45a,"Gold Leaf",2000],[0xd8dde4,"Silver",2000],
+ [0xff3a1a,"Ember","saga1"],[0xc59bff,"Void Violet","saga7"],
+];
+const PAINT_PRICES={ "pat:chevron":2500,"pat:splinter":4000,"pat:digital":4000,"pat:hex":6000,"pat:flames":8000,
+  "dec:wings":3000,"dec:bolt":3000,"dec:maple":3000,"fin:metallic":5000,"fin:chrome":25000, mixer:10000 };
+const PAINT_EARNED={ "pat:tiger":"arena","pat:checker":"race","dec:skull":"arena","dec:crown":"throne",
+  "dec:eye":"saga5","dec:sun":"jubilee","dec:founder":"founder" };
+const PAINT_EARN_TEXT={arena:"WIN AN ARENA",race:"MEDAL IN A RING RACE",throne:"CLEAR THE HOLLOW THRONE",
+  saga1:"FINISH SAGA I",saga5:"FINISH SAGA V",saga7:"FINISH SAGA VII",jubilee:"RUN THE JUBILEE",founder:"FOUNDER'S PACK"};
+function paintEarned(id){
+  const zc=ship.zc||{}, sd=typeof sagasDone==="function"?sagasDone():0;
+  switch(id){
+    case "arena": return Object.values(zc.arena||{}).some(a=>a&&a.clears>0);
+    case "race": return Object.values(zc.race||{}).some(r=>r&&r.medal>0);
+    case "throne": return !!(ship.trialsCleared&&ship.trialsCleared.hollow_throne);
+    case "saga1": return sd>=1; case "saga5": return sd>=5; case "saga7": return sd>=7;
+    case "jubilee": return !!(ship.jubilee&&(ship.jubilee.fin>0||ship.jubilee.paint));
+    case "founder": return (ship.paintOwned||[]).includes("founder");
+  }
+  return false;
+}
+function paintHexKey(h){ return "c:"+(h>>>0).toString(16).padStart(6,"0"); }
+/* what an unlock key needs: {free} | {cost} | {earn} ; custom colours need the mixer */
+function paintReq(key){
+  if(key.startsWith("c:")){
+    const h=parseInt(key.slice(2),16), sw=PAINT_SWATCHES.find(s=>s[0]===h);
+    if(!sw) return {cost:0,need:"mixer"};
+    return typeof sw[2]==="string"?{earn:sw[2]}:(sw[2]?{cost:sw[2]}:{free:true});
+  }
+  if(PAINT_EARNED[key]) return {earn:PAINT_EARNED[key]};
+  if(PAINT_PRICES[key]) return {cost:PAINT_PRICES[key]};
+  return {free:true};
+}
+function paintHas(key){
+  const r=paintReq(key), own=ship.paintOwned||[];
+  if(r.need) return own.includes(r.need);
+  if(r.free) return true;
+  if(r.earn) return paintEarned(r.earn);
+  return own.includes(key);
+}
+function paintKeys(P){
+  if(!P) return [];
+  const k=[];
+  for(const L of ["p","s","t","g"]) if(P[L]!=null) k.push(paintHexKey(P[L]));
+  if(P.pat&&P.pat!=="none") k.push("pat:"+P.pat);
+  if(P.dec&&P.dec!=="none") k.push("dec:"+P.dec);
+  if(P.fin&&P.fin!=="stock") k.push("fin:"+P.fin);
+  return [...new Set(k)];
+}
+/* a saved paint job, checked field by field (unknown ids fall back to stock) */
+function paintClean(d){
+  if(!d||typeof d!=="object") return null;
+  const col=v=>(typeof v==="number"&&v>=0&&v<=0xffffff)?Math.floor(v):null;
+  const P={p:col(d.p),s:col(d.s),t:col(d.t),g:col(d.g),
+    pat:PAINT_PATTERNS[d.pat]?d.pat:"none", dec:PAINT_DECALS[d.dec]?d.dec:"none", fin:PAINT_FINISHES[d.fin]?d.fin:"stock"};
+  return (P.p==null&&P.s==null&&P.t==null&&P.g==null&&P.pat==="none"&&P.dec==="none"&&P.fin==="stock")?null:P;
+}
+function applyPlayerPaint(){
+  if(typeof playerMesh==="undefined"||!playerMesh) return;
+  try{ applyShipPaint(playerMesh,ship.paint||null); }catch(e){ console.warn("paint",e); }
+}
+
+/* ---- the Paint Bay tab ---- */
+const PB={draft:null,layer:"p",r:null,scene:null,cam:null,ship:null,race:null,run:false,ang:.7,last:0};
+function pbBlank(){ return {p:null,s:null,t:null,g:null,pat:"none",dec:"none",fin:"stock"}; }
+function pbShip(){
+  if(PB.ship&&PB.race===ship.race) return PB.ship;
+  if(PB.ship) PB.scene.remove(PB.ship);
+  const keep=shipVisualRefs;                     // the builders register refs globally: keep the player's
+  const g=buildRaceShip(); g.userData.visualRefs=shipVisualRefs; shipVisualRefs=keep;
+  const wg=g.userData.visualRefs.weaponGroups||{}, wt=ship.equip.weapon?ship.equip.weapon.wtype:"proj";
+  for(const k in wg) wg[k].visible=(k===wt);
+  PB.scene.add(g); PB.ship=g; PB.race=ship.race; return g;
+}
+function pbInit(){
+  if(PB.r) return true;
+  try{
+    const cv=document.createElement("canvas"); cv.id="pbcv";
+    PB.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+    PB.r.toneMapping=THREE.ACESFilmicToneMapping; PB.r.outputEncoding=THREE.sRGBEncoding; PB.r.toneMappingExposure=1.12;
+    PB.scene=new THREE.Scene();
+    if(typeof envCube!=="undefined") PB.scene.environment=envCube;
+    PB.scene.add(new THREE.HemisphereLight(0x9fc4ff,0x1a1020,.55));
+    const k=new THREE.DirectionalLight(0xfff0dc,1.5); k.position.set(40,90,30); PB.scene.add(k);
+    const r=new THREE.DirectionalLight(0x6fb8ff,.6); r.position.set(-60,30,-50); PB.scene.add(r);
+    PB.cam=new THREE.PerspectiveCamera(30,2,1,1000);
+    return true;
+  }catch(e){ console.warn("paint bay preview",e); PB.r=null; return false; }
+}
+function pbLoop(t){
+  const el=$("svc-paint");
+  if(!docked||!el||!el.classList.contains("on")||!PB.r){ PB.run=false; return; }
+  const dt=Math.min(.05,(t-(PB.last||t))/1000); PB.last=t; PB.ang+=dt*.45;
+  const cv=PB.r.domElement, w=cv.clientWidth||300, h=cv.clientHeight||180;
+  if(cv.width!==Math.round(w*Math.min(2,devicePixelRatio))){ PB.r.setPixelRatio(Math.min(2,devicePixelRatio)); PB.r.setSize(w,h,false);
+    PB.cam.aspect=w/h; PB.cam.updateProjectionMatrix(); }
+  pbShip().rotation.y=PB.ang;
+  const half=Math.tan(PB.cam.fov*Math.PI/360), d=Math.max(34/(half*PB.cam.aspect),30/half);
+  PB.cam.position.set(d*.72,d*.7,0); PB.cam.lookAt(0,-2,0);
+  PB.r.render(PB.scene,PB.cam);
+  requestAnimationFrame(pbLoop);
+}
+function pbStart(){ if(PB.run||!pbInit()) return; PB.run=true; PB.last=0; requestAnimationFrame(pbLoop); }
+function pbPreview(){ if(PB.r){ try{ applyShipPaint(pbShip(),paintClean(PB.draft)); }catch(e){ console.warn(e); } } }
+function pbTag(key){
+  if(paintHas(key)) return "";
+  const r=paintReq(key);
+  if(r.need) return '<span class="pbt cr">MIXER</span>';
+  if(r.earn) return '<span class="pbt ea">'+PAINT_EARN_TEXT[r.earn]+'</span>';
+  return '<span class="pbt cr">⌬'+r.cost.toLocaleString()+'</span>';
+}
+function pbHex(h){ return "#"+(h>>>0).toString(16).padStart(6,"0"); }
+function buildPaint(){
+  const el=$("svc-paint"); if(!el) return;
+  if(!PB.draft) PB.draft=Object.assign(pbBlank(),ship.paint||{});
+  const D=PB.draft, founder=paintEarned("founder");
+  const schemes=PAINT_SCHEMES.filter(s=>!s.own||founder);
+  const opt=(obj,k,pre)=>Object.entries(obj).filter(([id])=>id!=="founder"||founder).map(([id,v])=>
+    `<button class="pbo${D[k]===id?" on":""}" data-pk="${k}" data-pv="${id}">${(typeof v==="string"?v:v.name).toUpperCase()}${pbTag(pre+id)}</button>`).join("");
+  const keys=paintKeys(paintClean(D)), locked=keys.filter(k=>!paintHas(k));
+  const earnLock=locked.filter(k=>paintReq(k).earn);
+  const needMixer=locked.some(k=>paintReq(k).need);
+  const buyList=[...new Set(locked.filter(k=>paintReq(k).cost).concat(needMixer?["mixer"]:[]))];
+  const cost=buyList.reduce((a,k)=>a+(PAINT_PRICES[k]||paintReq(k).cost||0),0);
+  const same=JSON.stringify(paintClean(D))===JSON.stringify(ship.paint||null);
+  const jub=ship.jubilee&&ship.jubilee.paint&&ship.jubilee.on;
+  el.innerHTML=
+   `<div class="pbwrap"><div class="pbview" id="pbview"><div class="pbcap">YOUR SHIP · TRY ANYTHING, PAY ONLY TO APPLY</div></div>
+    <div class="pbh">SCHEMES</div><div class="pbrow">${schemes.map(s=>{ const ks=paintKeys(s.paint), lk=ks.filter(k=>!paintHas(k)).length;
+      return `<button class="pbs" data-ps="${s.id}"><span class="pbd">${s.paint?[s.paint.p,s.paint.s,s.paint.t,s.paint.g].map(h=>`<i style="background:${pbHex(h)}"></i>`).join(""):'<i class="fac"></i>'}</span>${s.name.toUpperCase()}${lk?`<span class="pbt cr">${lk} LOCKED</span>`:""}</button>`; }).join("")}</div>
+    <div class="pbh">COLOURS</div><div class="pbrow">${[["p","HULL"],["s","ARMOUR"],["t","TRIM + EMBLEM"],["g","LIGHTS"]].map(([k,n])=>
+      `<button class="pbl${PB.layer===k?" on":""}" data-pl="${k}"><i style="background:${D[k]==null?"repeating-linear-gradient(45deg,#556 0 3px,#334 3px 6px)":pbHex(D[k])}"></i>${n}</button>`).join("")}</div>
+    <div class="pbsw"><button class="pbc${D[PB.layer]==null?" on":""}" data-pc="stock" title="Factory colour">F</button>${PAINT_SWATCHES.map(([h,n])=>
+      `<button class="pbc${D[PB.layer]===h?" on":""}" data-pc="${h}" title="${n}"><i style="background:${pbHex(h)}"></i>${paintHas(paintHexKey(h))?"":'<b></b>'}</button>`).join("")}
+      <label class="pbc mix" title="Custom colour">+<input type="color" id="pbmix" value="${pbHex(D[PB.layer]==null?0x888888:D[PB.layer])}"></label></div>
+    <div class="pbnm">${(()=>{ const h=D[PB.layer]; if(h==null) return "FACTORY COLOUR"; const sw=PAINT_SWATCHES.find(s=>s[0]===h);
+      return (sw?sw[1].toUpperCase():"CUSTOM "+pbHex(h).toUpperCase())+" "+pbTag(paintHexKey(h)); })()}</div>
+    <div class="pbh">PATTERN</div><div class="pbrow">${opt(PAINT_PATTERNS,"pat","pat:")}</div>
+    <div class="pbh">WING EMBLEM</div><div class="pbrow">${opt(PAINT_DECALS,"dec","dec:")}</div>
+    <div class="pbh">FINISH</div><div class="pbrow">${opt(PAINT_FINISHES,"fin","fin:")}</div>
+    ${jub?'<div class="pbnote">YOUR JUBILEE LIVERY IS ON. YOUR PAINT SHOWS WHEN YOU TAKE THE LIVERY OFF AT THE LIVERY BARGE.</div>':""}
+    <div class="pbbar"><span>${same?"THIS IS YOUR CURRENT PAINT":earnLock.length?"LOCKED: "+earnLock.map(k=>PAINT_EARN_TEXT[paintReq(k).earn]).join(", "):
+      cost?"UNLOCKS "+buyList.length+" ITEM"+(buyList.length>1?"S":"")+" FOR ⌬"+cost.toLocaleString():"READY TO APPLY"}</span>
+      <button id="pbreset">FACTORY</button><button id="pbundo"${same?" disabled":""}>CANCEL</button>
+      <button id="pbapply" class="go"${same||earnLock.length||ship.credits<cost?" disabled":""}>${cost?"BUY + APPLY ⌬"+cost.toLocaleString():"APPLY"}</button></div></div>`;
+  if(pbInit()){ $("pbview").prepend(PB.r.domElement); pbPreview(); if(el.classList.contains("on")) pbStart(); }
+  else $("pbview").innerHTML='<div class="pbcap">PREVIEW UNAVAILABLE ON THIS DEVICE</div>';
+}
+/* buy what the draft needs (credits only) and put it on the ship; false if anything is locked */
+function pbApply(){
+  const P=paintClean(PB.draft), keys=paintKeys(P), lk=keys.filter(k=>!paintHas(k));
+  if(lk.some(k=>paintReq(k).earn)) return false;
+  const buy=[...new Set(lk.filter(k=>paintReq(k).cost).concat(lk.some(k=>paintReq(k).need)?["mixer"]:[]))];
+  const cost=buy.reduce((a,k)=>a+(PAINT_PRICES[k]||paintReq(k).cost||0),0);
+  if(ship.credits<cost) return false;
+  ship.credits-=cost; ship.paintOwned=(ship.paintOwned||[]).concat(buy);
+  ship.paint=P; applyPlayerPaint();
+  if(SND.equip) SND.equip();
+  toast(P?(cost?"PAINT BOUGHT AND APPLIED — ⌬"+cost.toLocaleString():"NEW PAINT APPLIED"):"FACTORY PAINT RESTORED","var(--hud-green)",3);
+  refreshDockUI(); updateHud(true); try{ saveGame(false); }catch(e){}
+  return true;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("#svc-paint button"); if(!b||!docked) return;
+  const ds=b.dataset;
+  if(ds.ps){ const s=PAINT_SCHEMES.find(x=>x.id===ds.ps); PB.draft=Object.assign(pbBlank(),s&&s.paint||{}); }
+  else if(ds.pl) PB.layer=ds.pl;
+  else if(ds.pc) PB.draft[PB.layer]=ds.pc==="stock"?null:+ds.pc;
+  else if(ds.pk) PB.draft[ds.pk]=ds.pv;
+  else if(b.id==="pbreset") PB.draft=pbBlank();
+  else if(b.id==="pbundo") PB.draft=Object.assign(pbBlank(),ship.paint||{});
+  else if(b.id==="pbapply"){ pbApply(); return; }
+  else return;
+  if(SND.click) SND.click();
+  buildPaint();
+});
+document.addEventListener("input",e=>{ if(e.target&&e.target.id==="pbmix"&&docked){
+  PB.draft[PB.layer]=parseInt(e.target.value.slice(1),16); pbPreview(); } });
+document.addEventListener("change",e=>{ if(e.target&&e.target.id==="pbmix"&&docked) buildPaint(); });
+
 function buildRaceShip(){
   switch(ship.race){
     case "kahn":      return buildShipKahn();
@@ -15338,12 +15771,13 @@ function rebuildPlayerShip(){
   const wasVisible=playerMesh.visible;
   const px=playerMesh.position.clone(), pr=playerMesh.rotation.clone();
   scene.remove(playerMesh);
-  playerMesh = buildRaceShip();
+  playerMesh = buildRaceShip(); playerMesh.userData.visualRefs=shipVisualRefs;
   playerMesh.add(shieldMesh);
   playerMesh.position.copy(px); playerMesh.rotation.copy(pr);
   playerMesh.visible=wasVisible;
   scene.add(playerMesh);
   if(typeof updateShipVisuals==="function") updateShipVisuals();
+  applyPlayerPaint();
 }
 const ghost={mesh:null,mats:[],t:-1,vx:0,vy:0};
 {
@@ -17547,7 +17981,7 @@ function dock(st){
   $("stname").textContent=st.name.toUpperCase();
   $("stsub").textContent=sectors[ship.sector].name.toUpperCase()+" SECTOR — DOCKING CLAMPS ENGAGED";
   stationEl.style.display="flex";
-  buildTrade(st); buildOutfit(st); buildMissions(st); buildRepair(); buildForge(st);
+  buildTrade(st); buildOutfit(st); buildMissions(st); buildRepair(); buildForge(st); buildPaint();
   updateStCredits();
   onDockQuestHook(ship.sector);
   {
@@ -17578,18 +18012,19 @@ function dock(st){
   saveGame(true);
 }
 function undock(){
-  docked=false; stationEl.style.display="none";
+  docked=false; stationEl.style.display="none"; PB.draft=null;
   if(invOpen) toggleInv();
   SND.undock();
   toast("UNDOCKED — CLEAR SKIES, CAPTAIN");
 }
 $("undock").onclick=undock;
-for(const t of ["trade","outfit","missions","repair","forge"]){
+for(const t of ["trade","outfit","missions","repair","forge","paint"]){
   $("tab-"+t).onclick=()=>{
     SND.click();
     document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));
     document.querySelectorAll(".svc").forEach(s=>s.classList.remove("on"));
     $("tab-"+t).classList.add("on"); $("svc-"+t).classList.add("on");
+    if(t==="paint") pbStart();
   };
 }
 function updateStCredits(){
@@ -17602,7 +18037,7 @@ function refreshDockUI(){
   if(!docked) return;
   const st=sectors[ship.sector].station;
   if(!st) return;
-  buildTrade(st); buildOutfit(st); buildMissions(st); buildRepair(); buildForge(st);
+  buildTrade(st); buildOutfit(st); buildMissions(st); buildRepair(); buildForge(st); buildPaint();
   updateStCredits();
   if(invOpen) renderInv();
 }
@@ -18109,7 +18544,7 @@ async function saveGameCore(showToast){
     boss:sectors.map(sc=>sc.bossKilledAt||0),
     itemUid,
     jubilee:ship.jubilee||null,
-    zc:ship.zc||null,
+    zc:ship.zc||null, paint:ship.paint||null, paintOwned:ship.paintOwned||[],
     stree:{t:ship.tree||{},legacy:ship.skLegacy?1:0}
   };
   if(activeSlot===null) return;   /* no slot chosen — never guess and overwrite one */
@@ -18131,6 +18566,8 @@ function loadGame(data){
   resetRunState();
   ship.jubilee=data.jubilee||null;
   ship.zc=data.zc||null;
+  ship.paint=paintClean(data.paint); PB.draft=null;
+  ship.paintOwned=Array.isArray(data.paintOwned)?data.paintOwned.filter(x=>typeof x==="string").slice(0,400):[];
   ship.tree=(data.stree&&data.stree.t)||{};
   ship.skLegacy=data.stree?!!data.stree.legacy:true;   /* saves from before the skill tree keep all four abilities */
   ship.credits=data.credits; Object.assign(ship.xp,data.xp||{});
@@ -18423,7 +18860,7 @@ $("launch").onclick=async ()=>{
   renderSlotList();
 };
 function beginNewGame(raceId){
-  ship.sagaUntracked=false; mtCache=null; mtKey="";
+  ship.sagaUntracked=false; mtCache=null; mtKey=""; ship.paint=null; ship.paintOwned=[]; PB.draft=null;
   resetRunState();
   const r=RACES.find(x=>x.id===raceId);
   ship.race=raceId; ship.tree={}; ship.skLegacy=false;
