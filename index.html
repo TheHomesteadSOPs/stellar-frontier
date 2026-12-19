@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.44.0 pre-alpha · build 122</title>
+<title>Stellar Frontier v5.44.1 pre-alpha · build 123</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1047,7 +1047,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.44.0-pre-alpha · b122</span></div>
+    <span style="color:#3d525a">BUILD v5.44.1-pre-alpha · b123</span></div>
   <div class="keys"><span class="sfkb">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -7113,7 +7113,9 @@
 })();
 
 </script>
-<script>
+<script>/* sf-heights v1 */
+const SF_ART_DY={"Abandoned Strip Rigs":-60,"Alloyfield Mining Rigs":-300,"Bastion Observatory":-180,"Black Seam Beacon":-60,"Bullion Convoy Wreck":-120,"Cinder Observatory":-240,"Colony Wreck Core":-240,"Contraband Convoy Wreck":-120,"Crownlight Observatory":-120,"Crownport":-400,"Derelict Forge Lab":-360,"Drillmaster Proving Range":-60,"Emberfall Proving Grounds":-120,"Embermarket Hideout":-240,"Eruption Watch Beacon":-60,"Event Horizon Gate":-60,"Fallen Champion Wreck":-120,"Flarewash Mining Rigs":-60,"Forbidden Shrine":-180,"Foreman's Wreck":-180,"Frostdrift Graveyard":-60,"Glasswater Observatory":-240,"Glasswater Refuge":-60,"Goldhaven Exchange":-120,"Gravewell Mining Rigs":-120,"Halo Research Ark":-120,"Harmony Spire":-240,"Highpoint Spire":-60,"Impact Convoy Wreck":-60,"Jammed Relay Outpost":-60,"Lifebloom Reef":-180,"Lost Navigator's Beacon":-180,"Lost Navigator's Relay":-360,"Lost Pilgrim Wreck":-60,"Magmavein Forge":-180,"Meteorforge Lab":-120,"Mourner's Shrine":-180,"Murmur Hideout":-240,"Nursery Ring Lab":-120,"Orbital Convoy Wreck":-60,"Phantom Relay":-60,"Pollen Drift Shrine":-60,"Quiet Convoy Wreck":-120,"Quiet Memorial Shrine":-60,"Redline Hideout":-300,"Royal Exchange":-300,"Scarred Veteran Shrine":-180,"Scrap King's Court":-60,"Serenity Observatory":-300,"Showerwatch Observatory":-180,"Shrapnel Mining Rigs":-60,"Silver Convoy Wreck":-180,"Slagpit Mining Rigs":-120,"Smoke-Run Relay":-60,"Sovereign's Rest":-300,"Stillwater Monastery":-180,"Sunken Chapel Wreck":-360,"Syndicate Vault Hub":-360,"Tariff Hideout":-240,"Tariff Relay":-60,"Terminus Reach":-180,"The Black Orchard":-300,"The Living Reef":-360,"Tranquil Garden Ark":-240,"Umbral Orchard Reef":-360,"Verge Outpost":-180,"Warforge Lab":-180,"Wayward Convoy Wreck":-120};
+
 "use strict";
 /* ============================================================
    STELLAR FRONTIER 3D v3 — original single-file space game.
@@ -15101,7 +15103,7 @@ function buildSectorGroup(sec){
     }
     const lbl=textSprite(st.name.toUpperCase(),"#9df0cf",2.2);
     lbl.position.y=(sg.userData.sfrLabelY!=null?sg.userData.sfrLabelY:stSize*1.05+120); sg.add(lbl);
-    sg.position.copy(w2s(st.x,st.y,0));
+    sg.position.copy(w2s(st.x,st.y,SF_ART_DY[st.name]||0));
     st.mesh=sg; grp.add(sg);
   }
   /* drifting micro-dust: gives the void depth and motion parallax */
@@ -15209,7 +15211,7 @@ function buildSectorGroup(sec){
       transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));
     marker.scale.set(120,120,1); marker.position.y=(pg.userData.sfrLabelY!=null?pg.userData.sfrLabelY-60:poi.size*.78+30);
     pg.add(marker); pg.userData.marker=marker;
-    pg.position.copy(w2s(poi.x,poi.y,poi.h));
+    pg.position.copy(w2s(poi.x,poi.y,(poi.h||0)+(SF_ART_DY[poi.name]||0)));
     try{ poi.artHalf=measureArtHalf(pg); }catch(e){ console.warn("landmark reach skipped",e); }
     poi.mesh=pg; grp.add(pg);
   }
@@ -20262,12 +20264,12 @@ const SFJ=(function(){
 
   function buildBandstand(g){
     const hub=new THREE.Group(); g.add(hub);
-    mesh(new THREE.CylinderGeometry(370,300,54,8),M.ivory,0,-34,0,hub);
-    const trim=mesh(new THREE.TorusGeometry(372,8,8,48),M.gold2,0,-6,0,hub); trim.rotation.x=Math.PI/2;
-    mesh(new THREE.CylinderGeometry(342,342,18,8),M.red,0,4,0,hub);
-    mesh(new THREE.CylinderGeometry(120,140,40,8),M.gold,0,-80,0,hub);          /* keel */
+    mesh(new THREE.CylinderGeometry(370,300,54,8),M.ivory,0,-89,0,hub);
+    const trim=mesh(new THREE.TorusGeometry(372,8,8,48),M.gold2,0,-61,0,hub); trim.rotation.x=Math.PI/2;
+    mesh(new THREE.CylinderGeometry(342,342,18,8),M.red,0,-51,0,hub);
+    mesh(new THREE.CylinderGeometry(120,140,40,8),M.gold,0,-135,0,hub);          /* keel */
     for(let k=0;k<8;k++){ const a=k*Math.PI/4+Math.PI/8;
-      mesh(new THREE.CylinderGeometry(11,14,250,10),M.gold,Math.cos(a)*300,138,Math.sin(a)*300,hub);
+      mesh(new THREE.CylinderGeometry(11,14,305,10),M.gold,Math.cos(a)*300,110.5,Math.sin(a)*300,hub);
       mesh(new THREE.SphereGeometry(18,10,8),M.gold2,Math.cos(a)*300,268,Math.sin(a)*300,hub); }
     /* candy-striped tent roof */
     let roof=new THREE.ConeGeometry(395,170,16,1,true).toNonIndexed();
@@ -20309,12 +20311,12 @@ const SFJ=(function(){
     const cap=label("CENTENNIAL JUBILEE","#ffe7a3",1.5); cap.position.set(0,570,0); hub.add(cap);
     /* string lights around the stage edge and up the roof */
     const pos=[], col=[], cc=new THREE.Color();
-    for(let i=0;i<96;i++){ const a=i/96*Math.PI*2; pos.push(Math.cos(a)*372,-2,Math.sin(a)*372); cc.set(FEST[i%7]); col.push(cc.r,cc.g,cc.b); }
+    for(let i=0;i<96;i++){ const a=i/96*Math.PI*2; pos.push(Math.cos(a)*372,-57,Math.sin(a)*372); cc.set(FEST[i%7]); col.push(cc.r,cc.g,cc.b); }
     for(let s=0;s<16;s++){ const a=s/16*Math.PI*2; for(let i=1;i<9;i++){ const t=i/9;
       pos.push(Math.cos(a)*395*(1-t),270+170*t,Math.sin(a)*395*(1-t)); cc.set(s%2?"#ffd166":"#fff3d6"); col.push(cc.r,cc.g,cc.b); } }
     const bl=pointCloud(new Float32Array(pos),new Float32Array(col),new Float32Array(pos.length/3).fill(30),null,null,.45); hub.add(bl);
     /* the plaque, on a pedestal in front of the stage */
-    const plq=new THREE.Group(); plq.position.set(0,0,520); hub.add(plq);
+    const plq=new THREE.Group(); plq.position.set(0,-55,520); hub.add(plq);
     mesh(new THREE.CylinderGeometry(40,60,90,8),M.gold,0,-40,0,plq);
     mesh(new THREE.BoxGeometry(300,160,14),M.gold,0,70,0,plq);
     const pTex=canvasTex(1024,544,(c,w,h)=>{
@@ -20444,11 +20446,11 @@ const SFJ=(function(){
     const ropePos=[], ropeCol=[], ends=[];
     BARGES.forEach((def,k)=>{
       const a=BARGE_ANG[k], b=buildBarge(def);
-      b.position.set(Math.cos(a)*BARGE_R,-10,Math.sin(a)*BARGE_R);
+      b.position.set(Math.cos(a)*BARGE_R,-70,Math.sin(a)*BARGE_R);
       b.rotation.y=-a-Math.PI/2;           /* broadside to the hub: bow points along the loop */
       G.add(b); parts.barges.push(b); b.userData.def=def; b.userData.ang=a;
       b.updateMatrix(); ends.push(V3(-150,264,0).applyMatrix4(b.matrix));
-      parts.bob.push({o:b,base:-10,amp:12,sp:.7,ph:k*1.3,rock:true});
+      parts.bob.push({o:b,base:-70,amp:12,sp:.7,ph:k*1.3,rock:true});
     });
     for(let k=0;k<6;k++){
       for(const [a,b,sag] of [[hubTop,ends[k],360],[ends[k],ends[(k+1)%6],420]]){
