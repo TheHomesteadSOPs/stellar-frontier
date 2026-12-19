@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.44.2 pre-alpha, build 124**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.45.0 pre-alpha, build 125**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.45.0 pre-alpha, build 125:
+
+- v5.45.0 build 125: new title and loading screens for computer and phone, with the ship HUD and flight buttons shown only once you are in space
 
 v5.44.2 pre-alpha, build 124:
 
