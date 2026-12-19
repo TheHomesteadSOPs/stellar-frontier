@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.45.1 pre-alpha · build 126</title>
+<title>Stellar Frontier v5.45.2 pre-alpha · build 127</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1288,7 +1288,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.45.1-pre-alpha · b126</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.45.2-pre-alpha · b127</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -23892,7 +23892,9 @@ const SFZ=(function(){
     toast(tore?"YOU TEAR FREE OF "+e.name.toUpperCase():e.name.toUpperCase()+" BITES AND SPITS YOU OUT",tore?"var(--hud-green)":"var(--hud-red)",2.2);
   }
   Z.tickKraken=tickKraken;
-  Z.tick=function(dt,sec,playerSafe){
+  Z.tick=function(dt,sec,playerSafe){ /* cloak hides from zones v1 */
+    const zcHid=!playerSafe && typeof cloakHides==="function" && !!cloakHides(0);
+    if(zcHid) playerSafe=true;
     refreshPerks();
     if(ship.sector!==lastSector){ lastSector=ship.sector; dropOffscreenBosses(); }
     if(saved30 && !Z.inArena() && !(activeTrial&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zc)) restoreNames();
@@ -23900,7 +23902,7 @@ const SFZ=(function(){
     let gone=null;
     for(const e of sec.enemies){
       if(e.species==="kraken"){ tickKraken(sec,e,dt,playerSafe); continue; }
-      if(e.zc){ tickBoss(sec,e,dt); if(ZC_NATIVE[e.species] && !playerSafe) tickSpecies(sec,e,dt); }
+      if(e.zc){ if(!zcHid) tickBoss(sec,e,dt); if(ZC_NATIVE[e.species] && !playerSafe) tickSpecies(sec,e,dt); }
       else if((STANDOFF[e.species]!==undefined||PROPS[e.species]) && !playerSafe) tickSpecies(sec,e,dt);
       if(e.zcDecoy>0){ e.zcDecoy-=dt; if(e.zcDecoy<=0) (gone=gone||[]).push(e); }
     }
