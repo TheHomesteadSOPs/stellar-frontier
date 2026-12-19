@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.44.1 pre-alpha · build 123</title>
+<title>Stellar Frontier v5.44.2 pre-alpha · build 124</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1047,7 +1047,7 @@
 <div class="screen" id="title">
   <h1>STELLAR FRONTIER</h1>
   <div class="tag2">3D EDITION — AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002<br>
-    <span style="color:#3d525a">BUILD v5.44.1-pre-alpha · b123</span></div>
+    <span style="color:#3d525a">BUILD v5.44.2-pre-alpha · b124</span></div>
   <div class="keys"><span class="sfkb">
     <b>W A S D</b> — thrust &amp; turn (<b>S</b> reverses at half speed) &nbsp;·&nbsp; <b>SHIFT</b> — warp &nbsp;·&nbsp; <b>SPACE</b> — fire<br>
     <b>MOUSE DRAG</b> — orbit camera &nbsp;·&nbsp; <b>WHEEL</b> — zoom<br>
@@ -15306,6 +15306,45 @@ function buildSectorGroup(sec){
   scene.add(grp);
   sec.group=grp;
 }
+/* saga givers: a slow, unhurried wander near their nav point. They pick a spot within
+   GIVER_LEASH of home, ease round to face it, cruise there at their own pace, idle a few
+   seconds, then pick another. When you come within GIVER_WAIT_R they ease to a stop and
+   turn to face you, so they are easy to hail. The beacon pylon stays at the nav point. */
+const GIVER_LEASH=420, GIVER_WAIT_R=900;
+function giverWander(npc,dt){
+  const m=npc.mesh; if(!m) return;
+  if(npc.hx===undefined){
+    npc.hx=npc.x; npc.hy=npc.y; npc.hd=Math.random()*TAU; npc.spd=0; npc.ph=Math.random()*100;
+    npc.pause=.5+Math.random()*2; npc.tx=npc.x; npc.ty=npc.y; npc.cruise=60;
+    const post=new THREE.Group();
+    for(const c of [...m.children]) if(c.position.x===90){ m.remove(c); post.add(c); }
+    post.position.copy(w2s(npc.hx,npc.hy,0));
+    if(m.parent) m.parent.add(post);
+    npc.post=post;
+  }
+  let hd=npc.hd, want=0;
+  const wait=!docked && !ship.dead && ship.sector!==undefined && dist(ship.x,ship.y,npc.x,npc.y)<GIVER_WAIT_R;
+  if(wait){ hd=Math.atan2(ship.y-npc.y,ship.x-npc.x); }
+  else if(npc.pause>0){ npc.pause-=dt; }
+  else {
+    if(dist(npc.x,npc.y,npc.hx,npc.hy)>GIVER_LEASH+150){ npc.tx=npc.hx; npc.ty=npc.hy; }
+    const dx=npc.tx-npc.x, dy=npc.ty-npc.y, dd=Math.hypot(dx,dy);
+    if(dd<50){
+      npc.pause=1.5+Math.random()*3.5;
+      const a=Math.random()*TAU, r=GIVER_LEASH*(.35+.65*Math.sqrt(Math.random()));
+      npc.tx=npc.hx+Math.cos(a)*r; npc.ty=npc.hy+Math.sin(a)*r;
+      npc.cruise=45+Math.random()*75;
+    } else { hd=Math.atan2(dy,dx); want=Math.min(npc.cruise,dd*.7); }
+  }
+  const err=angDiff(npc.hd,hd), tr=(wait?1.6:.9)*dt;
+  npc.hd+=Math.max(-tr,Math.min(tr,err));
+  npc.spd+=(want-npc.spd)*Math.min(1,dt*(want>npc.spd?.8:1.6));
+  const v=npc.spd*Math.max(0,Math.cos(err));
+  npc.x+=Math.cos(npc.hd)*v*dt; npc.y+=Math.sin(npc.hd)*v*dt;
+  const t=performance.now()/1000;
+  m.position.copy(w2s(npc.x,npc.y,Math.sin(t+npc.ph)*6));
+  m.rotation.y=-npc.hd+Math.PI/2;
+}
 function showSector(idx){
   sectors.forEach(s=>{ if(s.group) s.group.visible=false; });
   const sec=sectors[idx];
@@ -19511,12 +19550,7 @@ function syncScene(dt){
       Math.sin(performance.now()/1100+np.seed)*7));
     np.mesh.rotation.y=-np.drift-Math.PI/2;
   }
-  if(sec.raceNpc) for(const npc of sec.raceNpc.npcs){
-    if(npc.mesh){
-      npc.mesh.position.copy(w2s(npc.x,npc.y,Math.sin(performance.now()/1000+npc.x)*6));
-      npc.mesh.rotation.y+=dt*.3;
-    }
-  }
+  if(sec.raceNpc) for(const npc of sec.raceNpc.npcs) giverWander(npc,dt);
   if(ship.sagaEscort){
     ensureSagaEscort();
     const tx3=ship.x-Math.cos(ship.angle)*170, ty3=ship.y-Math.sin(ship.angle)*170;
