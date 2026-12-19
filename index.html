@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.45.0 pre-alpha · build 125</title>
+<title>Stellar Frontier v5.45.1 pre-alpha · build 126</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1288,7 +1288,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.45.0-pre-alpha · b125</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.45.1-pre-alpha · b126</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -14502,6 +14502,103 @@ function buildCloakedMesh(){
   return grp;
 }
 Object.assign(MESH_BUILDERS,{mirror:buildMirrorMesh, sporepod:buildSporePodMesh, pylon:buildPylonMesh, cloaked:buildCloakedMesh});
+/* KRAKEN (Dec 19, Ian): The Stillness's corrupted warden rebuilt as a kraken that hunts you, lunges and
+   swallows your ship until you shoot it off. Arms first: a crown of eight arms and two long feeding
+   tentacles round a hooked beak, big glowing eyes, a long mantle with fins trailing behind.
+   The arms are posed every frame from the enemy's kraken state (rest, spread, reach, wrap). */
+SPECIES.kraken={label:"Abyssal Kraken", weapon:"goop", color:0x3a2a4a, glow:0x5ce0c8,
+  hp:t=>40+30*t, dmg:t=>12+7*t, speed:t=>300+30*t, xp:t=>44+48*t,
+  lore:"a corrupted warden of the deep shrines that hunts ships, wraps them in its arms and drags them to its beak"};
+SPECIES_BASE_LEN.kraken=40; SPECIES_TINT.kraken=.02; SPECIES_SHIP_MUL.kraken=1.4;
+ORGANIC_DROPS.kraken=["tentacle","gland","cepheye"];
+function buildKrakenMesh(){
+  const grp=new THREE.Group();
+  const flesh=eaM(0x3a2a4a,{r:.45,m:.08}), light=eaM(0x6a4a7a,{r:.5,m:.05}), under=eaM(0x9a7a96,{r:.5,m:.05});
+  const dark=eaM(0x140a18,{r:.5,m:.1}), glow=eaM(0x5ce0c8,{e:0x3af0c0,ei:1.8,r:.3,m:0});
+  const eyeM=eaM(0xe8fff4,{e:0x5ce0c8,ei:.9,r:.15,m:.1}), pupil=eaM(0x061410,{e:0xff3a2a,ei:.8});
+  const beakM=eaM(0x221a16,{r:.3,m:.4}), sucker=eaM(0xd8b8c8,{r:.4,m:.05});
+  /* mantle trailing behind the head, with a finned tip */
+  eaPut(grp,new THREE.SphereGeometry(8,16,12),flesh,-15,3,0,0,0,0,2.3,1.05,1);
+  eaPut(grp,new THREE.SphereGeometry(6.6,14,10),under,-13,.6,0,0,0,0,2.1,.8,.95);
+  eaPut(grp,new THREE.ConeGeometry(5.2,15,12),flesh,-39,3.6,0,0,0,Math.PI/2);
+  for(const s of [1,-1]){
+    eaPut(grp,new THREE.BoxGeometry(11,.9,9),light,-40,3.6,s*6.5,0,s*.35,0);
+    for(let k=0;k<6;k++) eaPut(grp,new THREE.SphereGeometry(.75,6,5),glow,-4-k*5.2,8.6-Math.abs(k-2)*.45,s*(3-k*.25));
+  }
+  /* head, eyes, crown ring */
+  eaPut(grp,new THREE.SphereGeometry(7.4,14,10),flesh,2,1.2,0,0,0,0,1.15,.95,1.2);
+  for(const s of [1,-1]){
+    eaPut(grp,new THREE.SphereGeometry(3,12,10),eyeM,4,3,s*6.6);
+    eaPut(grp,new THREE.BoxGeometry(1,2.8,.7),pupil,5.6,3,s*8.9);
+    eaPut(grp,new THREE.SphereGeometry(3.2,12,6,0,Math.PI*2,0,Math.PI*.4),dark,4,3.4,s*6.6);
+  }
+  eaPut(grp,new THREE.TorusGeometry(4.6,1.7,8,18),light,9,.4,0,0,Math.PI/2,0);
+  /* the beak: two hooked jaws that open (noMerge so they keep moving) */
+  const maw=new THREE.Group(); maw.position.set(10.5,.4,0); maw.userData.noMerge=true;
+  const up=new THREE.Group(), lo=new THREE.Group(); maw.add(up); maw.add(lo);
+  const jawU=eaPut(up,new THREE.ConeGeometry(2.4,6,8),beakM,3,1,0,0,0,-Math.PI/2-.25);
+  eaPut(lo,new THREE.ConeGeometry(2,5,8),beakM,2.6,-1,0,0,0,-Math.PI/2+.25);
+  const gl=eaGlow(0x5ce0c8,26,.15,1,0,0); maw.add(gl);
+  grp.add(maw);
+  /* eight arms and two long feeding tentacles, each a chain of joints */
+  const arms=[];
+  const makeArm=(a,long)=>{
+    const piv=new THREE.Group(); piv.position.set(9,.4,0); piv.rotation.x=a; piv.userData.noMerge=true;
+    const sw=new THREE.Group(); piv.add(sw);
+    let par=new THREE.Group(); par.position.set(0,3.2,0); sw.add(par);
+    const joints=[]; let r=long?1.1:1.7; const n=long?8:6;
+    for(let j=0;j<n;j++){
+      const len=long?(4.6-j*.2):(5.6-j*.55);
+      eaPut(par,new THREE.CylinderGeometry(r*.82,r,len,7),j%2?light:flesh,len/2,0,0,0,0,-Math.PI/2);
+      eaPut(par,new THREE.SphereGeometry(r*.85,7,5),j%2?light:flesh,len,0,0);
+      if(!long||j>=n-2) eaPut(par,new THREE.SphereGeometry(r*.42,6,4),sucker,len*.5,-r*.75,0);
+      const nx=new THREE.Group(); nx.position.set(len,0,0); par.add(nx); joints.push(nx); par=nx; r*=long?.9:.8;
+    }
+    if(long){ eaPut(par,new THREE.SphereGeometry(1.9,9,7),light,1.4,0,0,0,0,0,1.6,.8,1); eaPut(par,new THREE.SphereGeometry(.7,6,5),glow,2.4,.9,0); }
+    else eaPut(par,new THREE.SphereGeometry(.6,6,5),glow,.4,0,0);
+    grp.add(piv); arms.push({piv,sw,joints,long,ph:a*1.7});
+  };
+  for(let k=0;k<8;k++) makeArm(k/8*Math.PI*2+Math.PI/8,false);
+  makeArm(Math.PI*.5,true); makeArm(-Math.PI*.5,true);
+  grp.add(eaGlow(0x5ce0c8,40,.18,0,4,0));
+  const eng=eaGlow(0x5ce0c8,22,.25,-46,3,0); grp.add(eng); grp.userData.engine=eng;
+  grp.userData.krArms=arms; grp.userData.krMaw={up,lo,gl};
+  grp.userData.krCur={phi:2.45,curl:-.14,jaw:.15,glow:.15,reach:0};
+  krakenPose(grp,0,0);
+  /* pose the arms just before each draw, from whichever kraken this pooled mesh stands for */
+  jawU.onBeforeRender=function(){ krakenAnimate(grp); };
+  tintable(grp,flesh,light);
+  return eaFinish(grp,40);
+}
+/* targets for each kraken state: phi swings the arm out from straight ahead (0) to swept back (2.5);
+   curl bends every joint (negative curls inward round whatever is in front of the beak) */
+const KRAKEN_POSE={
+  hunt:{phi:2.45,curl:-.14,jaw:.15,glow:.15,reach:0},
+  windup:{phi:1.25,curl:.06,jaw:.75,glow:.9,reach:0},
+  lunge:{phi:.6,curl:-.05,jaw:.85,glow:.7,reach:1},
+  grab:{phi:.42,curl:-.4,jaw:.45,glow:.55,reach:.6},
+  recover:{phi:2.0,curl:-.1,jaw:.1,glow:.1,reach:0},
+};
+function krakenPose(grp,t,dtt){
+  const C=grp.userData.krCur, M=grp.userData.krMaw;
+  for(const A of grp.userData.krArms){
+    const phi=A.long?C.phi*(1-C.reach)+(.12)*C.reach:C.phi;
+    A.sw.rotation.z=phi+Math.sin(t*1.6+A.ph)*.08;
+    A.joints.forEach((jn,j)=>{ jn.rotation.z=C.curl*(A.long&&C.reach>.5?.3:1)+Math.sin(t*2.4+A.ph+j*.7)*.1; });
+  }
+  M.up.rotation.z=C.jaw*.5+(C.jaw>.4?Math.sin(t*9)*.12:0); M.lo.rotation.z=-C.jaw*.5-(C.jaw>.4?Math.sin(t*9)*.12:0);
+  M.gl.material.opacity=C.glow;
+}
+function krakenAnimate(grp){
+  const now=performance.now()/1000, last=grp.userData.krLast||now, dtt=Math.min(.1,now-last);
+  if(now===last && grp.userData.krLast) return;
+  grp.userData.krLast=now;
+  const e=grp.userData.tintFor, K=e&&e.kr, P=KRAKEN_POSE[(K&&K.st)||"hunt"]||KRAKEN_POSE.hunt, C=grp.userData.krCur;
+  const k=Math.min(1,dtt*((K&&(K.st==="lunge"||K.st==="grab"))?9:4));
+  for(const key in P) C[key]+=(P[key]-C[key])*k;
+  krakenPose(grp,now,dtt);
+}
+MESH_BUILDERS.kraken=buildKrakenMesh;
 /* ---------- end batch-1 enemy types ---------- */
 /* item cards: a unique piece of gear shows its perk and where it came from */
 function sfzItemNote(it){ try{ return (window.SFZ&&SFZ.itemNote)?SFZ.itemNote(it):""; }catch(e){ return ""; } }
@@ -22446,10 +22543,10 @@ const SFZ=(function(){
   Z.tickBoss=tickBoss; Z.doMove=doMove;
 
   /* ---------- new enemy types: shardling, mender, slagwright ---------- */
-  const STANDOFF={shardling:300, mender:650, slagwright:400, stoker:750, mirror:400, cloaked:500};
+  const STANDOFF={shardling:300, mender:650, slagwright:400, stoker:750, mirror:400, cloaked:500, kraken:340};
   Z.STANDOFF=STANDOFF;
   for(const k in STANDOFF) ENEMY_STANDOFF[k]=STANDOFF[k];
-  Object.assign(SPECIES_BLIP,{shardling:"#8ff0ff",mender:"#7bffc8",slagwright:"#ff8a3d",stoker:"#ffb347",mirror:"#dfeaff",sporepod:"#7affb0",pylon:"#8fd0ff",cloaked:"rgba(0,0,0,0)"});
+  Object.assign(SPECIES_BLIP,{shardling:"#8ff0ff",mender:"#7bffc8",slagwright:"#ff8a3d",stoker:"#ffb347",mirror:"#dfeaff",sporepod:"#7affb0",pylon:"#8fd0ff",cloaked:"rgba(0,0,0,0)",kraken:"#5ce0c8"});
   /* batch 1: rooted props (spore pods, crystal pylons) tick here too; bosses of these new kinds keep their own fire */
   const PROPS={sporepod:1, pylon:1}, ZC_NATIVE={shardling:1, mirror:1};
   Z.PROPS=PROPS;
@@ -23690,6 +23787,111 @@ const SFZ=(function(){
 
   /* ---------- tick, prompt, interact, radar ---------- */
   let lastSector=-1;
+  /* ---------- tier 0 fights hit as hard as intended (Dec 19, Ian: "the enemies should do a bit more damage") ----------
+     Event and trial enemies are tuned at tier 1 and then scaled by the species' own tier 0 damage, which cut
+     tier 0 fights twice (to about 60% of the tuned damage). Home-space strays (spawnEnemies) were never cut. */
+  if(typeof spawnEventEnemy==="function" && !spawnEventEnemy.zcT0){
+    const _see=spawnEventEnemy;
+    spawnEventEnemy=function(sec,sp,tier,erar,x,y,opts){
+      const e=_see.apply(this,arguments), S=SPECIES[sp];
+      if(e && S && (tier|0)<1){ const a=S.dmg(0), b=S.dmg(1); if(a>0) e.dmg*=b/a; }
+      return e;
+    };
+    spawnEventEnemy.zcT0=true; Z.T0_ORIG=_see;
+  }
+  Z.T0_FIX=true;
+
+  /* ---------- the kraken (Dec 19, Ian): The Stillness's warden hunts you, lunges and swallows your ship ----------
+     hunt: keeps close and lobs goop. windup: stops, spreads its arms, its beak glows (1 s warning).
+     lunge: darts at where you are heading. grab: if it reaches you, your ship is held at its beak, engines
+     dead, and crushed; shoot it for KRAKEN.need of its health inside KRAKEN.hold seconds to tear free,
+     or it bites and spits you out. */
+  const KRAKEN={windup:1, lunge:.75, lungeSpd:1700, hold:6, need:.1, crush:.6, bite:2.2, goop:.5, every:[6,8]};
+  Z.KRAKEN=KRAKEN;
+  try{ if(TRIALS.stillness && TRIALS.stillness.boss && TRIALS.stillness.boss.sp==="ceph") TRIALS.stillness.boss.sp="kraken"; }catch(err){}
+  function krakenMaw(e,a){ const r=e.rad*.62; return {x:e.x+Math.cos(a)*r, y:e.y+Math.sin(a)*r}; }
+  function tickKraken(sec,e,dt,playerSafe){
+    const K=e.kr||(e.kr={st:"hunt",t:0,lunge:3.5,goop:2.2,toast:0});
+    const still=()=>{ e.slowT=.15; e.slowMul=.002; e.vx=e.vy=0; };
+    const snd=k=>{ try{ WFX.snd.enemy(e,k); }catch(err){} };
+    K.t+=dt;
+    if(K.st!=="grab" && (playerSafe||ship.dead||docked)){ if(K.st!=="hunt"){ K.st="hunt"; K.t=0; } return; }
+    const dS=dist(e.x,e.y,ship.x,ship.y), toShip=Math.atan2(ship.y-e.y,ship.x-e.x);
+    if(K.st==="hunt"){
+      /* it never waits at its post: anywhere in its arena (or within 4000 in open space) it comes for you */
+      if(dS>=1500 && dS<Math.max(4000,(e.anchorR||0)*1.6)){
+        e.px=ship.x; e.py=ship.y;
+        const sp=e.speed*1.1*dt; e.x=clamp(e.x+Math.cos(toShip)*sp,300,SEC_SIZE-300); e.y=clamp(e.y+Math.sin(toShip)*sp,300,SEC_SIZE-300);
+      }
+      if(e.state!=="hunt") return;
+      const mad=e.hull<e.hullMax*.5;
+      K.goop-=dt; K.lunge-=dt*(mad?1.35:1);
+      if(K.goop<=0 && dS<1300){
+        K.goop=mad?2:2.6; snd("goop");
+        const lead=Math.min(1.2,dS/520)*.5, tx=ship.x+ship.vx*lead, ty=ship.y+ship.vy*lead, a=Math.atan2(ty-e.y,tx-e.x);
+        for(const o of [-.22,0,.22]) sec.bullets.push({x:e.x,y:e.y,vx:Math.cos(a+o)*520,vy:Math.sin(a+o)*520,life:2.4,dmg:e.dmg*KRAKEN.goop,
+          hostile:true,goop:true,size:24,slime:1.2,seed:rand(0,TAU),sp:"ceph",wtier:e.tier,boss:1});
+      }
+      if(K.lunge<=0 && dS<1150 && dS>e.rad+60){
+        K.st="windup"; K.t=0; snd("goop");
+        if(!K.warned){ K.warned=true; toast(e.name.toUpperCase()+" COILS TO LUNGE — GET OUT OF ITS PATH","var(--hud-red)",2.5); }
+      }
+      return;
+    }
+    if(K.st==="windup"){
+      still(); e.angle=toShip;
+      if(Math.random()<dt*30){ const m=krakenMaw(e,e.angle); sec.particles.push({x:m.x+rand(-40,40),y:m.y+rand(-40,40),h:e.h,vx:rand(-60,60),vy:rand(-60,60),vh:rand(0,60),life:.5,color:"#5ce0c8"}); }
+      if(K.t>=KRAKEN.windup){
+        const lead=Math.min(.45,dS/KRAKEN.lungeSpd);
+        K.a=Math.atan2(ship.y+ship.vy*lead-e.y, ship.x+ship.vx*lead-e.x);
+        K.st="lunge"; K.t=0; spawnShock(sec,e.x,e.y,e.h,false); snd("missile");
+      }
+      return;
+    }
+    if(K.st==="lunge"){
+      still(); e.angle=K.a;
+      e.x=clamp(e.x+Math.cos(K.a)*KRAKEN.lungeSpd*dt,300,SEC_SIZE-300); e.y=clamp(e.y+Math.sin(K.a)*KRAKEN.lungeSpd*dt,300,SEC_SIZE-300);
+      const m=krakenMaw(e,K.a);
+      if(dist(m.x,m.y,ship.x,ship.y)<e.rad*.55+40 && ship.iframes<=0 && !ship.dead){
+        K.st="grab"; K.t=0; K.hull0=e.hull; K.need=e.hullMax*KRAKEN.need; K.toast=0;
+        camShake=Math.min(camShake+10,14); SND.alarm&&SND.alarm();
+        spawnParticles(sec,ship.x,ship.y,0,"#5ce0c8",16);
+        toast("SWALLOWED! SHOOT "+e.name.toUpperCase()+" TO TEAR FREE","var(--hud-red)",2);
+      } else if(K.t>=KRAKEN.lunge){ K.st="recover"; K.t=0; K.rec=1.2; }
+      return;
+    }
+    if(K.st==="grab"){
+      still(); e.angle=lerpAngle(e.angle,toShip,clamp(dt*3,0,1));
+      const m=krakenMaw(e,e.angle);
+      ship.x=m.x; ship.y=m.y; ship.vx=ship.vx*.2; ship.vy=ship.vy*.2;
+      ship.angle=Math.atan2(e.y-ship.y,e.x-ship.x);
+      if(ship.iframes<=0) damageShip(e.dmg*KRAKEN.crush*dt,true);
+      const done=K.hull0-e.hull;
+      K.toast-=dt;
+      if(K.toast<=0){ K.toast=.5; const p=Math.min(99,Math.floor(done/K.need*100)), left=Math.max(0,Math.ceil(KRAKEN.hold-K.t));
+        toast("SWALLOWED — SHOOT TO TEAR FREE "+p+"% · "+left+"s","var(--hud-red)",.7); }
+      if(Math.random()<dt*14) spawnParticles(sec,ship.x+rand(-30,30),ship.y+rand(-30,30),0,"#5ce0c8",1);
+      if(done>=K.need||e.hull<=0) return krakenRelease(sec,e,true);
+      if(K.t>=KRAKEN.hold||ship.dead){
+        if(!ship.dead && ship.iframes<=0) damageShip(e.dmg*KRAKEN.bite);
+        camShake=Math.min(camShake+12,16); spawnParticles(sec,ship.x,ship.y,0,"#ff6a5a",18);
+        return krakenRelease(sec,e,false);
+      }
+      return;
+    }
+    if(K.st==="recover"){
+      if(K.t<.35) still();
+      if(K.t>=(K.rec||1.2)){ K.st="hunt"; K.t=0; K.lunge=rand(KRAKEN.every[0],KRAKEN.every[1]); }
+    }
+  }
+  function krakenRelease(sec,e,tore){
+    const K=e.kr, a=Math.atan2(ship.y-e.y,ship.x-e.x);
+    K.st="recover"; K.t=0; K.rec=tore?2:1.1; K.grabs=(K.grabs||0)+1;
+    ship.vx=Math.cos(a)*(tore?700:900); ship.vy=Math.sin(a)*(tore?700:900); ship.iframes=Math.max(ship.iframes,1);
+    e.flash=.3; spawnShock(sec,e.x,e.y,e.h,false);
+    toast(tore?"YOU TEAR FREE OF "+e.name.toUpperCase():e.name.toUpperCase()+" BITES AND SPITS YOU OUT",tore?"var(--hud-green)":"var(--hud-red)",2.2);
+  }
+  Z.tickKraken=tickKraken;
   Z.tick=function(dt,sec,playerSafe){
     refreshPerks();
     if(ship.sector!==lastSector){ lastSector=ship.sector; dropOffscreenBosses(); }
@@ -23697,6 +23899,7 @@ const SFZ=(function(){
     if(ZONES[sec.idx]){ buildZone(sec.idx); tickZoneBoss(sec,dt,playerSafe); }
     let gone=null;
     for(const e of sec.enemies){
+      if(e.species==="kraken"){ tickKraken(sec,e,dt,playerSafe); continue; }
       if(e.zc){ tickBoss(sec,e,dt); if(ZC_NATIVE[e.species] && !playerSafe) tickSpecies(sec,e,dt); }
       else if((STANDOFF[e.species]!==undefined||PROPS[e.species]) && !playerSafe) tickSpecies(sec,e,dt);
       if(e.zcDecoy>0){ e.zcDecoy-=dt; if(e.zcDecoy<=0) (gone=gone||[]).push(e); }
