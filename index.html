@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.46.0 pre-alpha · build 128</title>
+<title>Stellar Frontier v5.47.0 pre-alpha · build 129</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1288,7 +1288,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.46.0-pre-alpha · b128</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.47.0-pre-alpha · b129</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -7557,7 +7557,7 @@ const SND = (()=>{
     splat(){ noiseHit({dur:.3,vol:.3,from:1100,to:90});
              tone({f:140,f2:55,dur:.25,type:"sine",vol:.25});
              tone({f:420,f2:160,dur:.12,type:"triangle",vol:.12,delay:.03}); },
-    mineChunk(){ tone({f:520,f2:760,dur:.1,type:"triangle",vol:.16}); },
+    mineChunk(){ if(window.MFX&&window.MFX.chunk()) return; tone({f:520,f2:760,dur:.1,type:"triangle",vol:.16}); },
     rockBreak(){ noiseHit({dur:.5,vol:.3,from:1400,to:120}); },
     pickupCredits(){ [660,880,1320].forEach((f,i)=>tone({f,dur:.12,type:"sine",vol:.16,delay:i*.07})); },
     pickupItem(){ [520,660,784,1047].forEach((f,i)=>tone({f,dur:.16,type:"triangle",vol:.16,delay:i*.08})); },
@@ -7576,7 +7576,7 @@ const SND = (()=>{
     deny(){ tone({f:180,f2:120,dur:.22,type:"sawtooth",vol:.16}); },
     setMusicProfile(p){ profile=p; chordIx=0; if(ctx) startMusic(); },
     warpLoop(on){ setLoop(warpGain,on,.32); },
-    mineLoop(on){ setLoop(mineGain,on,.20); },
+    mineLoop(on){ if(window.MFX&&window.MFX.mineLoop(on)){ setLoop(mineGain,false,0); return; } setLoop(mineGain,on,.20); },
     beamLoop(on,t){ if(window.WFX&&window.WFX.beamLoop(on,t)){ setLoop(beamGain,false,0); return; } setLoop(beamGain,on,.16); },
     ctxBus(){ return ctx?{ctx,bus:sfxBus}:null; },
     musicCtx(){ return ctx?{ctx,bus:musicBus}:null; },
@@ -20035,9 +20035,9 @@ function syncScene(dt){
     pos[0]=ship.x; pos[1]=0; pos[2]=ship.y;
     pos[3]=miningTarget.x+rand(-5,5); pos[4]=miningTarget.h+rand(-5,5); pos[5]=miningTarget.y+rand(-5,5);
     mineBeam.geometry.attributes.position.needsUpdate=true;
-    mineBeam.visible=true;
+    mineBeam.visible=!window.MFX;
     mineBeam.material.opacity=.55+Math.random()*.4;
-    mineGlow.visible=true;
+    mineGlow.visible=!window.MFX;
     mineGlow.position.set(miningTarget.x,miningTarget.h,miningTarget.y);
     $("minewrap").style.display="block";
     $("minebar").style.width=(ship.mineTick*100)+"%";
@@ -20045,6 +20045,7 @@ function syncScene(dt){
     mineBeam.visible=false; mineGlow.visible=false;
     $("minewrap").style.display="none";
   }
+  MFX.render(sec,paused()?0:dt,(miningTarget&&!paused())?miningTarget:null,ship.x,ship.y);
 
   /* camera */
   const fwd=new THREE.Vector3(Math.cos(ship.angle),0,Math.sin(ship.angle));
@@ -24670,6 +24671,556 @@ function cloakVisual(dt){
     sec.particles.push({x:ship.x+rand(-30,30),y:ship.y+rand(-30,30),h:0,vx:0,vy:0,vh:rand(10,40),life:.45,color:"#c8c0ff"}); }catch(e){} }
 }
 
+/* ================= MINING FX: tier-scaled mining laser looks and sounds =================
+   Look and sound only: mining rate, range, yields and every other gameplay number are
+   untouched. Own random generator, so the game's random stream stays exactly as it was.
+   Tier colours follow the galaxy map (T1 EASY green ... T6 DEADLY violet), blended into the
+   mining gold so a mining beam never reads as a weapon. Unique and forged mining gear gets a
+   signature look and voice of its own.
+   Performance: no lights; small fixed pools, two point clouds, shared textures. Glow stays
+   low-opacity so the bloom pass is not pushed. */
+const MFX=(function(){
+  let T=null, scene=null, quality=()=>1, audioGet=()=>null, getMiner=()=>null, colourOf=()=>"#ffb84d";
+  const TIER_HEX=["#5fe0b0","#8fe36a","#e6dc55","#ffb24a","#ff7a45","#ff4d5e","#d46bff"];
+  const GOLD="#ffc24a";
+  /* signature looks: unique zone drops by name, forged miners by rarity */
+  const SIG={
+    strip:  {name:"Strip-King Emitter",           core:"#fff0c8", mid:"#ff8a3d", glow:"#ff6a1a", spark:"#ffb060"},
+    tide:   {name:"Calm-Water Miner",             core:"#eaffff", mid:"#4ac8c8", glow:"#2aa6c8", spark:"#9ff0ff"},
+    chew:   {name:"Chattering Rock Chewer",       core:"#fff4e0", mid:"#d9c39a", glow:"#b08968", spark:"#e8d6b0"},
+    bore:   {name:"Gnawing Deepbore Lance",       core:"#fff0d0", mid:"#ffb84d", glow:"#c87a4a", spark:"#ffd08a"},
+    rake:   {name:"Ravenous Strip Harvester",     core:"#fbffe0", mid:"#c8f04a", glow:"#8fd03a", spark:"#e4ff9a"},
+    maw:    {name:"Voracious Worldeater Maw",     core:"#ffe0e8", mid:"#ff3a5a", glow:"#c41e4a", spark:"#ff8aa0"},
+    starmaw:{name:"Insatiable Starmaw Harvester", core:"#f4e8ff", mid:"#b46bff", glow:"#7a3aff", spark:"#e0c8ff", prism:true},
+    relic:  {name:"(any other unique miner)",     core:"#fffbe8", mid:"#ffe08a", glow:"#ffc24a", spark:"#fff0b0"},
+  };
+  const UNIQUE_SIG={"Strip-King Emitter":"strip","Calm-Water Miner":"tide"};
+  const FORGE_SIG=["chew","bore","rake","maw","starmaw"];
+  function sigOf(M){
+    if(!M) return null;
+    if(M.unique) return UNIQUE_SIG[M.name]||"relic";
+    if(M.crafted&&M.fx){ const m=/^miner_(\d)$/.exec(M.fx); if(m) return FORGE_SIG[+m[1]]||null; }
+    return null;
+  }
+  /* the tier the looks and sounds are drawn at: signature gear never looks small, and zone
+     uniques (which can drop in starter zones) always look at least like a T4 laser */
+  function lookTier(M){
+    const t=clampT(M&&M.tier), sig=sigOf(M);
+    if(!sig) return t;
+    return Math.max(t,(sig==="strip"||sig==="tide"||sig==="relic")?4:3);
+  }
+  /* own random numbers, kept apart from the game's */
+  let seed=40221;
+  function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+  function rr(a,b){ return a+rnd()*(b-a); }
+  const clampT=t=>Math.max(1,Math.min(6,Math.round(t||1)));
+  let clock=0, curSec=null;
+  const colCache={};
+  function col(hex){ return colCache[hex]||(colCache[hex]=new T.Color(hex)); }
+  function mixHex(a,b,k){ const c=col(a).clone().lerp(col(b),k); return "#"+c.getHexString(); }
+  function hot(hex,k){ return mixHex(hex,"#ffffff",k); }
+  function prism(off){ return "#"+new T.Color().setHSL(((clock*.5+(off||0))%1+1)%1,.95,.66).getHexString(); }
+
+  /* ---------- textures (all painted in code) ---------- */
+  function canvasTex(w,h,paint){
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    paint(c.getContext("2d"),w,h); return new T.CanvasTexture(c);
+  }
+  const TEX={};
+  function makeTextures(){
+    TEX.glow=canvasTex(64,64,(g,w)=>{ const r=g.createRadialGradient(32,32,1,32,32,31);
+      r.addColorStop(0,"rgba(255,255,255,1)"); r.addColorStop(.25,"rgba(255,255,255,.5)");
+      r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=r; g.fillRect(0,0,w,w); });
+    TEX.ring=canvasTex(128,128,(g)=>{ const r=g.createRadialGradient(64,64,40,64,64,62);
+      r.addColorStop(0,"rgba(255,255,255,0)"); r.addColorStop(.7,"rgba(255,255,255,.9)");
+      r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=r; g.fillRect(0,0,128,128); });
+    TEX.flare=canvasTex(128,128,(g)=>{ g.translate(64,64);
+      const r=g.createRadialGradient(0,0,0,0,0,22); r.addColorStop(0,"rgba(255,255,255,1)"); r.addColorStop(1,"rgba(255,255,255,0)");
+      g.fillStyle=r; g.fillRect(-64,-64,128,128);
+      for(let i=0;i<4;i++){ const L=i<2?62:38, W=i<2?3.2:1.8;
+        g.save(); g.rotate(i*Math.PI/2+(i>=2?Math.PI/4:0));
+        const l=g.createLinearGradient(-L,0,L,0); l.addColorStop(0,"rgba(255,255,255,0)");
+        l.addColorStop(.5,"rgba(255,255,255,.95)"); l.addColorStop(1,"rgba(255,255,255,0)");
+        g.fillStyle=l; g.fillRect(-L,-W/2,2*L,W); g.restore(); } });
+    /* toothed cutting ring: a drill crown seen end-on */
+    TEX.crown=canvasTex(128,128,(g)=>{ g.translate(64,64);
+      g.strokeStyle="rgba(255,255,255,.85)"; g.lineWidth=3; g.beginPath(); g.arc(0,0,40,0,Math.PI*2); g.stroke();
+      g.fillStyle="rgba(255,255,255,.9)";
+      for(let i=0;i<12;i++){ g.save(); g.rotate(i*Math.PI/6); g.beginPath(); g.moveTo(-5,-40); g.lineTo(0,-56); g.lineTo(5,-40); g.fill(); g.restore(); }
+      const r=g.createRadialGradient(0,0,0,0,0,40); r.addColorStop(0,"rgba(255,255,255,.35)"); r.addColorStop(1,"rgba(255,255,255,0)");
+      g.fillStyle=r; g.fillRect(-64,-64,128,128); });
+    /* one jaw: a toothed half-arc, teeth pointing to the centre (the Worldeater Maw) */
+    TEX.jaw=canvasTex(128,128,(g)=>{ g.translate(64,64);
+      g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=6; g.lineCap="round";
+      g.beginPath(); g.arc(0,0,50,Math.PI*1.08,Math.PI*1.92); g.stroke();
+      g.fillStyle="rgba(255,255,255,.95)";
+      for(let i=0;i<7;i++){ const a=Math.PI*(1.14+i*.12), x=Math.cos(a), y=Math.sin(a);
+        g.beginPath(); g.moveTo(x*50-y*5,y*50+x*5); g.lineTo(x*28,y*28); g.lineTo(x*50+y*5,y*50-x*5); g.fill(); } });
+  }
+
+  /* ---------- pools ---------- */
+  /* pools are filled up front: three.js draws on the shared random generator for every new object id, so
+     making objects mid-game would shift the game's random stream */
+  function pool(create,n){
+    const items=[]; let used=0;
+    for(let i=0;i<n;i++){ const m=create(); m.visible=false; scene.add(m); items.push(m); }
+    return { begin(){ used=0; },
+      get(){ if(used>=items.length){ const m=create(); scene.add(m); items.push(m); }
+        const m=items[used++]; m.visible=true; return m; },
+      end(){ for(let i=used;i<items.length;i++) items[i].visible=false; },
+      count(){ return used; }, size(){ return items.length; } };
+  }
+  function addMat(){ return new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}); }
+  const P={}, G={}, V={};
+  function makePools(){
+    G.cyl=new T.CylinderGeometry(1,1,1,8,1,true);
+    P.cyl=pool(()=>new T.Mesh(G.cyl,addMat()),80);
+    P.sprite=pool(()=>new T.Sprite(new T.SpriteMaterial({map:TEX.glow,transparent:true,
+      blending:T.AdditiveBlending,depthWrite:false})),72);
+    P.line=pool(()=>{ const g=new T.BufferGeometry(); g.setAttribute("position",new T.BufferAttribute(new Float32Array(64*3),3));
+      g.setDrawRange(0,0); const l=new T.Line(g,new T.LineBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+      l.frustumCulled=false; return l; },8);
+    P.sparks=cloud(600,7); P.embers=cloud(360,15);
+  }
+  function cloud(N,size){
+    const g=new T.BufferGeometry();
+    const pos=new Float32Array(N*3), cl=new Float32Array(N*3);
+    g.setAttribute("position",new T.BufferAttribute(pos,3)); g.setAttribute("color",new T.BufferAttribute(cl,3));
+    const m=new T.PointsMaterial({size,map:TEX.glow,vertexColors:true,transparent:true,
+      blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+    const pts=new T.Points(g,m); pts.frustumCulled=false; scene.add(pts);
+    return {N,n:0,pos,cl,g,pts,vx:new Float32Array(N),vy:new Float32Array(N),vz:new Float32Array(N),grav:new Float32Array(N),
+      life:new Float32Array(N),max:new Float32Array(N),r:new Float32Array(N),gg:new Float32Array(N),b:new Float32Array(N),drag:new Float32Array(N)};
+  }
+  /* burst in all directions */
+  function emit(C,x,h,y,hex,n,speed,life,drag,grav){
+    n=Math.round(n*quality()); if(n<=0) return;
+    for(let k=0;k<n;k++){ const a=rr(0,6.2832), s=rr(.25,1)*speed;
+      put(C,x,h,y,hex,Math.cos(a)*s,rr(-.5,.5)*s,Math.sin(a)*s,life*rr(.6,1.2),drag,grav); }
+  }
+  /* one particle with its own velocity */
+  function put(C,x,h,y,hex,vx,vh,vy,life,drag,grav){
+    if(C.n>=C.N) return; const i=C.n++, c=col(hex);
+    C.pos[i*3]=x; C.pos[i*3+1]=h; C.pos[i*3+2]=y; C.vx[i]=vx; C.vy[i]=vh; C.vz[i]=vy;
+    C.life[i]=C.max[i]=life; C.r[i]=c.r; C.gg[i]=c.g; C.b[i]=c.b; C.drag[i]=drag||0; C.grav[i]=grav||0;
+  }
+  function stepCloud(C,dt){
+    let j=0;
+    for(let i=0;i<C.n;i++){
+      const l=C.life[i]-dt; if(l<=0) continue;
+      if(j!==i){ C.pos[j*3]=C.pos[i*3]; C.pos[j*3+1]=C.pos[i*3+1]; C.pos[j*3+2]=C.pos[i*3+2];
+        C.vx[j]=C.vx[i]; C.vy[j]=C.vy[i]; C.vz[j]=C.vz[i]; C.max[j]=C.max[i]; C.grav[j]=C.grav[i];
+        C.r[j]=C.r[i]; C.gg[j]=C.gg[i]; C.b[j]=C.b[i]; C.drag[j]=C.drag[i]; }
+      C.life[j]=l;
+      const dr=Math.max(0,1-C.drag[j]*dt);
+      C.vx[j]*=dr; C.vy[j]=C.vy[j]*dr-C.grav[j]*dt; C.vz[j]*=dr;
+      C.pos[j*3]+=C.vx[j]*dt; C.pos[j*3+1]+=C.vy[j]*dt; C.pos[j*3+2]+=C.vz[j]*dt;
+      const f=l/C.max[j];
+      C.cl[j*3]=C.r[j]*f; C.cl[j*3+1]=C.gg[j]*f; C.cl[j*3+2]=C.b[j]*f;
+      j++;
+    }
+    C.n=j; C.g.setDrawRange(0,j);
+    C.g.attributes.position.needsUpdate=true; C.g.attributes.color.needsUpdate=true;
+  }
+
+  /* ---------- transient flashes ---------- */
+  let FL=[];
+  function flash(x,h,y,o){
+    FL.push(Object.assign({x,h,y,age:0,life:.3,size:20,grow:0,hex:"#ffffff",tex:"glow",op:.8,spin:0,rot:rr(0,6.28)},o));
+    if(FL.length>30) FL.splice(0,FL.length-30);
+  }
+
+  /* ---------- geometry helpers ---------- */
+  function placeCyl(m,x1,h1,y1,x2,h2,y2,rad){
+    const d=V.d.set(x2-x1,h2-h1,y2-y1); const len=d.length()||1; d.divideScalar(len);
+    m.position.set((x1+x2)/2,(h1+h2)/2,(y1+y2)/2); m.scale.set(rad,len,rad);
+    m.quaternion.setFromUnitVectors(V.up,d);
+  }
+  /* two unit vectors at right angles to a segment: p1 lies flat (horizontal), p2 the other way */
+  function perp(F){
+    const d=V.d.set(F.ux,F.uh,F.uy);
+    const u=V.u.set(0,1,0); if(Math.abs(d.y)>.9) u.set(1,0,0);
+    V.p1.crossVectors(d,u).normalize(); V.p2.crossVectors(d,V.p1).normalize();
+    return [V.p1,V.p2];
+  }
+  function sprite(tex,x,h,y,size,hex,op,rot){
+    const s=P.sprite.get(); s.material.map=TEX[tex]; s.material.rotation=rot||0;
+    s.position.set(x,h,y); s.scale.set(size,size,1); s.material.color.set(hex); s.material.opacity=op; return s;
+  }
+  /* the wave every mining beam rides (Ian's ask, Dec 19): a sine rippling from the ship to the
+     rock, pinned at both ends, with a smaller sideways sway so it reads from any camera angle */
+  function wave(f,len,amp,ph){
+    if(!amp) return [0,0];
+    const e=Math.sin(f*Math.PI), a=f*len/WAVE.wl*6.2832-clock*WAVE.spd+(ph||0);
+    return [Math.sin(a)*amp*e, Math.cos(a*.7+1.3)*amp*.45*e];
+  }
+  const WAVE={wl:80,spd:5};
+  function wv(F,f){ return wave(f,F.len,F.amp,0); }
+  function beam(x1,h1,y1,x2,h2,y2,w,core,mid,glow,op,t,amp){
+    const dx=x2-x1, dh=h2-h1, dy=y2-y1, len=Math.hypot(dx,dh,dy)||1;
+    if(amp>0){
+      /* core and mid follow the wave in short pieces; the soft glow stays straight and wide enough to hold it */
+      const d=V.d.set(dx/len,dh/len,dy/len), u=V.u.set(0,1,0); if(Math.abs(d.y)>.9) u.set(1,0,0);
+      const p1=V.q1.crossVectors(d,u).normalize(), p2=V.q2.crossVectors(d,p1).normalize();
+      const N=Math.max(6,Math.min(12,Math.round(len/26)));
+      let px=x1, ph=h1, py=y1;
+      for(let i=1;i<=N;i++){ const f=i/N, o=wave(f,len,amp,0);
+        const x=x1+dx*f+p1.x*o[0]+p2.x*o[1], h=h1+dh*f+p1.y*o[0]+p2.y*o[1], y=y1+dy*f+p1.z*o[0]+p2.z*o[1];
+        const c1=P.cyl.get(); placeCyl(c1,px,ph,py,x,h,y,w*.38); c1.material.color.set(core); c1.material.opacity=.92*op;
+        const c2=P.cyl.get(); placeCyl(c2,px,ph,py,x,h,y,w*(.95+.05*t)); c2.material.color.set(mid); c2.material.opacity=.45*op;
+        px=x; ph=h; py=y; }
+    } else {
+      const c1=P.cyl.get(); placeCyl(c1,x1,h1,y1,x2,h2,y2,w*.38); c1.material.color.set(core); c1.material.opacity=.92*op;
+      const c2=P.cyl.get(); placeCyl(c2,x1,h1,y1,x2,h2,y2,w*(.95+.05*t)); c2.material.color.set(mid); c2.material.opacity=.45*op;
+    }
+    const c3=P.cyl.get(); placeCyl(c3,x1,h1,y1,x2,h2,y2,w*(2.1+.22*t)+(amp||0)*.6); c3.material.color.set(glow); c3.material.opacity=(.05+.016*t)*op;
+  }
+  /* a line along the beam with an offset function off(f) -> [a1,a2] along p1/p2 */
+  function along(F,N,off,hex,op){
+    const [p1,p2]=perp(F), L=P.line.get(), a=L.geometry.attributes.position.array;
+    for(let i=0;i<N;i++){ const f=i/(N-1), o=off(f,i), q=wv(F,f); o[0]+=q[0]; o[1]+=q[1];
+      a[i*3]=F.x1+F.dx*f+p1.x*o[0]+p2.x*o[1]; a[i*3+1]=F.h1+F.dh*f+p1.y*o[0]+p2.y*o[1]; a[i*3+2]=F.y1+F.dy*f+p1.z*o[0]+p2.z*o[1]; }
+    L.geometry.setDrawRange(0,N); L.geometry.attributes.position.needsUpdate=true;
+    L.material.color.set(hex); L.material.opacity=op; return L;
+  }
+  function frac(v){ return v-Math.floor(v); }
+
+  /* ---------- the frame: where the beam runs and how it is styled ---------- */
+  let cur=null, wasOn=false, lastSig=null, lastTier=0, arcT=0, arcSeed=1, tideT=0, bite=0, chewPh=0, prismT=0;
+  function frameOf(target,M,sx,sy){
+    const t=lookTier(M), sig=sigOf(M);
+    const tx=target.x, th=target.h||0, ty=target.y;
+    let dx=tx-sx, dh=th, dy=ty-sy; const D=Math.hypot(dx,dh,dy)||1;
+    const ux=dx/D, uh=dh/D, uy=dy/D;
+    const k=target.gas?.45:(target.isHusk?.7:.82);
+    const back=Math.max(0,Math.min((target.r||30)*k,D-40));
+    const x1=sx+ux*14, h1=uh*14, y1=sy+uy*14, x2=tx-ux*back, h2=th-uh*back, y2=ty-uy*back;
+    const F={t,sig,S:sig?SIG[sig]:null,x1,h1,y1,x2,h2,y2,dx:x2-x1,dh:h2-h1,dy:y2-y1,ux,uh,uy,r:target.r||30,
+      ore:colourOf(target)||GOLD};
+    F.len=Math.hypot(F.dx,F.dh,F.dy)||1;
+    const S=F.S;
+    if(S){ F.core=S.core; F.mid=S.prism?mixHex(S.mid,prism(.3),.35):S.mid; F.glow=S.prism?prism(0):S.glow; F.spark=S.spark; }
+    else { F.core=hot(GOLD,.5+.07*t); F.mid=t>=6?mixHex(GOLD,prism(.3),.5):mixHex(GOLD,TIER_HEX[t],.25);
+      F.glow=t>=6?prism(0):mixHex(GOLD,TIER_HEX[t],.55); F.spark=t>=5?F.core:mixHex(F.ore,"#ffffff",.25); }
+    F.w=(1.1+.32*t)*(S?1.15:1);
+    /* wave height grows with tier; never more than a fifth of the beam's length */
+    F.amp=Math.min(F.len*.2,F.w*(1.2+.5*t));
+    return F;
+  }
+
+  function draw(F,dt){
+    const t=F.t, S=F.S, sig=F.sig, w=F.w, q=quality(), flick=.85+.15*rnd();
+    let op=1;
+    /* --- the beam itself --- */
+    if(sig==="chew"){ /* chattering: the beam stutters like teeth on rock */
+      const ph=Math.floor(clock*16); if(ph!==chewPh){ chewPh=ph; if(ph%3===0) emit(P.sparks,F.x2,F.h2,F.y2,F.spark,3,110,.3,3,60); }
+      op=(ph%3===2)?.2:1;
+    }
+    if(sig==="strip"){
+      /* strip cutter: the beam sweeps a cut line across the rock face, flanked by two fan beams */
+      const [p1]=perp(F), R=F.r*.55, s=Math.sin(clock*2.6)*R;
+      for(const f of [-.32,0,.32]){
+        const o=s+f*R, ex=F.x2+p1.x*o, eh=F.h2+p1.y*o, ey=F.y2+p1.z*o;
+        beam(F.x1,F.h1,F.y1,ex,eh,ey,f?w*.5:w,F.core,F.mid,F.glow,f?.6:1,t,f?F.amp*.5:F.amp);
+        sprite(f?"glow":"flare",ex,eh,ey,w*(f?5:9)*flick,F.glow,.7,clock*5);
+      }
+      const L=P.line.get(), a=L.geometry.attributes.position.array;
+      a[0]=F.x2-p1.x*R*1.3; a[1]=F.h2-p1.y*R*1.3; a[2]=F.y2-p1.z*R*1.3; a[3]=F.x2+p1.x*R*1.3; a[4]=F.h2+p1.y*R*1.3; a[5]=F.y2+p1.z*R*1.3;
+      L.geometry.setDrawRange(0,2); L.geometry.attributes.position.needsUpdate=true; L.material.color.set(F.mid); L.material.opacity=.55;
+      const ex=F.x2+p1.x*s, eh=F.h2+p1.y*s, ey=F.y2+p1.z*s;
+      if(rnd()<dt*30*q) put(P.embers,ex,eh,ey,rnd()<.5?F.spark:"#ff5a1a",rr(-25,25),rr(0,30),rr(-25,25),rr(.7,1.3),.8,70);  /* slag drips */
+      if(rnd()<dt*40*q) emit(P.sparks,ex,eh,ey,F.spark,2,150,.35,3,40);
+    } else if(sig==="rake"){
+      /* three emitters on the hull rake the rock together */
+      const [p1]=perp(F);
+      for(const f of [-1,0,1]){
+        const sx=F.x1+p1.x*12*f, sh=F.h1+p1.y*12*f, sy=F.y1+p1.z*12*f;
+        beam(sx,sh,sy,F.x2,F.h2,F.y2,f?w*.6:w,F.core,F.mid,F.glow,f?.7:1,t,f?F.amp*.5:F.amp);
+        if(f) sprite("flare",sx,sh,sy,w*6*flick,F.glow,.6,clock*6*f);
+      }
+    } else if(sig==="tide"){
+      /* calm water: a soft beam with two slow waves rolling along it */
+      beam(F.x1,F.h1,F.y1,F.x2,F.h2,F.y2,w*.8,F.core,F.mid,F.glow,.75,t,F.amp);
+      const N=Math.min(64,Math.max(12,Math.round(F.len/10)));
+      for(let s2=0;s2<2;s2++) along(F,N,(f)=>{ const e=Math.sin(f*Math.PI);
+        const a=Math.sin(f*F.len/38-clock*3.2+s2*Math.PI)*w*3.2*e; return s2?[0,a]:[a,0]; }, s2?F.mid:F.core,.7);
+    } else {
+      beam(F.x1,F.h1,F.y1,F.x2,F.h2,F.y2,w*flick,F.core,F.mid,F.glow,op,t,F.amp);
+    }
+
+    /* --- ore being drawn back up the beam (T2+, every signature) --- */
+    if(t>=2||S){
+      let n=Math.min(2+t,8), spd=180+40*t, sz=w*(2.6+.5*t);
+      if(sig==="tide"){ spd=110; n=6; } if(sig==="starmaw"){ n=12; spd=260; } if(sig==="rake"){ n=9; }
+      const [p1,p2]=perp(F);
+      for(let k=0;k<n;k++){
+        const ph=frac(clock*spd/F.len+k/n), f=1-ph;   /* travels from the rock to the ship */
+        let o1=0,o2=0;
+        if(sig==="tide"){ o1=Math.sin(ph*9+k)*w*2.5; o2=Math.cos(ph*7+k*2)*w*2; }
+        if(sig==="starmaw"){ const R=w*7*ph+w, a=ph*14+k*2.4-clock*5; o1=Math.cos(a)*R; o2=Math.sin(a)*R; }
+        const q=wv(F,f); o1+=q[0]; o2+=q[1];
+        const x=F.x1+F.dx*f+p1.x*o1+p2.x*o2, h=F.h1+F.dh*f+p1.y*o1+p2.y*o2, y=F.y1+F.dy*f+p1.z*o1+p2.z*o2;
+        const hex=sig==="starmaw"?prism(k/n):(k%3===0?F.mid:F.ore);
+        sprite("glow",x,h,y,sz*(.6+.4*Math.sin(ph*Math.PI)),hex,sig==="tide"?.45:.6);
+      }
+    }
+    /* --- emitter flare at the ship (T3+) --- */
+    if(t>=3&&sig!=="rake"){
+      const es=w*(4.5+1.3*t)*flick;
+      sprite("flare",F.x1,F.h1,F.y1,es,F.glow,.6*op,clock*4);
+    }
+    /* --- impact at the rock --- */
+    if(sig!=="strip"){
+      const is=w*(5.5+1.9*t)*flick;
+      sprite(t>=3?"flare":"glow",F.x2,F.h2,F.y2,is,F.glow,.7*op,-clock*5);
+      sprite("glow",F.x2,F.h2,F.y2,is*.45,F.core,.6*op,0);
+    }
+    if(t>=4&&!S){ /* T4+: a spinning drill crown cutting into the rock */
+      const cs=w*(8+1.8*t)*(1+.08*Math.sin(clock*12));
+      sprite("crown",F.x2,F.h2,F.y2,cs,F.glow,.38,clock*(6+t));
+    }
+    if(sig!=="strip"&&rnd()<dt*(8+5*t)*q*(sig==="chew"?.3:1))
+      emit(P.sparks,F.x2,F.h2,F.y2,F.spark,1+(t>>1),70+18*t,.25+.04*t,3,30);
+    if(t>=5&&!S&&rnd()<dt*14*q)   /* heat: slow embers lifting off the cut */
+      put(P.embers,F.x2+rr(-6,6),F.h2,F.y2+rr(-6,6),t>=6?prism(rnd()):F.glow,rr(-12,12),rr(14,30),rr(-12,12),rr(.6,1.1),.5,-8);
+
+    /* --- tier extras (standard miners) --- */
+    if(!S&&t>=4){ /* twin helix: the beam twists like a drill bit */
+      const turns=Math.max(2,F.len/55), rad=w*(1.5+.2*t);
+      for(let s2=0;s2<2;s2++)
+        along(F,48,(f)=>{ const th=f*turns*6.2832+s2*Math.PI-clock*(9+t); return [Math.cos(th)*rad,Math.sin(th)*rad]; },
+          t>=6?prism(s2*.5):(s2?F.glow:F.core),.75);
+    }
+    if(!S&&t>=5){ /* crackling arcs */
+      arcT-=dt; if(arcT<=0){ arcT=.05; arcSeed=(arcSeed*7919+13)%100003; }
+      for(let a=0;a<2;a++){ let s=(arcSeed+a*97)*2654435761>>>0; const r=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296-.5; };
+        const amp=w*3.2, N=Math.min(48,Math.max(8,Math.round(F.len/20)));
+        along(F,N,(f,i)=>{ const e=(i===0||i===N-1)?0:1; return [r()*amp*e,r()*amp*e]; },hot(F.glow,.5),.8); }
+    }
+    if(!S&&t>=6){ /* prism shock rings rolling off the rock */
+      prismT-=dt; if(prismT<=0){ prismT=.4; flash(F.x2,F.h2,F.y2,{tex:"ring",life:.55,size:w*8,grow:3.5,hex:"prism",op:.6}); }
+    }
+
+    /* --- signatures --- */
+    if(sig==="tide"){ /* ripples spreading over the rock like rings on still water */
+      tideT-=dt; if(tideT<=0){ tideT=.6; flash(F.x2,F.h2,F.y2,{tex:"ring",life:1.2,size:w*6,grow:4,hex:F.mid,op:.5}); }
+      if(rnd()<dt*6*q) put(P.embers,F.x2+rr(-8,8),F.h2,F.y2+rr(-8,8),"#bff8ff",-F.ux*rr(20,40),rr(6,16),-F.uy*rr(20,40),rr(1,1.6),.4,-4);
+    }
+    if(sig==="bore"){ /* one tight corkscrew spinning hard, a crown grinding at the face */
+      const turns=Math.max(3,F.len/16), rad=w*1.6;
+      for(let s2=0;s2<2;s2++)
+        along(F,64,(f)=>{ const th=f*turns*6.2832-clock*22+s2*.35; const R=rad*(1-.35*f); return [Math.cos(th)*R,Math.sin(th)*R]; },s2?F.glow:F.core,.85);
+      sprite("crown",F.x2,F.h2,F.y2,w*11,F.mid,.55,clock*14);
+      if(rnd()<dt*25*q){ const a=clock*14; put(P.sparks,F.x2,F.h2,F.y2,F.spark,Math.cos(a)*120,rr(-30,30),Math.sin(a)*120,.35,3,0); }
+    }
+    if(sig==="maw"){ /* two toothed jaws open and snap shut on the rock */
+      const open=.5+.5*Math.sin(clock*7), base=0;
+      const js=w*(13+3*open);
+      sprite("jaw",F.x2,F.h2,F.y2,js,F.mid,.75,base+open*.55);
+      sprite("jaw",F.x2,F.h2,F.y2,js,F.mid,.75,base+Math.PI-open*.55);
+      if(open<.08&&bite<=0){ bite=.3; emit(P.sparks,F.x2,F.h2,F.y2,F.spark,8,160,.35,3,20);
+        flash(F.x2,F.h2,F.y2,{tex:"flare",life:.2,size:w*14,hex:F.core,op:.7}); }
+      bite-=dt;
+    }
+    if(sig==="starmaw"){ /* a little star-maw at the emitter swallowing the stream */
+      const ps=w*(10+2*Math.sin(clock*6));
+      sprite("ring",F.x1,F.h1,F.y1,ps,prism(.15),.55,clock*3);
+      sprite("crown",F.x1,F.h1,F.y1,ps*1.25,F.glow,.35,-clock*5);
+      sprite("crown",F.x2,F.h2,F.y2,w*12,prism(.6),.35,clock*7);
+      prismT-=dt; if(prismT<=0){ prismT=.5; flash(F.x2,F.h2,F.y2,{tex:"ring",life:.6,size:w*7,grow:3,hex:"prism",op:.5}); }
+    }
+    if(sig==="relic"){ /* any other unique miner: a golden twin helix and a crown */
+      const turns=Math.max(2,F.len/50), rad=w*2;
+      for(let s2=0;s2<2;s2++)
+        along(F,48,(f)=>{ const th=f*turns*6.2832+s2*Math.PI-clock*10; return [Math.cos(th)*rad,Math.sin(th)*rad]; },s2?F.glow:F.core,.75);
+      sprite("crown",F.x2,F.h2,F.y2,w*12,F.mid,.45,clock*8);
+    }
+  }
+
+  function render(sec,dt,target,sx,sy){
+    dt=Math.max(0,Math.min(.05,dt||0)); clock+=dt;
+    if(sec!==curSec){ curSec=sec; FL=[]; P.sparks.n=0; P.embers.n=0; }
+    P.cyl.begin(); P.sprite.begin(); P.line.begin();
+    const M=getMiner();
+    cur=(target&&M)?frameOf(target,M,sx,sy):null;
+    if(cur) draw(cur,dt);
+    for(let i=FL.length-1;i>=0;i--){
+      const f=FL[i]; f.age+=dt;
+      if(f.age>=f.life){ FL.splice(i,1); continue; }
+      const k=f.age/f.life, sz=f.size*(1+f.grow*k);
+      sprite(f.tex,f.x,f.h,f.y,sz,f.hex==="prism"?prism(f.rot):f.hex,f.op*(1-k),f.rot+f.spin*f.age);
+    }
+    P.cyl.end(); P.sprite.end(); P.line.end();
+    stepCloud(P.sparks,dt); stepCloud(P.embers,dt);
+  }
+
+  /* one unit extracted: a burst at the rock that grows with tier */
+  function chunkFx(F){
+    const t=F.t, sig=F.sig, w=F.w;
+    emit(P.sparks,F.x2,F.h2,F.y2,F.ore,4+2*t,90+20*t,.35+.05*t,3,40);
+    if(t>=3) flash(F.x2,F.h2,F.y2,{tex:"ring",life:.35,size:w*5,grow:2.5+.3*t,hex:F.glow,op:.55});
+    if(t>=5) flash(F.x2,F.h2,F.y2,{tex:"flare",life:.22,size:w*(10+2*t),hex:F.core,op:.6});
+    if(t>=6&&!F.S) flash(F.x2,F.h2,F.y2,{tex:"ring",life:.6,size:w*7,grow:5,hex:"prism",op:.5});
+    if(sig==="strip") for(let i=0;i<6;i++) put(P.embers,F.x2,F.h2,F.y2,"#ff7a2a",rr(-60,60),rr(20,70),rr(-60,60),rr(.8,1.4),.8,90);
+    if(sig==="tide") flash(F.x2,F.h2,F.y2,{tex:"ring",life:.9,size:w*4,grow:6,hex:"#bff8ff",op:.55});
+    if(sig==="starmaw") emit(P.embers,F.x2,F.h2,F.y2,prism(rnd()),10,70,.8,1.5,0);
+    if(sig==="relic") flash(F.x2,F.h2,F.y2,{tex:"crown",life:.4,size:w*10,grow:1.5,hex:F.core,op:.6,spin:6});
+  }
+
+  /* =================== SOUND: synthesised, no samples =================== */
+  let A=null, out=null, verb=null, verbIn=null, lastKey={};
+  function audio(){
+    const ab=audioGet(); if(!ab||!ab.ctx) return null;
+    if(A!==ab.ctx){
+      A=ab.ctx; ML=null;
+      out=A.createDynamicsCompressor(); out.threshold.value=-14; out.ratio.value=4; out.attack.value=.003; out.release.value=.18;
+      out.connect(ab.bus);
+      verb=A.createConvolver(); const len=Math.floor(A.sampleRate*1.6), ir=A.createBuffer(2,len,A.sampleRate);
+      for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(rnd()*2-1)*Math.pow(1-i/len,3); }
+      verb.buffer=ir; verbIn=A.createGain(); verbIn.gain.value=.5; verbIn.connect(verb); verb.connect(out);
+      noiseBuf=null;
+    }
+    return A;
+  }
+  let noiseBuf=null;
+  function noise(){ if(noiseBuf) return noiseBuf; noiseBuf=A.createBuffer(1,A.sampleRate*2,A.sampleRate);
+    const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=rnd()*2-1; return noiseBuf; }
+  function dest(wet){
+    if(wet>0){ const s=A.createGain(); s.gain.value=wet; s.connect(verbIn); const sp=A.createGain(); sp.connect(out); sp.connect(s); return sp; }
+    return out;
+  }
+  function osc(o,d){
+    const t0=A.currentTime+(o.delay||0), dur=o.dur||.2;
+    const v=A.createOscillator(), g=A.createGain();
+    v.type=o.type||"sine"; v.frequency.setValueAtTime(o.f,t0);
+    if(o.f2) v.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2),t0+dur);
+    g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(o.vol,t0+(o.att||.004));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    v.connect(g); g.connect(d); v.start(t0); v.stop(t0+dur+.05);
+  }
+  function nz(o,d){
+    const t0=A.currentTime+(o.delay||0), dur=o.dur||.3;
+    const s=A.createBufferSource(); s.buffer=noise(); s.loop=true;
+    const f=A.createBiquadFilter(); f.type=o.type||"lowpass"; if(o.q) f.Q.value=o.q;
+    f.frequency.setValueAtTime(o.from||2000,t0); f.frequency.exponentialRampToValueAtTime(Math.max(40,o.to||200),t0+dur);
+    const g=A.createGain(); g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(o.vol,t0+(o.att||.003));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    s.connect(f); f.connect(g); g.connect(d); s.start(t0,rr(0,1.5)); s.stop(t0+dur+.05);
+  }
+  function gate(key,gap){ const now=A.currentTime; if(lastKey[key]&&now-lastKey[key]<gap) return false; lastKey[key]=now; return true; }
+
+  /* the mining hum: one loop, retuned by tier and signature */
+  let ML=null, mineOn=false;
+  function buildLoop(){
+    const g=A.createGain(); g.gain.value=0; g.connect(out);
+    const s=A.createGain(); s.gain.value=0; s.connect(verbIn); g.connect(s);
+    const o1=A.createOscillator(); o1.type="sawtooth";
+    const o2=A.createOscillator(); o2.type="sawtooth"; o2.detune.value=8;
+    const sub=A.createOscillator(); sub.type="sine";
+    const hi=A.createOscillator(); hi.type="sine";
+    const bp=A.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=1.4;
+    const trem=A.createGain(); trem.gain.value=.7;
+    const lfo=A.createOscillator(), lg=A.createGain(); lfo.connect(lg); lg.connect(trem.gain);
+    const subG=A.createGain(), hiG=A.createGain();
+    const nsrc=A.createBufferSource(); nsrc.buffer=noise(); nsrc.loop=true;
+    const nf=A.createBiquadFilter(); nf.type="bandpass"; nf.frequency.value=2600; nf.Q.value=2;
+    const nG=A.createGain(); nG.gain.value=0; const crk=A.createOscillator(); crk.type="square"; const crkG=A.createGain(); crk.connect(crkG); crkG.connect(nG.gain);
+    o1.connect(bp); o2.connect(bp); bp.connect(trem); sub.connect(subG); subG.connect(trem); hi.connect(hiG); hiG.connect(trem);
+    nsrc.connect(nf); nf.connect(nG); nG.connect(trem); trem.connect(g);
+    for(const o of [o1,o2,sub,hi,lfo,crk]) o.start(); nsrc.start();
+    ML={g,s,o1,o2,sub,hi,bp,lfo,lg,subG,hiG,nf,nG,crk,crkG};
+  }
+  /* tone settings: base by tier, then a signature voice on top */
+  function voice(t,sig){
+    const v={type:"sawtooth",f:170-10*t,det:8,bp:500+140*t,q:1.4,lfo:9+2*t,lg:.12+.03*t,sub:58-2*t,subG:t>=3?.2+.08*(t-3):0,
+      hi:1320+90*t,hiG:t>=6?.05:t>=4?.02:0,crk:15+4*t,crkG:t>=5?.22:0,nf:2600,vol:.085+.01*t,wet:t>=5?.25:0};
+    const o={
+      strip:  {f:95,bp:900,q:2,lfo:6,lg:.35,crk:31,crkG:.32,nf:1800,subG:.25,wet:.1},
+      tide:   {type:"sine",f:196,det:4,bp:600,q:.7,lfo:.8,lg:.4,hi:880,hiG:.04,crkG:0,subG:.15,sub:49,nf:700,wet:.45},
+      chew:   {f:150,bp:800,lfo:15,lg:.5,crk:15,crkG:.6,nf:3200,wet:0},
+      bore:   {f:80,bp:420,lfo:22,lg:.22,sub:41,subG:.45,crkG:.12,wet:.1},
+      rake:   {f:150,det:18,bp:1100,q:1.8,lfo:11,lg:.2,crkG:.15,wet:.12},
+      maw:    {f:70,bp:380,lfo:3.5,lg:.45,sub:40,subG:.5,crk:12,crkG:.25,nf:900,wet:.2},
+      starmaw:{f:110,bp:700,lfo:1.5,lg:.25,sub:46,subG:.4,hi:1760,hiG:.05,crkG:.1,wet:.5},
+      relic:  {f:160,hi:1980,hiG:.04,wet:.3},
+    }[sig];
+    return o?Object.assign(v,o):v;
+  }
+  function tune(v){
+    const n=A.currentTime, k=.05, B=ML;
+    B.o1.type=v.type; B.o2.type=v.type; B.o2.detune.value=v.det;
+    B.o1.frequency.setTargetAtTime(v.f,n,k); B.o2.frequency.setTargetAtTime(v.f,n,k);
+    B.bp.frequency.setTargetAtTime(v.bp,n,k); B.bp.Q.value=v.q;
+    B.lfo.frequency.setTargetAtTime(v.lfo,n,k); B.lg.gain.setTargetAtTime(v.lg,n,k);
+    B.sub.frequency.setTargetAtTime(v.sub,n,k); B.subG.gain.setTargetAtTime(v.subG,n,k);
+    B.hi.frequency.setTargetAtTime(v.hi,n,k); B.hiG.gain.setTargetAtTime(v.hiG,n,k);
+    B.nf.frequency.setTargetAtTime(v.nf,n,k);
+    B.crk.frequency.setTargetAtTime(v.crk,n,k); B.crkG.gain.setTargetAtTime(v.crkG,n,k); B.nG.gain.setTargetAtTime(v.crkG,n,k);
+    B.s.gain.setTargetAtTime(v.wet,n,k);
+  }
+  function ignite(t,sig){
+    const d=dest(t>=5||sig?.2:0);
+    osc({type:"sawtooth",f:140,f2:420+90*t,dur:.16+.02*t,vol:.06},d);
+    if(t>=3) nz({dur:.1,vol:.06,from:5000,to:1200,type:"highpass"},d);
+    if(t>=5) osc({type:"sine",f:85,f2:42,dur:.35,vol:.14},d);
+    if(t>=6||sig==="starmaw") osc({type:"sine",f:1600,f2:3200,dur:.35,vol:.03},d);
+    if(sig==="tide") osc({type:"sine",f:300,f2:820,dur:.3,vol:.08},d);
+    if(sig==="maw") osc({type:"square",f:120,f2:55,dur:.22,vol:.06},d);
+  }
+  function mineLoop(on){
+    if(!audio()) return false;
+    if(!ML) buildLoop();
+    const M=getMiner();
+    if(on&&M){
+      const t=lookTier(M), sig=sigOf(M);
+      if(!mineOn||t!==lastTier||sig!==lastSig){ if(!mineOn) ignite(t,sig); lastTier=t; lastSig=sig; tune(voice(t,sig)); }
+      ML.g.gain.setTargetAtTime(voice(t,sig).vol,A.currentTime,.05);
+      mineOn=true;
+    } else { if(mineOn) ML.g.gain.setTargetAtTime(0,A.currentTime,.07); mineOn=false; }
+    return true;
+  }
+  function chunkSnd(t,sig){
+    const d=dest(t>=5||sig?.18:0);
+    osc({type:"triangle",f:480+30*t,f2:720+60*t,dur:.1,vol:.13},d);
+    if(t>=3) osc({type:"sine",f:1800+120*t,f2:1500,dur:.07,vol:.035},d);
+    if(t>=4) nz({dur:.09,vol:.07,from:3000,to:500},d);
+    if(t>=5) osc({type:"sine",f:110,f2:50,dur:.2,vol:.13},d);
+    if(t>=6&&!sig){ osc({type:"sine",f:1319,dur:.25,vol:.04,delay:.04},d); osc({type:"sine",f:1976,dur:.3,vol:.03,delay:.09},d); }
+    switch(sig){
+      case "strip": nz({dur:.22,vol:.12,from:1600,to:300,type:"bandpass",q:2},d); break;
+      case "tide": osc({type:"sine",f:300,f2:900,dur:.18,vol:.1},d); osc({type:"sine",f:600,f2:1400,dur:.14,vol:.04,delay:.08},d); break;
+      case "chew": for(let i=0;i<3;i++) osc({type:"square",f:900-i*120,f2:500,dur:.03,vol:.05,delay:i*.035},d); break;
+      case "bore": osc({type:"triangle",f:160,f2:70,dur:.16,vol:.14},d); break;
+      case "rake": for(let i=0;i<3;i++) osc({type:"triangle",f:700+i*220,dur:.05,vol:.05,delay:i*.03},d); break;
+      case "maw": nz({dur:.12,vol:.12,from:900,to:120},d); osc({type:"square",f:140,f2:60,dur:.12,vol:.07},d); break;
+      case "starmaw": osc({type:"sine",f:1047,dur:.3,vol:.04,delay:.03},d); osc({type:"sine",f:1568,dur:.35,vol:.03,delay:.08},d); osc({type:"sine",f:70,f2:40,dur:.3,vol:.12},d); break;
+      case "relic": osc({type:"sine",f:1175,dur:.3,vol:.05,delay:.03},d); break;
+    }
+  }
+  /* SND.mineChunk lands here; true means the sound was handled */
+  function chunk(){
+    const M=getMiner(); const t=M?lookTier(M):1, sig=sigOf(M);
+    if(cur) chunkFx(cur);
+    if(!audio()) return false;
+    if(gate("chunk",.03)) chunkSnd(t,sig);
+    return true;
+  }
+
+  function init(o){
+    T=o.THREE; scene=o.scene; if(o.quality) quality=o.quality; if(o.audio) audioGet=o.audio;
+    if(o.miner) getMiner=o.miner; if(o.colourOf) colourOf=o.colourOf;
+    V.up=new T.Vector3(0,1,0); V.d=new T.Vector3(); V.u=new T.Vector3(); V.p1=new T.Vector3(); V.p2=new T.Vector3(); V.q1=new T.Vector3(); V.q2=new T.Vector3();
+    makeTextures(); makePools();
+  }
+  return {init, render, mineLoop, chunk, sigOf, lookTier, voice, SIG, TIER_HEX,
+    _state:()=>({sprite:P.sprite.count(),cyl:P.cyl.count(),line:P.line.count(),sparks:P.sparks.n,embers:P.embers.n,fl:FL.length,
+      pooled:P.sprite.size()+P.cyl.size()+P.line.size(),on:!!cur,sig:cur?cur.sig:null,t:cur?cur.t:0,amp:cur?Math.round(cur.amp*10)/10:0})};
+})();
+
+MFX.init({THREE, scene, quality:partScale, audio:()=>SND.ctxBus(),
+  miner:()=>ship.equip&&ship.equip.miner,
+  colourOf:(o)=>o.ore?oreById(o.ore).color:o.gas?gasById(o.gas).color:o.isHusk?"#c44aff":o.isWreck?"#c9a06a":null});
+window.MFX=MFX;
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
