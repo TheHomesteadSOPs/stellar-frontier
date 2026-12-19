@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.48.0 pre-alpha · build 130</title>
+<title>Stellar Frontier v5.49.0 pre-alpha · build 131</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -615,7 +615,7 @@
   <div id="tbtns">
     <button class="tbtn tfire" data-act="fire">FIRE</button>
     <button class="tbtn" data-act="mine">MINE</button>
-    <button class="tbtn" data-act="interact">E</button>
+    <button class="tbtn" data-act="interact">ACTION</button>
     <button class="tbtn" data-act="warp">WARP</button>
   </div>
   <div id="tskills"></div>
@@ -1296,10 +1296,11 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
             <tr><td><kbd>FIRE</kbd><kbd>MINE</kbd></td><td>Shoot · mine</td></tr>
           </table>
           <table class="sfkeys">
-            <tr><td><kbd>E</kbd></td><td>Dock · jump · hail</td></tr>
+            <tr><td><kbd>ACTION</kbd></td><td>Dock · jump · hail</td></tr>
             <tr><td><kbd>1-4</kbd></td><td>Abilities</td></tr>
             <tr><td><kbd>☰</kbd></td><td>Ship terminal</td></tr>
-            <tr><td><kbd>M</kbd><kbd>G</kbd><kbd>I</kbd></td><td>Maps · fittings</td></tr>
+            <tr><td><kbd>ICONS</kbd></td><td>Maps · fittings (top-left)</td></tr>
+            <tr><td><kbd>DRAG</kbd></td><td>Look around · double tap: ahead</td></tr>
           </table>
         </div>
         <div class="sfwpn">WEAPONS <span class="w1">PROJECTILE</span><span class="w2">BEAM</span><span class="w3">MISSILE</span></div>
@@ -1315,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.48.0-pre-alpha · b130</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.49.0-pre-alpha · b131</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -26018,6 +26019,114 @@ body.touch #tskills .tsk[data-cd]:not([data-cd=""])::after{content:attr(data-cd)
   }
   window.sfMinimalHudTick=tick;
   setInterval(tick,200);
+})();
+</script>
+<!-- touch camera (v5.47.0) -->
+<style>body.touch #game{touch-action:none}
+body.touch #tbtns .tbtn[data-act=interact]{font-size:8px;letter-spacing:.4px}</style>
+<script>
+/* touch camera (v5.47.0), touch devices only. Drag empty screen to look around while
+   flying: left thumb on the stick, right thumb on the buttons, and now and then a drag
+   on open space to turn the view.
+   - Only a touch that STARTS on open screen (the 3D view) can move the camera, so a
+     drag never fires a button and a button press never moves the camera.
+   - A short dead zone means a tap on open screen does not nudge the view.
+   - The view holds for 2.5 s after you let go, then eases back behind the ship as
+     usual while you fly. A double tap on open screen puts it back behind the ship.
+   Uses the game's own camYaw / camPitch / camDrag; computer mouse controls untouched. */
+(function(){
+  var YAW=.0068, PITCH=.0048, DEAD=10, HOLD=2.5;
+  var lowP=.10, id=null, x0=0, y0=0, lx=0, ly=0, moving=false, holdT=0, recT=0, lastTap=0, lastT=0;
+  function canLook(){
+    try{ return document.body.classList.contains("touch") && started && !paused() && !ship.dead && camMode===0; }
+    catch(e){ return false; }
+  }
+  function openScreen(t){ return !!t && (t.id==="game" || t.id==="vignette"); }
+  /* same limits as the mouse drag in the game; if the resting camera sits lower than that
+     (the lowered camera), the drag can still reach it, so a touch never jumps the view */
+  function pitchMin(){ return lowP; } function pitchMax(){ return 1.15; }
+  document.addEventListener("touchstart",function(e){
+    if(id!==null || !canLook()) return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      if(!openScreen(t.target)) continue;
+      id=t.identifier; x0=lx=t.clientX; y0=ly=t.clientY; moving=false;
+      try{ lowP=Math.min(.10,camPitch); }catch(err){ lowP=.10; }
+      return;
+    }
+  },{passive:true});
+  document.addEventListener("touchmove",function(e){
+    if(id===null) return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i]; if(t.identifier!==id) continue;
+      if(!moving && Math.hypot(t.clientX-x0,t.clientY-y0)<DEAD) return;
+      if(!moving){ moving=true; lx=t.clientX; ly=t.clientY; }
+      if(e.cancelable) e.preventDefault();
+      if(!canLook()) return;
+      camYaw+=(t.clientX-lx)*YAW;
+      camPitch=Math.max(pitchMin(),Math.min(pitchMax(),camPitch+(t.clientY-ly)*PITCH));
+      lx=t.clientX; ly=t.clientY;
+      camDrag=true; holdT=HOLD; recT=0;
+      return;
+    }
+  },{passive:false});
+  function end(e){
+    if(id===null) return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i]; if(t.identifier!==id) continue;
+      if(!moving && canLook()){
+        var now=Date.now();
+        if(now-lastTap<320){ recT=.6; holdT=0; camDrag=false; lastTap=0; } else lastTap=now;
+      }
+      id=null; moving=false;
+      return;
+    }
+  }
+  document.addEventListener("touchend",end,{passive:true});
+  document.addEventListener("touchcancel",end,{passive:true});
+  function frame(ts){
+    var dt=lastT?Math.min(.1,(ts-lastT)/1000):0; lastT=ts;
+    try{
+      if(holdT>0 && !moving){ holdT-=dt; if(holdT<=0){ holdT=0; camDrag=false; } }
+      if(recT>0){ recT-=dt; camYaw*=Math.pow(.004,dt); if(recT<=0) camYaw=0; }
+    }catch(e){}
+    requestAnimationFrame(frame);
+  }
+  window.sfTouchCam={get state(){ return {id:id,moving:moving,holdT:holdT,recT:recT}; }};
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* touch labels (v5.47.0), touch devices only: the E button is now ACTION, and the
+   tutorial, hints and settings speak of the ACTION button, the top-left icon buttons and
+   the icon row (not the old bottom bar). Wording only; nothing in the game changes. */
+(function(){
+  try{
+    if(typeof SF_TUT_TOUCH==="object"&&SF_TUT_TOUCH){
+      var K=function(t){ return "<span class='tkey'>"+t+"</span>"; };
+      SF_TUT_TOUCH.look="Your hull, shield and energy are the icons in the top row; each fills and empties with its level. Shields recharge on their own; hull does not — repair at a station.";
+      SF_TUT_TOUCH.map="Tap the radar button for the sector map and the galaxy button for the galaxy map (top-left). Gold "+K("!")+" marks show active missions. Drag open screen to look around; double tap it to look ahead again.";
+      SF_TUT_TOUCH.dock="Fly to the station marker and tap "+K("ACTION")+" to dock. Sell ore, repair, refit, and use the FORGE to craft.";
+      SF_TUT_TOUCH.saga="Find your race's saga-giver — the marked ship beside the tall beacon — and tap "+K("ACTION")+" for your first task.";
+    }
+    if(typeof SF_TOUCH_CONTROLS_HTML==="string"){
+      SF_TOUCH_CONTROLS_HTML=SF_TOUCH_CONTROLS_HTML
+        .replace("<b>E</b> interact/dock","<b>ACTION</b> dock, jump, hail")
+        .replace("<b>skill buttons</b> racial skills · <b>I</b> fittings","<b>skill buttons</b> racial skills · <b>crate</b> fittings and cargo")
+        .replace("<b>M</b> sector map · <b>G</b> galaxy map","<b>radar</b> sector map · <b>spiral</b> galaxy map")
+        .replace("<b>LONG-PRESS</b> cargo","<b>DRAG</b> open screen to look around, double tap to look ahead · <b>LONG-PRESS</b> cargo");
+    }
+    if(typeof sfKeys==="function"&&!sfKeys._sfLabels){
+      var orig=sfKeys, MAP={E:"ACTION",M:"SECTOR MAP",G:"GALAXY MAP",I:"FITTINGS"};
+      var wrapped=function(s){
+        s=orig(s);
+        if(typeof s!=="string"||typeof sfTouch!=="function"||!sfTouch()) return s;
+        return s.replace(/\[ ?([EMGI]) ?\]/g,function(m,k){ return "["+MAP[k]+"]"; });
+      };
+      wrapped._sfLabels=true;
+      sfKeys=wrapped;
+    }
+  }catch(e){}
 })();
 </script>
 </body>
