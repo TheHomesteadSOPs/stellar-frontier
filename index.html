@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.45.2 pre-alpha · build 127</title>
+<title>Stellar Frontier v5.46.0 pre-alpha · build 128</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1288,7 +1288,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.45.2-pre-alpha · b127</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.46.0-pre-alpha · b128</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -24764,6 +24764,272 @@ requestAnimationFrame(frame);
     tip.classList.add("off");
     setTimeout(function(){ ti=(ti+1)%tips.length; tip.textContent=tips[ti]; tip.classList.remove("off"); },500);
   },7000);
+})();
+</script>
+<!-- minimal touch HUD (v5.46.0) -->
+<style>
+/* ---------- minimal touch HUD (v5.46.0) ----------
+   Touch devices only (body.touch). Thin bars pinned to the top edge, small
+   see-through glass controls in the corners, more of the screen left for space.
+   Phones (short side up to 540px) and tablets get their own sizes. */
+body.touch{--g:44px;--b:60px;--f:84px;--stick:150px;--knob:60px;--tb:44px;--radar:168px;--sk:48px;--strip:min(38vw,440px);--edge:16px;
+  --glass:radial-gradient(circle at 34% 26%,rgba(255,255,255,.30) 0,rgba(140,230,245,.14) 26%,rgba(10,40,52,.38) 62%,rgba(2,12,18,.55) 100%);
+  --glassfire:radial-gradient(circle at 34% 26%,rgba(255,235,225,.30) 0,rgba(255,130,100,.16) 26%,rgba(70,16,10,.40) 62%,rgba(20,4,2,.58) 100%);
+  --rim:rgba(95,216,232,.42);
+  --lift:inset 0 1px 1px rgba(255,255,255,.30),inset 0 -5px 10px rgba(0,0,0,.45),0 3px 10px rgba(0,0,0,.35)}
+@media (max-height:540px),(max-width:540px){
+  body.touch{--g:36px;--b:46px;--f:64px;--stick:112px;--knob:46px;--tb:36px;--radar:120px;--sk:38px;--strip:min(40vw,360px);--edge:10px}
+}
+/* ---- top edge: one row of round buttons and level icons, sector name under it ---- */
+body.touch #toolbar{top:6px;bottom:auto;left:calc(var(--edge) + var(--tb) * 4 + 26px);right:auto;transform:none;width:auto;
+  background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible;padding:0}
+body.touch #toolbar::before{display:none}
+body.touch #row-top{order:2;justify-content:flex-start;border:0;padding:3px 0 0 2px;min-height:0;gap:6px}
+body.touch #row-top #sectorname{font-size:9px;letter-spacing:3px;opacity:.85}
+body.touch #row-top #sectortier{font-size:7px;opacity:.7}
+body.touch #row-top .vdiv,body.touch #misslabel,body.touch #row-top #questlist{display:none}
+body.touch #row-widgets{order:1;padding:0;align-items:center;gap:8px}
+body.touch #toolbar .tdiv,body.touch #sec-xp,body.touch #sec-skill{display:none!important}
+body.touch #toolbar .tsec{padding:0}
+body.touch #sec-vitals{flex:0 0 auto;display:block!important}
+body.touch #sec-vitals #shipname{display:none}
+body.touch #sec-vitals .barrow{grid-column:1;height:auto;margin:0;gap:0}
+body.touch #sec-vitals .barrow{display:none!important}
+body.touch #sfvit{display:flex;gap:6px}
+body.touch #sfvit .sfg{position:relative;width:var(--tb);height:var(--tb);filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+body.touch #sfvit svg{display:block;width:100%;height:100%;overflow:visible}
+body.touch #sfvit svg rect{transition:y .25s linear,height .25s linear,fill .3s}
+body.touch #sfvit .sfpct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--tb) * .24);font-weight:700;letter-spacing:0;color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 3px #000,0 1px 2px #000}
+body.touch #sfvit .sfg.low{animation:sfpulse 1s ease-in-out infinite}
+@keyframes sfpulse{50%{filter:drop-shadow(0 0 7px rgba(255,80,60,.9))}}
+body.touch #sec-vitals .statfoot,body.touch #sec-cargo{display:none!important}
+/* ---- top corners: small round buttons left, a smaller see-through radar right ---- */
+body.touch #ttop{top:6px;left:var(--edge);gap:6px}
+body.touch #ttop .tbtn.tsm{width:var(--tb);height:var(--tb);border-radius:50%;font-size:12px;letter-spacing:0;padding:0;display:flex;align-items:center;justify-content:center}
+body.touch #ttop .tbtn.sfico svg{width:62%;height:62%;display:block;pointer-events:none}
+body.touch #radarwrap{top:6px;right:var(--edge);width:var(--radar);height:var(--radar);opacity:.82;
+  background:radial-gradient(circle,rgba(4,34,43,.55) 0%,rgba(2,20,27,.6) 70%,rgba(1,11,16,.7) 100%);
+  border-color:rgba(95,216,232,.25);box-shadow:0 0 12px rgba(0,0,0,.4)}
+body.touch #radarwrap canvas{width:calc(var(--radar) - 2px);height:calc(var(--radar) - 2px)}
+body.touch #saveind{top:10px;right:calc(var(--radar) + var(--edge) + 10px)}
+body.touch #fpsind{top:24px;right:calc(var(--radar) + var(--edge) + 10px)}
+/* boons, every device: one round icon each under the radar; its ring and the icon fade as the time runs out
+   (replaces the ACTIVE BOONS window) */
+#buffs{display:none!important}
+#sfboons{position:absolute;top:196px;right:12px;z-index:6;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;
+  --bz:44px;max-width:calc(var(--bz) * 3 + 16px);pointer-events:none}
+@media (max-width:700px){ #sfboons{top:144px} }
+body.touch #sfboons{top:calc(var(--radar) + 14px);right:var(--edge);--bz:var(--g)}
+.sfboon{position:relative;width:var(--bz);height:var(--bz);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.22),rgba(10,40,52,.35) 55%,rgba(2,12,18,.6));
+  box-shadow:0 2px 6px rgba(0,0,0,.45);transition:opacity .4s linear;pointer-events:auto;cursor:help}
+.sfboon::before{content:"";position:absolute;inset:0;border-radius:50%;padding:2px;
+  background:conic-gradient(currentColor var(--left,360deg),rgba(255,255,255,.10) 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sfboon svg{width:56%;height:56%;filter:drop-shadow(0 0 3px currentColor)}
+.sfboon .sfbt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--bz) * .26);font-weight:700;color:#fff;letter-spacing:0;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 3px #000,0 1px 2px #000}
+/* missions: one slim card per mission, flush with the left edge, edged in the mission's colour;
+   title and step on one line, the objective under it */
+body.touch #mtrack{top:calc(var(--tb) + 30px);left:0;width:min(330px,38vw);padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.touch #mtrack .mthead{display:none}
+body.touch #mtrack .mtq{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:baseline;
+  margin:0 0 5px;padding:4px 12px 5px 9px;border:0;border-left:3px solid var(--mc);border-radius:0 9px 9px 0;
+  background:linear-gradient(90deg,rgba(3,10,14,.74),rgba(3,10,14,.5) 72%,rgba(3,10,14,.18));
+  box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+body.touch #mtrack .mthead+.mtq{border-top:0}
+body.touch #mtrack .mtt{grid-column:1;font-size:10px;font-weight:600;letter-spacing:.6px}
+body.touch #mtrack .mtt i{display:none}
+body.touch #mtrack .mts{grid-column:2;grid-row:1;margin:0;gap:6px;font-size:7.5px;letter-spacing:1px;white-space:nowrap;opacity:.85}
+body.touch #mtrack .mts b{color:var(--mc)}
+body.touch #mtrack .mto{grid-column:1 / span 2;margin:2px 0 0;font-size:9px;line-height:1.3;color:#d3e9ef;-webkit-line-clamp:2}
+body.touch #target{top:calc(var(--tb) + 30px)}
+body.touch #bossbar{top:calc(var(--tb) + 58px)!important;width:min(300px,46vw)!important}
+/* ---- controls: see-through glass, slightly raised ---- */
+body.touch .tbtn{background:var(--glass);border:1px solid var(--rim);box-shadow:var(--lift);color:#dff8fc;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  transition:transform .06s,box-shadow .1s,filter .1s}
+body.touch .tbtn.held{transform:scale(.93);filter:brightness(1.45);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 0 14px rgba(95,216,232,.45)}
+body.touch #tstick{left:var(--edge);bottom:var(--edge);width:var(--stick);height:var(--stick)}
+body.touch #tstickbase{border:1.5px solid rgba(95,216,232,.30);
+  background:radial-gradient(circle,rgba(10,35,45,.10) 0,rgba(4,18,26,.24) 66%,rgba(95,216,232,.10) 100%);
+  box-shadow:inset 0 0 18px rgba(0,0,0,.28)}
+body.touch #tstickknob{width:var(--knob);height:var(--knob);margin:calc(var(--knob) / -2) 0 0 calc(var(--knob) / -2);
+  background:var(--glass);border:1px solid rgba(95,216,232,.55);box-shadow:var(--lift)}
+body.touch #tcruise{left:calc(var(--edge) + var(--stick) / 2 - 42px);bottom:calc(var(--edge) + var(--stick) + 10px);
+  width:84px;height:26px;border-radius:13px;font-size:9px;letter-spacing:2px;padding:0}
+body.touch #tcruise.on{background:radial-gradient(circle at 34% 26%,rgba(220,255,230,.32),rgba(60,200,110,.22) 40%,rgba(8,40,20,.5) 100%);
+  border-color:rgba(123,224,123,.7);color:#eafff0;box-shadow:var(--lift),0 0 12px rgba(61,255,110,.35)}
+body.touch #tbtns{display:block;right:var(--edge);bottom:var(--edge);
+  width:calc(var(--f) + var(--b) + 12px);height:calc(var(--f) + var(--b) + 12px)}
+body.touch #tbtns .tbtn{position:absolute;width:var(--b);height:var(--b);border-radius:50%;padding:0;font-size:9px;letter-spacing:1px}
+body.touch #tbtns .tbtn[data-act=fire]{right:0;bottom:0;width:var(--f);height:var(--f);font-size:11px;letter-spacing:2px;
+  background:var(--glassfire);border-color:rgba(255,120,90,.55);color:#ffe2d8}
+body.touch #tbtns .tbtn[data-act=mine]{right:calc(var(--f) + 12px);bottom:4px}
+body.touch #tbtns .tbtn[data-act=warp]{right:calc((var(--f) - var(--b)) / 2);bottom:calc(var(--f) + 12px)}
+body.touch #tbtns .tbtn[data-act=interact]{right:calc(var(--f) + 8px);bottom:calc(var(--f) + 4px);
+  width:calc(var(--b) * .86);height:calc(var(--b) * .86);font-size:12px}
+body.touch #tskills{right:var(--edge);bottom:calc(var(--edge) + var(--f) + var(--b) + 24px);gap:7px}
+body.touch #tskills .tsk{width:var(--sk);height:var(--sk);border-radius:50%;background:var(--glass);box-shadow:var(--lift);overflow:visible}
+body.touch #tskills .tsk svg{max-width:62%;max-height:62%}
+body.touch #tskills .tsk .tsknum{display:none}
+body.touch #tskills .tsk.cd{opacity:.5}
+body.touch #tskills .tsk.act{box-shadow:var(--lift),0 0 12px currentColor}
+body.touch #tskills .tsk[data-cd]:not([data-cd=""])::after{content:attr(data-cd);position:absolute;left:0;right:0;bottom:-12px;
+  text-align:center;font-size:8px;letter-spacing:0;color:#cfeef4;text-shadow:0 1px 2px #000}
+/* phone held upright: the bars move under the corner buttons */
+@media (orientation:portrait) and (max-width:540px){
+  body.touch #toolbar{top:calc(var(--tb) + 12px);left:var(--edge)}
+  body.touch #mtrack{top:calc(var(--tb) * 2 + 36px);width:min(320px,66vw)}
+}
+@media (max-height:540px),(max-width:540px){
+  body.touch #mtrack .mtq~.mtq~.mtq{display:none}
+}
+</style>
+<script>
+/* minimal touch HUD (v5.46.0). Boon icons on every device, the rest on touch devices only. Reads the game's own HUD each
+   fifth of a second and changes nothing in the game:
+   - the M, G and I buttons show icons for what they open;
+   - hull, shield, energy and the cargo hold show as icons that fill and empty, change
+     colour with the level and show the percentage; credits show as a coin with the sum;
+   - the round skill buttons show the cooldown of the (hidden) skill bar;
+   - each active boon shows as its own icon that fades as it runs out, with the
+     seconds left on top, on computers too (it replaces the boon list window). */
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  var BTN={
+    smap:['Sector map','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.4v17.2M3.4 12h17.2" stroke="currentColor" stroke-width=".9" opacity=".55"/><circle cx="15.6" cy="8.4" r="1.9" fill="currentColor"/><circle cx="8.2" cy="14.8" r="1.3" fill="currentColor"/></svg>'],
+    gmap:['Galaxy map','<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 12c1.9-1 3.6.3 3.3 2.2-.4 2.6-3.8 3.7-6 2.3-3-1.9-2.8-6.4.1-8.4 3.6-2.5 8.9-.9 10.3 3.1"/><path d="M12 12c-1.9 1-3.6-.3-3.3-2.2.4-2.6 3.8-3.7 6-2.3 3 1.9 2.8 6.4-.1 8.4-3.6 2.5-8.9.9-10.3-3.1"/></g><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>'],
+    inv:['Fittings and cargo','<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.2l8 4v9.6l-8 4-8-4V7.2z"/><path d="M4 7.2l8 4 8-4M12 11.2v9.6"/></g></svg>']
+  };
+  function num(t){ var m=String(t||"").replace(/,/g,"").match(/-?\d+(\.\d+)?/g); return m?m.map(Number):[]; }
+  function barPct(id){ var b=document.getElementById(id), i=b&&b.firstElementChild; if(!i) return null;
+    var p=parseFloat(i.style.width); return isFinite(p)?Math.max(0,Math.min(100,p)):0; }
+  function short(n){ n=Math.max(0,Math.round(n)); return n<1000?String(n):n<10000?(Math.floor(n/100)/10)+"K":n<1e6?Math.floor(n/1000)+"K":(Math.floor(n/1e5)/10)+"M"; }
+  /* fill colour follows the level: green when healthy, amber when half gone, red when low */
+  function levelCol(p){ return p>=60?"#7be07b":p>=30?"#ffb84d":"#ff5e4e"; }
+  function lvl(id){ return function(){ var p=barPct(id); return p===null?null:{p:p,text:Math.round(p)+"%",col:levelCol(p),low:p<25}; }; }
+  var G=[
+    {id:"hull",name:"Hull",rim:"#ff6b5e",d:"M16 2.5L27.5 9v14L16 29.5 4.5 23V9z",read:lvl("hullbar")},
+    {id:"shield",name:"Shield",rim:"#5fd8e8",d:"M16 2.5l11.5 4v8.8c0 7.2-5 12.1-11.5 14.2C9.5 27.4 4.5 22.5 4.5 15.3V6.5z",read:lvl("shieldbar")},
+    {id:"energy",name:"Energy",rim:"#ffb84d",d:"M12.5 2.5h7v2.6h4a2.2 2.2 0 0 1 2.2 2.2v20a2.2 2.2 0 0 1-2.2 2.2h-15a2.2 2.2 0 0 1-2.2-2.2v-20a2.2 2.2 0 0 1 2.2-2.2h4z",read:lvl("energybar")},
+    /* cargo hold: fills as it fills up, so the colours run the other way (green while there is room) */
+    {id:"hold",name:"Cargo hold",rim:"#c9a06a",d:"M3.5 4.5h25v4.5h-25zM5.5 11h21v14.3a2.2 2.2 0 0 1-2.2 2.2H7.7a2.2 2.2 0 0 1-2.2-2.2z",read:function(){
+      var e=document.getElementById("cargocap"); if(!e) return null; var n=num(e.textContent); if(n.length<2||!n[1]) return null;
+      var p=Math.max(0,Math.min(100,n[0]/n[1]*100)); return {p:p,text:Math.round(p)+"%",col:levelCol(100-p),low:p>=100}; }},
+    {id:"credits",name:"Credits",rim:"#ffd166",d:"M16 3a13 13 0 1 1 0 26a13 13 0 1 1 0-26z",read:function(){
+      var e=document.getElementById("credits"); if(!e) return null; var n=num(e.textContent); if(!n.length) return null;
+      return {p:100,text:short(n[0]),col:"#c9952a",low:false}; }}
+  ];
+  var built=false, gauges=[];
+  function el(tag,attrs){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); return e; }
+  function build(){
+    var host=document.getElementById("sec-vitals"); if(!host) return;
+    var old=document.getElementById("sfvit"); if(old) return;
+    var box=document.createElement("div"); box.id="sfvit"; gauges=[];
+    G.forEach(function(g){
+      var w=document.createElement("div"); w.className="sfg sfg-"+g.id; w.setAttribute("role","img"); w.setAttribute("aria-label",g.name);
+      var svg=el("svg",{viewBox:"0 0 32 32","aria-hidden":"true"});
+      var cid="sfclip-"+g.id;
+      var defs=el("defs",{}), cp=el("clipPath",{id:cid}); cp.appendChild(el("path",{d:g.d})); defs.appendChild(cp); svg.appendChild(defs);
+      svg.appendChild(el("path",{d:g.d,fill:"rgba(4,14,20,.55)"}));
+      var fill=el("rect",{x:"0",y:"32",width:"32",height:"0","clip-path":"url(#"+cid+")",fill:"#7be07b",opacity:".78"});
+      svg.appendChild(fill);
+      svg.appendChild(el("path",{d:g.d,fill:"none",stroke:g.rim,"stroke-width":"1.6","stroke-linejoin":"round"}));
+      var pct=document.createElement("span"); pct.className="sfpct";
+      w.appendChild(svg); w.appendChild(pct); box.appendChild(w);
+      gauges.push({g:g,fill:fill,pct:pct,wrap:w,last:""});
+    });
+    host.appendChild(box);
+  }
+  function icons(){
+    if(built) return;
+    var btns=document.querySelectorAll("#ttop .tbtn"); if(!btns.length) return;
+    for(var i=0;i<btns.length;i++){ var a=btns[i].getAttribute("data-act"), d=BTN[a];
+      if(d){ btns[i].innerHTML=d[1]; btns[i].setAttribute("aria-label",d[0]); btns[i].classList.add("sfico"); } }
+    built=true;
+  }
+  function vitals(){
+    if(!document.getElementById("sfvit")) build();
+    for(var i=0;i<gauges.length;i++){
+      var G1=gauges[i], v=G1.g.read(); if(!v) continue;
+      var key=v.text+"|"+Math.round(v.p);
+      if(key===G1.last) continue; G1.last=key;
+      G1.fill.setAttribute("y",String(32-32*v.p/100)); G1.fill.setAttribute("height",String(32*v.p/100));
+      G1.fill.setAttribute("fill",v.col);
+      G1.pct.textContent=v.text;
+      G1.wrap.setAttribute("aria-label",G1.g.name+" "+v.text);
+      G1.wrap.classList.toggle("low",!!v.low);
+    }
+  }
+  function skills(){
+    var cells=document.querySelectorAll("#skillbox .skcell"), btns=document.querySelectorAll("#tskills .tsk");
+    for(var i=0;i<btns.length;i++){
+      var c=cells[i], b=btns[i]; if(!c) continue;
+      var tm=c.querySelector(".sktime"), ic=c.querySelector(".sicon");
+      var t=tm?tm.textContent:"", cd=!!(ic&&parseFloat(ic.style.opacity||"1")<.9);
+      var label=/s$/.test(t)?t:"";
+      if(b.getAttribute("data-cd")!==label) b.setAttribute("data-cd",label);
+      b.classList.toggle("cd",cd);
+      b.classList.toggle("act",!!label&&!cd);
+    }
+  }
+
+  var BOON={
+    speed:'<path d="M4 6.5l6 5.5-6 5.5M11 6.5l6 5.5-6 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    dmg:'<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 3.5h1v1L10 15l-1.5-1.5z"/><path d="M6 13l5 5M7.5 16.5L4 20"/></g>',
+    shield:'<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7.5 2.6v5.6c0 4.7-3.2 8-7.5 9.5-4.3-1.5-7.5-4.8-7.5-9.5V5.6z"/><path d="M12 8.5v7M8.5 12h7" stroke-linecap="round"/></g>',
+    reactor:'<g fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-60 12 12)"/></g><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+    miner:'<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7.5 4h9l4 5-8.5 11L3.5 9z"/><path d="M3.5 9h17M9.5 4l2.5 5 2.5-5M12 9v11"/></g>'
+  };
+  var boonEls={};
+  function boons(){
+    var list=(typeof ship!=="undefined"&&ship&&ship.buffs)||[];
+    var full=(typeof BUFF_DURATION!=="undefined"&&BUFF_DURATION)||180;
+    var box=document.getElementById("sfboons");
+    if(!box){ if(!document.body) return;
+      box=document.createElement("div"); box.id="sfboons"; document.body.appendChild(box); }
+    var seen={};
+    for(var i=0;i<list.length;i++){
+      var b=list[i], k=String(b.stat); seen[k]=1;
+      var e=boonEls[k];
+      if(!e){
+        e=document.createElement("div"); e.className="sfboon"; e.setAttribute("role","img");
+        e.style.color=b.color||"#7be0ff";
+        e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(BOON[k]||BOON.reactor)+'</svg>';
+        e._sft=document.createElement("span"); e._sft.className="sfbt"; e.appendChild(e._sft);
+        (function(el,stat,col){
+          var tip=function(){ var b2=null,L=(typeof ship!=="undefined"&&ship&&ship.buffs)||[];
+            for(var j=0;j<L.length;j++) if(String(L[j].stat)===stat) b2=L[j];
+            var d=null; if(typeof BUFF_DEFS!=="undefined") for(var j2=0;j2<BUFF_DEFS.length;j2++) if(BUFF_DEFS[j2].stat===stat) d=BUFF_DEFS[j2];
+            return '<h4 style="color:'+col+'">'+(b2?b2.label:stat)+'</h4><div style="color:#9fc4d4">'+(d?d.desc:"")+'</div>'+
+              '<div class="tipfit" style="margin-top:4px">'+Math.ceil(b2?b2.t:0)+'s REMAINING</div>'; };
+          if(typeof showTip==="function"){ el.onmouseenter=function(ev){ showTip(tip(),ev); };
+            el.onmousemove=function(ev){ if(typeof moveTip==="function") moveTip(ev); };
+            el.onmouseleave=function(){ if(typeof hideTip==="function") hideTip(); }; }
+        })(e,k,b.color||"#7be0ff");
+        box.appendChild(e); boonEls[k]=e;
+      }
+      var frac=Math.max(0,Math.min(1,(b.t||0)/full)), sec=Math.max(0,Math.ceil(b.t||0));
+      e.style.opacity=String(.3+.7*frac);
+      e.style.setProperty("--left",(frac*360).toFixed(0)+"deg");
+      e.setAttribute("aria-label",(b.label||k)+", "+sec+" seconds left");
+      var t=e._sft; if(t&&t.textContent!==sec+"s") t.textContent=sec+"s";
+    }
+    for(var key in boonEls){ if(!seen[key]){ var x=boonEls[key]; if(x.parentNode) x.parentNode.removeChild(x); delete boonEls[key]; } }
+  }
+  function tick(){
+    try{ boons(); }catch(e){}
+    if(!document.body||!document.body.classList.contains("touch")) return;
+    try{ icons(); }catch(e){} try{ vitals(); }catch(e){} try{ skills(); }catch(e){}
+  }
+  window.sfMinimalHudTick=tick;
+  setInterval(tick,200);
 })();
 </script>
 </body>
