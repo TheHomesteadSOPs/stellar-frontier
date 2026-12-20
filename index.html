@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.52.0 pre-alpha · build 135</title>
+<title>Stellar Frontier v5.53.0 pre-alpha · build 136</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1316,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.52.0-pre-alpha · b135</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.53.0-pre-alpha · b136</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -7369,9 +7369,9 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
 })();
 
 </script>
-<script>/* sf-heights v2 gates */
-/* sf-heights v1 */
+<script>/* sf-heights v1 */
 const SF_ART_DY={"Abandoned Strip Rigs":-60,"Alloyfield Mining Rigs":-300,"Bastion Observatory":-180,"Black Seam Beacon":-60,"Bullion Convoy Wreck":-120,"Cinder Observatory":-240,"Colony Wreck Core":-240,"Contraband Convoy Wreck":-120,"Crownlight Observatory":-120,"Crownport":-400,"Derelict Forge Lab":-360,"Drillmaster Proving Range":-60,"Emberfall Proving Grounds":-120,"Embermarket Hideout":-240,"Eruption Watch Beacon":-60,"Event Horizon Gate":-60,"Fallen Champion Wreck":-120,"Flarewash Mining Rigs":-60,"Forbidden Shrine":-180,"Foreman's Wreck":-180,"Frostdrift Graveyard":-60,"Glasswater Observatory":-240,"Glasswater Refuge":-60,"Goldhaven Exchange":-120,"Gravewell Mining Rigs":-120,"Halo Research Ark":-120,"Harmony Spire":-240,"Highpoint Spire":-60,"Impact Convoy Wreck":-60,"Jammed Relay Outpost":-60,"Lifebloom Reef":-180,"Lost Navigator's Beacon":-180,"Lost Navigator's Relay":-360,"Lost Pilgrim Wreck":-60,"Magmavein Forge":-180,"Meteorforge Lab":-120,"Mourner's Shrine":-180,"Murmur Hideout":-240,"Nursery Ring Lab":-120,"Orbital Convoy Wreck":-60,"Phantom Relay":-60,"Pollen Drift Shrine":-60,"Quiet Convoy Wreck":-120,"Quiet Memorial Shrine":-60,"Redline Hideout":-300,"Royal Exchange":-300,"Scarred Veteran Shrine":-180,"Scrap King's Court":-60,"Serenity Observatory":-300,"Showerwatch Observatory":-180,"Shrapnel Mining Rigs":-60,"Silver Convoy Wreck":-180,"Slagpit Mining Rigs":-120,"Smoke-Run Relay":-60,"Sovereign's Rest":-300,"Stillwater Monastery":-180,"Sunken Chapel Wreck":-360,"Syndicate Vault Hub":-360,"Tariff Hideout":-240,"Tariff Relay":-60,"Terminus Reach":-180,"The Black Orchard":-300,"The Living Reef":-360,"Tranquil Garden Ark":-240,"Umbral Orchard Reef":-360,"Verge Outpost":-180,"Warforge Lab":-180,"Wayward Convoy Wreck":-120};
+/* sf-heights v2 gates */
 
 "use strict";
 /* ============================================================
@@ -7495,7 +7495,7 @@ const SND = (()=>{
   let chordIx=0, musicTimer=null;
   function playPad(){
     if(!ctx) return;
-    if(window.SFM&&SFM.padOff()) return;
+    if((window.SFM&&SFM.padOff())||(window.SFT&&SFT.holdsPad())) return;
     const chord=profile.chords[chordIx%profile.chords.length];
     chordIx+=(Math.random()<.8?1:2);
     if(window.SFM) SFM.chord(chord);
@@ -7623,7 +7623,7 @@ const SND = (()=>{
     beamLoop(on,t){ if(window.WFX&&window.WFX.beamLoop(on,t)){ setLoop(beamGain,false,0); return; } setLoop(beamGain,on,.16); },
     ctxBus(){ return ctx?{ctx,bus:sfxBus}:null; },
     musicCtx(){ return ctx?{ctx,bus:musicBus}:null; },
-    padLevel(v){ if(ctx&&padBus) padBus.gain.setTargetAtTime(v,ctx.currentTime,v?.8:.25); },
+    padLevel(v){ if(window.SFT&&SFT.holdsPad()) v=0; if(ctx&&padBus) padBus.gain.setTargetAtTime(v,ctx.currentTime,v?.8:.25); },
     tone(o){ tone(o); },
   };
 })();
@@ -7639,7 +7639,7 @@ const RARITY=[
   {name:"REFINED",  css:"var(--rar1)", hex:0x7be07b, qMin:1.05,qMax:1.20, w:28},
   {name:"PROTOTYPE",css:"var(--rar2)", hex:0x9b6ee8, qMin:1.20,qMax:1.38, w:10},
   {name:"RELIC",    css:"var(--rar3)", hex:0xffd166, qMin:1.38,qMax:1.60, w:2},
-  {name:"LEGENDARY",css:"var(--rar4)", hex:0xff7ae0, qMin:1.60,qMax:1.90, w:0}, // craft-only: never drops
+  {name:"LEGENDARY",css:"var(--rar4)", hex:0xff7ae0, qMin:2.00,qMax:2.30, w:0}, // craft-only: never drops
   {name:"UNIQUE",   css:"#ff8a3d",     hex:0xff8a3d, qMin:1.50,qMax:1.60, w:0}, // zone-boss gear only
 ];
 const MAKERS=["Vossler","Kiri-Dyne","Aster Forge","Helion Works","Okuda Yards","Brant & Co"];
@@ -7752,7 +7752,22 @@ function makeItem(slot, tier, rarityBonus, forceWtype, rarityCap){
   };
 }
 /* normalize stats of items from older saves to the 1-decimal rule */
+/* v5.46.0: Legendary band moved 1.60-1.90 -> 2.00-2.30. Gear poured before that is
+   lifted once: quality +0.40 (max 2.30), quality-driven stats scaled to match. */
+function legendaryUpgrade(it){
+  if(!it||it.rarity!==4||it.lgv||!it.stats) return it;
+  const oldQ=(it.quality||160)/100;
+  if(oldQ<2){
+    const newQ=Math.min(2.30,oldQ+.40), keys=QKEYS[it.wtype||it.slot]||[];
+    for(const k of keys) if(k!=="warp"&&it.stats[k]!=null) it.stats[k]=Math.round(it.stats[k]*(newQ/oldQ)*10)/10;
+    if(it.slot==="engine") it.stats.warp=Math.max(it.stats.warp||0,+((4.6+.55*clamp(it.tier||6,1,6))*newQ).toFixed(1));
+    it.quality=Math.round(newQ*100);
+    it.value=Math.round(90*Math.pow(clamp(it.tier||6,1,6),1.7)*newQ*newQ*(1+4*.45));
+  }
+  it.lgv=1; return it;
+}
 function roundItemStats(it){
+  legendaryUpgrade(it);
   if(it&&it.stats) for(const k in it.stats){ const p=(it.slot==="weapon"&&k==="rate")?100:10;
     it.stats[k]=Math.round(it.stats[k]*p)/p; }
   return rebalanceWeapon(it);
@@ -10287,6 +10302,327 @@ const SFM=(()=>{
   };
 })();
 window.SFM=SFM;
+/* ---------- title screen music (title music patch) ---------- */
+/* ============================================================
+   TITLE SCREEN MUSIC: "Nebula Drift"
+   A chill, trippy, spacey theme for the title screen, all
+   procedural Web Audio (no files). F Lydian, 72 BPM, a 32-bar
+   cycle: drifting pad and sparkles, then a ping-pong arp,
+   then a soft downtempo beat with a round bass, then a
+   breakdown with a riser back to the top.
+   - Browsers keep audio off until the first click, tap or key:
+     that first gesture on the title starts it (and the small
+     music button shows a hint until then).
+   - Plays through the music bus, so the music slider and mute
+     (U, or the button) apply.
+   - While the title shows, the sector pad and zone layers stay
+     quiet; on launch the theme fades out with a soft whoosh
+     while the zone music fades in.
+   ============================================================ */
+const SFT=(()=>{
+  const BPM=72, SX=60/BPM/4;            /* one sixteenth */
+  const F2=87.307;                      /* root, F2 */
+  const hz=s=>F2*Math.pow(2,s/12);
+  const R=(a,b)=>a+Math.random()*(b-a);
+  /* two bars per chord: Fmaj7#11, Am9, Dm9, Bbmaj7#11 (semitones above F2) */
+  const PROG=[
+    {b:0,  pad:[12,16,19,23,30], arp:[12,19,23,24,28,30,31,35]},
+    {b:4,  pad:[16,19,23,26,30], arp:[16,19,23,26,28,31,35,38]},
+    {b:-3, pad:[12,19,23,28,33], arp:[9,12,16,19,21,24,28,33]},
+    {b:5,  pad:[17,21,24,28,35], arp:[17,21,24,28,29,33,35,36]}
+  ];
+  const CYCLE=32;                       /* bars: 0-7 drift, 8-15 arp, 16-27 beat, 28-31 breakdown */
+  const LEVEL=.7;                       /* about 3-4 dB over the bare sector pad */
+  let A=null, mix=null, out=null, padIn=null, padF=null, lfo=null, lfo2=null, verb=null, verbIn=null, dIn=null;
+  let arpPan=null, noise=null, live=[], built=false;
+  let inTitle=null, nextT=0, step=0, bar=0, leftAt=-1, errs=0, lastErr=null, forced=null, unlockT=-1e9, btn=null;
+
+  function titleEl(){ try{ return document.getElementById("title"); }catch(e){ return null; } }
+  function titleShown(){
+    if(forced!==null) return forced;
+    const el=titleEl(); return !!el && el.style.display!=="none";
+  }
+  function m(){ try{ return SND.musicCtx&&SND.musicCtx(); }catch(e){ return null; } }
+
+  /* ---------- graph ---------- */
+  function impulse(c,secs){
+    const len=Math.floor(c.sampleRate*secs), b=c.createBuffer(2,len,c.sampleRate);
+    for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch);
+      for(let i=0;i<len;i++){ const t=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-t,2.6)*(t<.01?t/.01:1); } }
+    return b;
+  }
+  function build(){
+    const c=A.ctx;
+    out=c.createGain(); out.gain.value=0;
+    const comp=c.createDynamicsCompressor();
+    comp.threshold.value=-18; comp.knee.value=12; comp.ratio.value=3; comp.attack.value=.01; comp.release.value=.25;
+    mix=c.createGain(); mix.gain.value=1; mix.connect(comp); comp.connect(out); out.connect(A.bus);
+    /* big soft space reverb */
+    verb=c.createConvolver(); verb.buffer=impulse(c,4.8);
+    verbIn=c.createGain(); verbIn.gain.value=1;
+    const vlo=c.createBiquadFilter(); vlo.type="highpass"; vlo.frequency.value=180;
+    const vwet=c.createGain(); vwet.gain.value=.55;
+    verbIn.connect(vlo); vlo.connect(verb); verb.connect(vwet); vwet.connect(mix);
+    /* ping-pong echo, three sixteenths */
+    dIn=c.createGain(); dIn.gain.value=1;
+    const dl=c.createDelay(2), dr=c.createDelay(2); dl.delayTime.value=SX*3; dr.delayTime.value=SX*3;
+    const pl=c.createStereoPanner(), pr=c.createStereoPanner(); pl.pan.value=-.85; pr.pan.value=.85;
+    const fb=c.createGain(); fb.gain.value=.46; const dlp=c.createBiquadFilter(); dlp.type="lowpass"; dlp.frequency.value=2400;
+    const dwet=c.createGain(); dwet.gain.value=.6;
+    dIn.connect(dl); dl.connect(pl); pl.connect(dwet);
+    dl.connect(dr); dr.connect(pr); pr.connect(dwet);
+    dr.connect(dlp); dlp.connect(fb); fb.connect(dl);
+    dwet.connect(mix); const dvs=c.createGain(); dvs.gain.value=.35; dwet.connect(dvs); dvs.connect(verbIn);
+    /* pad bus: slow swirling lowpass */
+    padIn=c.createGain(); padIn.gain.value=1;
+    padF=c.createBiquadFilter(); padF.type="lowpass"; padF.frequency.value=900; padF.Q.value=4;
+    lfo=c.createOscillator(); lfo.frequency.value=1/19; const lg=c.createGain(); lg.gain.value=520;
+    lfo.connect(lg); lg.connect(padF.frequency); lfo.start();
+    const padOut=c.createGain(); padOut.gain.value=.9;
+    padIn.connect(padF); padF.connect(padOut); padOut.connect(mix);
+    const ps=c.createGain(); ps.gain.value=.7; padOut.connect(ps); ps.connect(verbIn);
+    /* arp drifts left and right */
+    arpPan=c.createStereoPanner(); arpPan.pan.value=0;
+    lfo2=c.createOscillator(); lfo2.frequency.value=1/7; const lg2=c.createGain(); lg2.gain.value=.6;
+    lfo2.connect(lg2); lg2.connect(arpPan.pan); lfo2.start();
+    arpPan.connect(mix);
+    /* shared noise */
+    noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate);
+    const nd=noise.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+    live=[out,mix,comp,verb,verbIn,vlo,vwet,dIn,dl,dr,pl,pr,fb,dlp,dwet,dvs,padIn,padF,lg,padOut,ps,arpPan,lg2];
+    built=true;
+  }
+  function teardown(){
+    try{ if(lfo) lfo.stop(); if(lfo2) lfo2.stop(); }catch(e){}
+    for(const n of live){ try{ n.disconnect(); }catch(e){} }
+    try{ if(lfo) lfo.disconnect(); if(lfo2) lfo2.disconnect(); }catch(e){}
+    live=[]; lfo=lfo2=null; built=false; out=mix=padIn=padF=verb=verbIn=dIn=arpPan=null;
+  }
+
+  /* ---------- voices ---------- */
+  function env(g,t,a,v,d,tail){
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+a);
+    g.gain.setTargetAtTime(.0001,t+a+(d||0),tail||.3);
+  }
+  function osc(type,f,t,stop,dest,det){
+    const o=A.ctx.createOscillator(); o.type=type; o.frequency.value=f; if(det) o.detune.value=det;
+    o.connect(dest); o.start(t); o.stop(stop); return o;
+  }
+  function padChord(t,ch,len){
+    const c=A.ctx, g=c.createGain(); g.connect(padIn);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.075,t+2.4);
+    g.gain.setValueAtTime(.075,t+len-.4); g.gain.linearRampToValueAtTime(.0001,t+len+2.6);
+    const end=t+len+2.8;
+    ch.pad.forEach((s,i)=>{
+      const f=hz(s);
+      osc("sawtooth",f,t,end,g,-7+R(-2,2));
+      osc("sawtooth",f,t,end,g,7+R(-2,2));
+      if(i<2) osc("sine",f/2,t,end,g);
+    });
+  }
+  function drone(t,ch,len){
+    /* deep sub under everything, never louder than the pad */
+    const g=A.ctx.createGain(); g.connect(mix);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.09,t+1.6);
+    g.gain.setValueAtTime(.09,t+len-.3); g.gain.linearRampToValueAtTime(.0001,t+len+.9);
+    osc("sine",hz(ch.b)/2,t,t+len+1,g);
+  }
+  function pluck(t,f,vol,pan){
+    const c=A.ctx, g=c.createGain(), lp=c.createBiquadFilter();
+    lp.type="lowpass"; lp.frequency.setValueAtTime(3800,t); lp.frequency.exponentialRampToValueAtTime(700,t+.35); lp.Q.value=6;
+    env(g,t,.006,vol,.02,.16);
+    osc("triangle",f,t,t+1.2,lp); osc("sine",f*2,t,t+1.2,lp);
+    lp.connect(g); g.connect(arpPan);
+    const s=c.createGain(); s.gain.value=.75; g.connect(s); s.connect(dIn);
+    const v=c.createGain(); v.gain.value=.3; g.connect(v); v.connect(verbIn);
+  }
+  function bell(t,f,vol){
+    const c=A.ctx, g=c.createGain(), p=c.createStereoPanner(); p.pan.value=R(-.7,.7);
+    env(g,t,.004,vol,.05,1.1);
+    osc("sine",f,t,t+5,g); osc("sine",f*2.76,t,t+2,g); /* glassy partial */
+    g.connect(p); p.connect(mix);
+    const s=c.createGain(); s.gain.value=1.1; p.connect(s); s.connect(verbIn);
+    const d=c.createGain(); d.gain.value=.35; p.connect(d); d.connect(dIn);
+  }
+  function sigh(t,f){
+    /* theremin-like glide with wobble: the trippy bit */
+    const c=A.ctx, g=c.createGain(), o=c.createOscillator(), v=c.createOscillator(), vg=c.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*1.5,t+1.6);
+    o.frequency.exponentialRampToValueAtTime(f*.75,t+4.2);
+    v.frequency.value=5.4; vg.gain.value=f*.012; v.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.05,t+.9); g.gain.linearRampToValueAtTime(.0001,t+4.4);
+    o.connect(g); g.connect(mix); const s=c.createGain(); s.gain.value=1; g.connect(s); s.connect(verbIn);
+    const d=c.createGain(); d.gain.value=.5; g.connect(d); d.connect(dIn);
+    o.start(t); v.start(t); o.stop(t+4.6); v.stop(t+4.6);
+  }
+  function nz(t,dur,vol,type,f,q,dest,f2){
+    const c=A.ctx, s=c.createBufferSource(); s.buffer=noise;
+    const b=c.createBiquadFilter(); b.type=type; b.frequency.setValueAtTime(f,t); if(f2) b.frequency.exponentialRampToValueAtTime(f2,t+dur); b.Q.value=q||1;
+    const g=c.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(b); b.connect(g); g.connect(dest||mix); s.start(t,R(0,1.5)); s.stop(t+dur+.05); return g;
+  }
+  function kick(t){
+    const c=A.ctx, g=c.createGain(), o=c.createOscillator();
+    o.type="sine"; o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(42,t+.16);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.42,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.42);
+    o.connect(g); g.connect(mix); o.start(t); o.stop(t+.45);
+  }
+  function snap(t){
+    nz(t,.16,.11,"bandpass",1800,1.2,mix);
+    const g=nz(t,.3,.05,"bandpass",2400,.8,verbIn); void g;
+    const c=A.ctx, o=c.createOscillator(), og=c.createGain(); o.type="triangle"; o.frequency.value=320;
+    og.gain.setValueAtTime(.05,t); og.gain.exponentialRampToValueAtTime(.0001,t+.07); o.connect(og); og.connect(mix); o.start(t); o.stop(t+.08);
+  }
+  function hat(t,v){ nz(t,.05,v,"highpass",7600,.7,mix); }
+  function bassNote(t,f,dur,vol){
+    const c=A.ctx, g=c.createGain(), lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=420;
+    env(g,t,.02,vol,dur,.18);
+    osc("sine",f,t,t+dur+1,g); osc("triangle",f,t,t+dur+1,lp); lp.connect(g);
+    g.connect(mix);
+  }
+  function riser(t,len){
+    const c=A.ctx, s=c.createBufferSource(); s.buffer=noise; s.loop=true;
+    const b=c.createBiquadFilter(); b.type="bandpass"; b.Q.value=3; b.frequency.setValueAtTime(260,t); b.frequency.exponentialRampToValueAtTime(5200,t+len);
+    const g=c.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.05,t+len*.92); g.gain.linearRampToValueAtTime(.0001,t+len+.15);
+    s.connect(b); b.connect(g); g.connect(mix); const v=c.createGain(); v.gain.value=.6; g.connect(v); v.connect(verbIn);
+    s.start(t); s.stop(t+len+.2);
+  }
+  /* soft whoosh and a last ringing chord as the ship launches */
+  function launchSweep(t){
+    if(!built) return;
+    riser(t,1.4);
+    [24,31,35,42].forEach((s,i)=>bell(t+1.2+i*.09,hz(s),.05));
+  }
+
+  /* ---------- the score, one sixteenth at a time ---------- */
+  let arpOrder=null;
+  function newArp(){ /* a fresh shuffled walk each 8 bars, mostly up */
+    const p=[0,2,4,1,3,5,7,6,4,2,5,3,6,4,7,5];
+    if(Math.random()<.5) p.reverse();
+    arpOrder=p;
+  }
+  function sixteenth(t){
+    const cb=bar%CYCLE, s=step%16, ch=PROG[Math.floor(bar/2)%4], firstOfChord=(bar%2===0)&&s===0;
+    const beatOn=cb>=16&&cb<28, arpOn=cb>=8&&cb<30, bassOn=cb>=12&&cb<28;
+    if(firstOfChord){ padChord(t,ch,SX*32); drone(t,ch,SX*32); }
+    if(s===0&&cb%8===0) newArp();
+    /* sparkles: a bell or two per bar, more in the drift */
+    if(s%4===2 && Math.random()<(cb<8||cb>=28?.32:.16)) bell(t,hz(ch.arp[Math.floor(R(2,8))]+24),R(.035,.06));
+    /* trippy sigh once per 8 bars, in the drift and the breakdown */
+    if(s===4 && (cb===3||cb===29||cb===12)) sigh(t,hz(ch.pad[2]+12));
+    /* arp: eighths, ghosted on offbeats, rests here and there so it breathes */
+    if(arpOn && s%2===0 && arpOrder){
+      const k=arpOrder[(s/2+bar*3)%arpOrder.length];
+      const fadeIn=cb<10?(cb-8)/2+.35:1;
+      if(Math.random()<.9) pluck(t,hz(ch.arp[k]+12),(s%4===0?.085:.06)*fadeIn);
+    }
+    /* soft downtempo beat with a lazy swing */
+    if(beatOn){
+      const sw=(s%4===2)?SX*.22:0;
+      if(s===0||s===10||(s===7&&Math.random()<.35)) kick(t);
+      if(s===8) snap(t);
+      if(s%2===0) hat(t+sw,s%4===0?.028:.04);
+      if(s===14&&Math.random()<.4) hat(t+SX*.5,.02);
+    }
+    /* round bass: root on one, a walk-up note before the change */
+    if(bassOn){
+      if(s===0) bassNote(t,hz(ch.b),SX*(bar%2?10:13),.16);
+      if(s===14&&bar%2===1){ const nx=PROG[(Math.floor(bar/2)+1)%4]; bassNote(t,hz(nx.b+(nx.b>ch.b?-2:2)),SX*1.4,.1); }
+      if(s===10&&bar%2===0&&Math.random()<.5) bassNote(t,hz(ch.b+12),SX*1.5,.07);
+    }
+    /* breakdown riser back to the top */
+    if(cb===30&&s===0) riser(t,SX*32);
+  }
+
+  function enterTitle(now){
+    try{ if(window.SFM) SFM.setEnabled(false); }catch(e){}
+    try{ SND.padLevel&&SND.padLevel(0); }catch(e){}
+    if(!A) return;
+    if(!built) build();
+    out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value,now);
+    out.gain.linearRampToValueAtTime(LEVEL,now+4);           /* gentle fade in */
+    nextT=now+.08; step=0; bar=0; leftAt=-1;
+  }
+  function leaveTitle(now){
+    try{ if(window.SFM) SFM.setEnabled(true); }catch(e){}
+    try{ SND.padLevel&&SND.padLevel(1); }catch(e){}
+    if(!A||!built) return;
+    launchSweep(now+.02);
+    out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value,now);
+    out.gain.setTargetAtTime(0,now+.6,1.1);              /* fades under the zone music */
+    leftAt=now;
+  }
+
+  function tick(){
+    syncBtn();
+    const shown=titleShown();
+    const mc=m();
+    if(mc&&(!A||A.ctx!==mc.ctx)){ if(built) teardown(); A=mc; if(shown) inTitle=null; }
+    const now=A?A.ctx.currentTime:0;
+    if(shown!==inTitle){
+      const first=inTitle===null;
+      inTitle=shown;
+      if(shown) enterTitle(now); else if(!first) leaveTitle(now);
+      else { try{ if(window.SFM) SFM.setEnabled(true); }catch(e){} }
+    }
+    if(!A) return;
+    if(!shown){ if(built&&leftAt>=0&&now-leftAt>9) teardown(); return; }
+    if(!built) build();
+    if(A.ctx.state!=="running") return;
+    if(typeof document!=="undefined"&&document.hidden){ nextT=now+.1; return; }
+    if(nextT<now-.2) nextT=now+.05;
+    while(nextT<now+.3){
+      try{ sixteenth(nextT); }catch(e){ errs++; lastErr=String(e&&e.stack||e); }
+      nextT+=SX; step++; if(step%16===0) bar++;
+    }
+  }
+
+  /* ---------- first gesture starts audio; small music button ---------- */
+  function unlock(){
+    if(!titleShown()) return;
+    const had=!!m();
+    try{ SND.init(); }catch(e){}
+    if(!had) unlockT=Date.now();
+    setTimeout(tick,0);
+  }
+  function syncBtn(){
+    try{
+      const el=titleEl(); if(!el||typeof el.appendChild!=="function") return;
+      if(!btn){
+        btn=document.createElement("button"); btn.id="sftmus"; btn.type="button";
+        btn.style.cssText="position:absolute;top:12px;right:14px;z-index:3;margin:0;font-family:inherit;font-size:10px;"+
+          "letter-spacing:3px;padding:7px 14px;color:#9fd6e0;background:#06161daa;border:1px solid #2a6f7a;border-radius:3px;cursor:pointer";
+        btn.onclick=()=>{
+          if(Date.now()-unlockT<900) { syncBtn(); return; }   /* this tap just started the music */
+          if(!m()){ unlock(); syncBtn(); return; }
+          try{ SND.toggleMute(); }catch(e){}
+          syncBtn();
+        };
+        el.appendChild(btn);
+      }
+      const started=!!m(), muted=started&&SND.getVols&&SND.getVols().muted;
+      const txt=!started?"\u266a TAP FOR MUSIC":muted?"\u266a SOUND OFF":"\u266a SOUND ON";
+      if(btn.textContent!==txt){ btn.textContent=txt; btn.style.color=muted?"#ff6b6b":"#9fd6e0"; btn.setAttribute("aria-label",txt.slice(2).toLowerCase()); }
+    }catch(e){}
+  }
+  try{
+    if(typeof document!=="undefined"&&document.addEventListener){
+      for(const ev of ["pointerdown","touchend","keydown"]) document.addEventListener(ev,unlock,true);
+    }
+  }catch(e){}
+  try{ if(titleShown()&&window.SFM) SFM.setEnabled(false); }catch(e){}
+  if(typeof setInterval!=="undefined") setInterval(tick,50);
+  return {
+    holdsPad(){ return titleShown(); },
+    /* preview/test hooks */
+    force(b){ forced=(b===null||b===undefined)?null:!!b; },
+    jump(b){ bar=b|0; step=bar*16; },
+    state(){ return {inTitle,built,bar,cycleBar:bar%CYCLE,errs,lastErr,level:out?out.gain.value:0,started:!!m(),btn:btn?btn.textContent:null}; },
+    _btn(){ return btn; },
+    bpm:BPM, cycle:CYCLE, _tick:tick, _unlock:unlock
+  };
+})();
+window.SFT=SFT;
 
 /* ============================================================
    QUEST SYSTEM
@@ -11390,6 +11726,8 @@ function craftItem(gkey,r){
   const keys=QKEYS[E.wtype||E.slot]||[];
   for(const k of keys) if(it.stats[k]!=null)
     it.stats[k]=Math.round(it.stats[k]*(q/oldQ)*10)/10;
+  if(E.slot==="engine") it.stats.warp=+((4.6+.55*tier)*q).toFixed(1);   /* v5.46.0: forge warp = engine base x this pour's quality (was a hidden random roll) */
+  if(r===4) it.lgv=1;
   it.rarity=r; it.quality=Math.round(q*100);
   it.name=E.name; it.crafted=true; it.fx=gkey+"_"+r;
   it.value=Math.round(90*Math.pow(tier,1.7)*q*q*(1+r*.45));
@@ -14489,7 +14827,7 @@ Object.assign(SPECIES,{
     lore:"silver-glass copies of your own ship that fly your lines back at you and shatter when broken"},
   sporepod:{label:"Spore Pod", weapon:"goop", color:0x3a8a4a, glow:0x7affb0,
     hp:t=>40+30*t, dmg:t=>4+2.6*t, speed:t=>0, xp:t=>12+12*t,
-    lore:"rooted pods that puff choking spores at anything close; burst them from range"},
+    lore:"rooted pods that puff choking spores across the green ring around them; burst them from outside it"},
   pylon:{label:"Crystal Pylon", weapon:"beam", color:0x3a6aa8, glow:0x8fd0ff,
     hp:t=>60+44*t, dmg:t=>2+1.5*t, speed:t=>0, xp:t=>16+16*t,
     lore:"crystal pylons that ward their Matriarch; while one stands she shrugs off most of your fire"},
@@ -18286,9 +18624,59 @@ function recipeRowHTML(needs,haveFn){
     return '<span style="color:'+c2+';display:inline-block;max-width:100%">'+recipeMatName(id)+' '+have+'/'+n+'</span>';
   }).join(" · ");
 }
+/* ---------- ore refinery (v5.46.0) ---------- */
+/* Ten ore of one tier refine into one ore of the next tier, along fixed lines.
+   Umbrite Heart (tier 6) never comes out of the refinery, and a station refines only
+   up to one tier above its own sector's tier, so home-space ore can't be climbed to the top. */
+const REFINE_RATE=10, REFINE_TOP=5;
+const REFINE_PATH={fer:"cob",sil:"cup",cob:"iri",cup:"pyr",iri:"xen",pyr:"cry",xen:"sol",cry:"bio",sol:"aur",bio:"nul"};
+function refineCap(){ return Math.min(REFINE_TOP, tierOf(ship.sector)+1); }
+function refineOre(from,batches){
+  const to=REFINE_PATH[from], O=oreById(to);
+  if(!to||!O) return 0;
+  if(O.tier>refineCap()){ toast("THIS STATION REFINES UP TO TIER "+refineCap()+" ORE","var(--hud-red)"); return 0; }
+  batches=Math.min(batches|0, Math.floor(oreQty(from)/REFINE_RATE));
+  if(batches<=0) return 0;
+  const snap=ship.hold.map(e=>(e.kind==="ore"?Object.assign({},e):e));
+  removeOre(from,batches*REFINE_RATE);
+  if(!addOre(to,batches)){ ship.hold=snap; toast("HOLD FULL","var(--hud-red)"); return 0; }
+  addXp("trade",batches*3*(O.tier+1));
+  return batches;
+}
+function forgeRefineryUI(el,st){
+  const cap=refineCap();
+  const h=document.createElement("h3");
+  h.innerHTML='ORE REFINERY <span style="color:var(--hud-cyan-dim);font-size:10px">· '+REFINE_RATE+' ORE MAKE 1 OF THE NEXT TIER · THIS STATION: UP TO TIER '+cap+'</span>';
+  el.appendChild(h);
+  Object.entries(REFINE_PATH).forEach(([from,to])=>{
+    const A=oreById(from), B=oreById(to), have=oreQty(from), n=Math.floor(have/REFINE_RATE), locked=B.tier>cap;
+    const row=document.createElement("div"); row.className="trow";
+    if(locked) row.style.opacity=".45";
+    row.innerHTML='<span class="nm"><span style="color:'+A.color+'">'+A.name+'</span> → <span style="color:'+B.color+'">'+B.name+'</span>'+
+      ' <span style="color:var(--hud-cyan-dim)">[T'+A.tier+'→T'+B.tier+']</span>'+
+      '<span class="desc">'+(locked?'needs a tier '+(B.tier-1)+' or higher station':
+        REFINE_RATE+' '+A.name+' make 1 '+B.name+' · you hold '+have)+'</span></span>';
+    const mk=(label,k)=>{ const b=document.createElement("button"); b.textContent=label;
+      b.disabled=locked||n<1;
+      b.onclick=()=>{ const done=refineOre(from,k==="all"?n:1);
+        if(done){ SND.equip(); toast("REFINED "+(done*REFINE_RATE)+" "+A.name.toUpperCase()+" INTO "+done+" "+B.name.toUpperCase(),B.color);
+          saveGame(false); }
+        refreshDockUI(); updateHud(true); };
+      return b; };
+    row.appendChild(mk("REFINE 10",1));
+    const all=mk("ALL ("+n+")","all"); all.style.marginLeft="4px"; row.appendChild(all);
+    el.appendChild(row);
+  });
+  const note=document.createElement("div");
+  note.style.cssText="font-size:10px;color:var(--hud-cyan-dim);padding:4px 4px 10px";
+  note.textContent="Refining is for the forge, not for profit: ten ore always sell for more than the one they make. "+
+    "Umbrite Heart can't be refined; it only comes from beyond the Shadow Gate.";
+  el.appendChild(note);
+}
 function buildForge(st){
   const el=$("svc-forge"); el.innerHTML="";
   if(ship.forgeTier===undefined) ship.forgeTier=0;
+  forgeRefineryUI(el,st);
 
   /* rarity selector — 105 components is too many to list at once */
   const sel=document.createElement("div");
@@ -18653,7 +19041,7 @@ const SaveIO={
 function slotSummary(data){
   if(!data) return null;
   const r=RACES.find(x=>x.id===data.race);
-  const lv=(xp)=>Math.min(25,Math.floor(Math.sqrt((xp||0)/60))+1);
+  const lv=(xp)=>lvlOf(xp||0);   /* same curve as the HUD (load screen level fix, v5.52.1) */
   const x=data.xp||{};
   const ov=lv(x.combat)+lv(x.trade)+lv(x.explore);
   return {
@@ -19519,6 +19907,7 @@ function update(dt){
 
   const warpReq = keys.ShiftLeft||keys.ShiftRight;
   ship.warping = warpReq && ship.energy>4 && (keys.KeyW||(IS_TOUCH&&touchThrusting())) && ship.engineS.warpMult>0;
+  try{ if(window.SFI) ship.warping=SFI.warpGate(dt,sec,ship.warping); }catch(err){ console.warn(err); }
   SND.warpLoop(ship.warping);
   if(ship.slimed>0) ship.slimed-=dt;
   const slimeMul = ship.slimed>0 ? .5 : 1;
@@ -20244,6 +20633,7 @@ function killEnemy(sec,e){
   try{ markOnKill(sec,e); }catch(err){ console.warn(err); }
   try{ skillOnKill(sec,e); }catch(err){ console.warn(err); }
   try{ if(window.SFZ) SFZ.onKill(sec,e); }catch(err){ console.warn(err); }
+  try{ if(window.SFI) SFI.onKill(sec,e); }catch(err){ console.warn(err); }
   const R=ENEMY_RARITY[e.erar];
   if(e.boss && !e.zc && !e.trialLite){
     sec.bossKilledAt=Date.now();
@@ -20733,6 +21123,7 @@ function syncScene(dt){
   /* warp star-streaks around the camera */
   streakOpacity += ((ship.warping&&!paused()?.65:0)-streakOpacity)*clamp(6*dt,0,1);
   streaks.material.opacity=streakOpacity;
+  try{ if(window.SFI) SFI.render(streaks); }catch(err){ console.warn(err); }
   streaks.visible=streakOpacity>.02;
   if(streaks.visible){
     const pos=streaks.geometry.attributes.position.array;
@@ -23212,10 +23603,21 @@ const SFZ=(function(){
     if(e.pin){ e.x=e.pin.x; e.y=e.pin.y; e.vx=e.vy=0; }
     if(e.species==="sporepod"){
       if(Math.random()<dt*5) sec.particles.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),h:rand(20,60),vx:rand(-20,20),vy:rand(-20,20),vh:rand(30,80),life:rand(1,1.6),color:"#7affb0"});
+      const near=dS<PUFF_TRIG, R=podRing(sec,e);
       e.zcPuff=(e.zcPuff===undefined?rand(.8,2):e.zcPuff)-dt;
-      if(e.zcPuff<=0 && dS<900){ e.zcPuff=2.6;
-        for(let k=0;k<40;k++){ const a=rand(0,TAU), sp=rand(120,420);
-          sec.particles.push({x:e.x,y:e.y,h:rand(0,60),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rand(10,60),life:rand(.7,1.1),color:["#7affb0","#b8ff6a","#4ac870"][k%3]}); }
+      if(e.zcPuff<=0 && !near) e.zcPuff=0;   /* stays ready until you come close */
+      /* the last PUFF_SWELL seconds before a puff: the pod swells, draws spores in and its danger ring brightens */
+      const swell=near && e.zcPuff<PUFF_SWELL ? 1-e.zcPuff/PUFF_SWELL : 0;
+      if(swell>0 && Math.random()<dt*40){ const a=rand(0,TAU), r=rand(.5,1)*PUFF_R;
+        sec.particles.push({x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r,h:rand(10,50),vx:-Math.cos(a)*r*1.4,vy:-Math.sin(a)*r*1.4,vh:0,life:.55,color:"#b8ff6a"}); }
+      e.zcFlash=Math.max(0,(e.zcFlash||0)-dt*1.6);
+      if(R){ R.position.copy(w2s(e.x,e.y,4)); R.visible=true;
+        R.material.opacity=(near?.16:.06)+.4*swell+.6*e.zcFlash;
+        R.userData.fill.material.opacity=.05*(near?1:.4)+.12*swell+.25*e.zcFlash; }
+      if(e.zcPuff<=0 && near){ e.zcPuff=PUFF_CD; e.zcFlash=1;
+        /* the cloud spreads right out to the ring, so what you see is what hurts */
+        for(let k=0;k<70;k++){ const a=rand(0,TAU), life=rand(.8,1.1), sp=rand(.55,1)*PUFF_R/life;
+          sec.particles.push({x:e.x,y:e.y,h:rand(0,60),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rand(10,60),life,color:["#7affb0","#b8ff6a","#4ac870"][k%3]}); }
         if(dS<PUFF_R && ship.iframes<=0) damageShip(e.dmg*1.2,true);
         try{ WFX.snd.enemy(e,"goop"); }catch(err){} }
       return;
@@ -23278,7 +23680,27 @@ const SFZ=(function(){
     } else e.zcFire=.3;
   }
   Z.tickSpecies=tickSpecies;
-  const PUFF_R=330;
+  /* spore pods: a puff every PUFF_CD s once you are within PUFF_TRIG, hurting anything inside PUFF_R (the green ring) */
+  const PUFF_R=640, PUFF_TRIG=1500, PUFF_CD=2.6, PUFF_SWELL=.7;
+  Z.PUFF={R:PUFF_R,TRIG:PUFF_TRIG,CD:PUFF_CD,SWELL:PUFF_SWELL};
+  /* the danger ring on the floor round a pod: built once, dropped when the pod is gone */
+  function podRing(sec,e){
+    if(!sec.group) return null;
+    if(e.zcRing){ if(e.zcRing.parent!==sec.group) sec.group.add(e.zcRing); return e.zcRing; }   /* the sector was rebuilt */
+    const mat=(o)=>new THREE.MeshBasicMaterial({color:0x7affb0,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    const R=new THREE.Mesh(new THREE.RingGeometry(PUFF_R-26,PUFF_R,72),mat(.1)); R.rotation.x=-Math.PI/2;
+    const fill=new THREE.Mesh(new THREE.CircleGeometry(PUFF_R-26,48),mat(.04)); R.add(fill);
+    R.userData.fill=fill; R.userData.pod=e; R.userData.sfrSkip=true;
+    R.position.copy(w2s(e.x,e.y,4)); sec.group.add(R);
+    (sec.zcRings=sec.zcRings||[]).push(R); e.zcRing=R; return R;
+  }
+  function pruneRings(sec){
+    if(!sec.zcRings||!sec.zcRings.length) return;
+    sec.zcRings=sec.zcRings.filter(R=>{ const e=R.userData.pod;
+      if(sec.enemies.includes(e)&&e.hull>0) return true;
+      if(R.parent) R.parent.remove(R); R.geometry.dispose(); R.userData.fill.geometry.dispose(); if(e) e.zcRing=null; return false; });
+  }
+  Z.pruneRings=pruneRings;
 
   /* ---------- perk effects ---------- */
   let hits=0, lastWt=null, abT=0, swCd=0, prevShield=0, idleFire=0;
@@ -23364,14 +23786,15 @@ const SFZ=(function(){
     b.kills++; b.at=Date.now();
     const drop=first||Math.random()<.2;
     if(drop){ b.gear=1; sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"item",item:uniqueItem(i)}); }
-    toast(e.name.toUpperCase()+" FALLS"+(drop?" — "+ZONES[i].boss.gear.name.toUpperCase()+" DROPPED":"")+" · BACK IN 15 MINUTES","#ff8a3d",6,true);
+    toast(e.name.toUpperCase()+" FALLS"+(drop?" — "+ZONES[i].boss.gear.name.toUpperCase()+" DROPPED":"")+" · BACK IN 1 HOUR","#ff8a3d",6,true);
     try{ SND.questDone(); }catch(err){}
     for(const o of sec.enemies) if(o.zcOwner===e){ o.anchor=null; o.zcOwner=null; }
     bossLive[i]=null;
   }
 
   /* ---------- zone boss spawning ---------- */
-  const RESPAWN=15*60*1000, bossLive={};
+  const RESPAWN=60*60*1000,   /* zone bosses come back an hour after they fall (Ian, Dec 17) */
+    bossLive={};
   Z.bossLive=i=>bossLive[i]||null;
   Z.bossReady=i=>Date.now()>(bossD(i).at||0)+RESPAWN;
   function tickZoneBoss(sec,dt,playerSafe){
@@ -24550,6 +24973,7 @@ const SFZ=(function(){
       if(e.zcDecoy>0){ e.zcDecoy-=dt; if(e.zcDecoy<=0) (gone=gone||[]).push(e); }
     }
     if(gone) for(const e of gone){ const k=sec.enemies.indexOf(e); if(k>=0){ sec.enemies.splice(k,1); spawnParticles(sec,e.x,e.y,e.h,"#ffe8a0",12); } }
+    pruneRings(sec);
     tickPerks(dt,sec);
     tickRace(dt);
     tickVisuals(dt);
@@ -24637,9 +25061,226 @@ const SFZ=(function(){
     for(const k in bossLive) bossLive[k]=null;
     hits=0; abT=0; swCd=0; prevShield=0;
   };
+  Z.raceOn=()=>!!race;
   return Z;
 })();
 window.SFZ=SFZ;
+
+/* ============================================================
+   WARP INTERDICTION (Dec 19, 2026, Ian's pick: Corsairs, Marauders, Morrak)
+   Past Aurora's Veil (sectors to its right on the galaxy map), some enemies can
+   pull you out of warp and force a fight:
+     Snare Corsairs from tier 2, Gravwell Marauders from tier 4, and Morrak
+     (grapple) wherever the Morrak fly, once that race is in the game.
+   Every 10 s of warping rolls a chance by sector tier. A 2 s warning (red,
+   cracking warp streaks, alarm), then a red tether drops you to normal speed.
+   The interdictor (Veteran or better) brings 2 to 4 wingmen. Warp stays jammed
+   until it dies or you get 3,000 away. Killing it pays bonus credits and a
+   guaranteed item. Never in Aurora's Veil or the starter sectors, near a
+   station's safe zone or a gate, in the Jubilee bubble or Lantern Run, during a
+   saga step in this sector, an escort, a landmark event, a zone race, an arena
+   or trial, or below 40% hull. 3 minute break after each pull.
+   ============================================================ */
+const SFI=(()=>{
+  const I={};
+  const KINDS={
+    corsair: {min:2, title:"Snare",    col:"#ff3b4a", w:3},
+    marauder:{min:4, title:"Gravwell", col:"#ff7a2e", w:2},
+    morrak:  {min:1, title:"Grapple",  col:"#ffb347", w:3, needMix:true}  /* switches on by itself once the Morrak spawn somewhere */
+  };
+  /* chance per 10 s of warping, by sector tier (no interdictor flies at tier 0-1) */
+  const CHANCE=[0,0,.05,.07,.09,.105,.12];
+  const ROLL_EVERY=10, TELL=2, COOLDOWN=180, JAM_R=3000, ARRIVE_GRACE=30, HULL_MIN=.4;
+  const ST_PAD=1500, GATE_R=2500, PULL_AHEAD=650;
+  const AV=(()=>{ const i=SECTOR_NAMES.indexOf("Aurora's Veil"); return i<0?0:i; })();
+  let warpT=0, cd=0, tell=0, flash=0, lastSec=-1, sinceArrive=0, act=null, jamNote=0;
+
+  I.KINDS=KINDS; I.CHANCE=CHANCE;
+  I.cfg={ROLL_EVERY,TELL,COOLDOWN,JAM_R,ARRIVE_GRACE,HULL_MIN,ST_PAD,GATE_R};
+  /* starter sectors (left of the Veil on the galaxy map) and the Veil itself never interdict */
+  I.eligible=function(i){
+    if(i===undefined||i===null||i<0||i>=SECTOR_LAYOUT.length) return false;
+    if(typeof TRIAL_SECTOR!=="undefined"&&i>=TRIAL_SECTOR) return false;
+    return SECTOR_LAYOUT[i][0]>SECTOR_LAYOUT[AV][0];
+  };
+  I.kindsFor=function(sec){
+    const T=sec.tier||0, out=[];
+    if(!I.eligible(sec.idx)) return out;
+    let mix=null;
+    for(const k in KINDS){
+      const K=KINDS[k];
+      if(!SPECIES[k]||T<K.min) continue;
+      if(K.needMix){ if(!mix) mix=speciesMixFor(sec.danger); if(!mix.includes(k)) continue; }
+      out.push(k);
+    }
+    return out;
+  };
+  I.chanceFor=function(sec){ return I.kindsFor(sec).length?(CHANCE[clamp(sec.tier||0,0,CHANCE.length-1)]||0):0; };
+  /* why a pull can't happen here and now ("" = it can) */
+  I.blockedWhy=function(sec){
+    if(!I.eligible(sec.idx)) return "starter";
+    if(!I.kindsFor(sec).length) return "nointerdictor";
+    if(activeTrial||(typeof trialActive==="function"&&trialActive())) return "trial";
+    const stn=sec.station;
+    if(stn&&dist(ship.x,ship.y,stn.x,stn.y)<STATION_SHIELD_R+ST_PAD) return "station";
+    for(const g of (sec.gates||[])) if(dist(ship.x,ship.y,g.x,g.y)<GATE_R) return "gate";
+    if(sinceArrive<ARRIVE_GRACE) return "arrived";
+    if(window.SFJ){ if(SFJ.inBubble&&SFJ.inBubble(ship.x,ship.y,ST_PAD,sec)) return "jubilee";
+      if(SFJ.run&&SFJ.run()) return "jubilee"; }
+    if(poiEvent&&poiEvent.sec===sec.idx) return "event";
+    if(window.SFZ&&SFZ.raceOn&&SFZ.raceOn()) return "race";
+    if(ship.escort||ship.sagaEscort) return "escort";
+    const q=ship.raceQuest; if(q&&q.sector===sec.idx) return "saga";
+    if(ship.hull<ship.hullMax*HULL_MIN) return "hull";
+    return "";
+  };
+
+  /* the red crack overlay for the warning */
+  let ov=null;
+  function overlay(){
+    if(ov) return ov;
+    ov=document.createElement("div"); ov.id="sfiCrack";
+    ov.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;"+
+      "background:radial-gradient(ellipse at center,rgba(255,40,60,0) 45%,rgba(255,30,50,.55) 100%)";
+    let p="";
+    const r=mulberry(7307);
+    for(let k=0;k<9;k++){
+      const a=k/9*Math.PI*2+r()*.5; let x=50+Math.cos(a)*14, y=50+Math.sin(a)*14; let d="M"+x.toFixed(1)+" "+y.toFixed(1);
+      for(let s=0;s<5;s++){ const b=a+(r()-.5)*.9; x+=Math.cos(b)*(7+r()*5); y+=Math.sin(b)*(7+r()*5); d+=" L"+x.toFixed(1)+" "+y.toFixed(1); }
+      p+='<path d="'+d+'"/>';
+    }
+    ov.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:100%">'+
+      '<g fill="none" stroke="#ffd0d6" stroke-width=".35" stroke-linecap="round" style="filter:drop-shadow(0 0 1.2px #ff2b45)">'+p+'</g></svg>';
+    try{ document.body.appendChild(ov); }catch(e){}
+    return ov;
+  }
+
+  function startTell(){
+    tell=TELL;
+    try{ SND.alarm&&SND.alarm(); }catch(e){}
+    toast("⚠ WARP SIGNATURE LOCKED — INTERDICTOR INBOUND","var(--hud-red)",2,true);
+  }
+  function rarity(T){
+    const r=Math.random(); let er=r<.72?1:r<.96?2:3;
+    if(T<=3) er=Math.min(er,2);
+    return er;
+  }
+  function weighted(list){
+    let tot=0; for(const k of list) tot+=KINDS[k].w;
+    let r=Math.random()*tot; for(const k of list){ r-=KINDS[k].w; if(r<=0) return k; }
+    return list[list.length-1];
+  }
+  function pull(sec){
+    const kinds=I.kindsFor(sec); if(!kinds.length) return null;
+    const sp=weighted(kinds), K=KINDS[sp];
+    const T=Math.max(1,sec.tier||1);
+    const cls=T<=4?ENEMY_CLASSES[1]:ENEMY_CLASSES[2];
+    const ax=Math.cos(ship.angle), ay=Math.sin(ship.angle);
+    const e=spawnEventEnemy(sec,sp,T,rarity(T),ship.x+ax*PULL_AHEAD,ship.y+ay*PULL_AHEAD,{cls,hullMul:1.25});
+    if(!e) return null;
+    e.sfi=sp; e.state="hunt"; e.crMul=(e.crMul||1)*1.5;
+    e.name=ENEMY_RARITY[e.erar].name+K.title+" "+SPECIES[sp].label+" "+(T+1);
+    e.angle=Math.atan2(ship.y-e.y,ship.x-e.x);
+    /* wingmen from the sector's own mix */
+    const n=T<=3?2:T<=5?3:4;
+    const mix=speciesMixFor(Math.max(1,sec.danger)).filter(k=>SPECIES[k]&&k!=="morrak");
+    for(let i=0;i<n;i++){
+      const a=ship.angle+Math.PI*(.35+i*(1.3/Math.max(1,n-1)))*(i%2?1:-1);
+      let er=rollEnemyRarity(); if(T<=3) er=Math.min(er,1);
+      const w=spawnEventEnemy(sec,pick(mix),T,er,ship.x+Math.cos(a)*rand(700,1000),ship.y+Math.sin(a)*rand(700,1000),{cls});
+      if(w){ w.state="hunt"; w.sfiWing=1; }
+    }
+    ship.vx*=.12; ship.vy*=.12;
+    camShake=Math.min(camShake+9,14); flash=1;
+    try{ SND.smallBoom(); }catch(err){}
+    spawnParticles(sec,ship.x,ship.y,0,K.col,24);
+    spawnParticles(sec,ship.x,ship.y,0,"#ffffff",8);
+    spawnShock(sec,ship.x,ship.y,0,false);
+    toast("PULLED OUT OF WARP: "+e.name.toUpperCase()+". DESTROY IT OR GET 3,000 AWAY","var(--hud-red)",5,true);
+    act={sec:sec.idx,e}; cd=COOLDOWN; warpT=0; jamNote=0;
+    return e;
+  }
+  function endJam(why){
+    act=null;
+    if(why==="escaped") toast("OUT OF TETHER RANGE — WARP DRIVE FREE","var(--hud-green)",3);
+  }
+
+  /* runs every frame right after the game decides whether you are warping */
+  I.warpGate=function(dt,sec,warping){
+    if(sec.idx!==lastSec){ lastSec=sec.idx; sinceArrive=0; warpT=0; tell=0; if(act&&act.sec!==sec.idx) endJam(""); }
+    sinceArrive+=dt; if(cd>0) cd-=dt; if(flash>0) flash=Math.max(0,flash-dt*1.6);
+    if(jamNote>0) jamNote-=dt;
+    if(act){
+      const e=act.e;
+      if(!sec.enemies.includes(e)||e.hull<=0) endJam("");
+      else if(dist(e.x,e.y,ship.x,ship.y)>JAM_R) endJam("escaped");
+      else {
+        const K=KINDS[e.sfi]||KINDS.corsair;
+        sec.beamFX.push({x1:e.x,h1:e.h,y1:e.y,x2:ship.x,h2:0,y2:ship.y,color:K.col,w:2.2+.15*e.tier,sp:"skarn",tier:e.tier});
+        if(warping){ warping=false;
+          if(jamNote<=0){ jamNote=3; toast("WARP JAMMED BY "+e.name.toUpperCase()+" — DESTROY IT OR GET 3,000 AWAY","var(--hud-red)",2.5); } }
+      }
+    }
+    if(tell>0){
+      if(I.blockedWhy(sec)) tell=0;          /* reached safety in time */
+      else { tell-=dt; if(tell<=0){ tell=0; pull(sec); return false; } }
+      return warping;
+    }
+    if(warping&&!act&&cd<=0){
+      if(I.blockedWhy(sec)) return warping;
+      warpT+=dt;
+      if(warpT>=ROLL_EVERY){ warpT-=ROLL_EVERY; if(Math.random()<I.chanceFor(sec)) startTell(); }
+    }
+    return warping;
+  };
+
+  /* render: red streaks while the warning runs, crack overlay, interdictor glow */
+  const DEF_STREAK=0x9fdcff;
+  let glows=[];
+  I.render=function(streaks){
+    const on=tell>0;
+    const k=on?(1-tell/TELL):0;
+    if(streaks&&streaks.material){
+      streaks.material.color.setHex(on?(Math.random()<.5?0xff2b45:0xff8a9a):DEF_STREAK);
+      if(on) streaks.material.opacity=Math.min(1,streaks.material.opacity+.3*k);
+    }
+    const o=overlay();
+    const op=Math.max(on?(.35+.65*k)*(Math.random()<.85?1:.4):0, flash);
+    o.style.opacity=op.toFixed(2);
+    /* a pulsing red glow on each interdictor in this sector */
+    const sec=sectors[ship.sector]; if(!sec||typeof scene==="undefined") return;
+    const list=sec.enemies.filter(e=>e.sfi);
+    while(glows.length<list.length){
+      const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2b45,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+      scene.add(g); glows.push(g);
+    }
+    const t=performance.now()/1000;
+    for(let i=0;i<glows.length;i++){
+      const g=glows[i], e=list[i];
+      if(!e){ g.visible=false; continue; }
+      g.visible=true; g.material.color.set(KINDS[e.sfi]?KINDS[e.sfi].col:"#ff3b4a");
+      g.position.set(e.x,e.h,e.y); const s=(e.size||1)*120*(1+.18*Math.sin(t*6));
+      g.scale.set(s,s,1); g.material.opacity=.55+.25*Math.sin(t*6);
+    }
+  };
+  I.onKill=function(sec,e){
+    if(!e.sfi) return;
+    const T=Math.max(1,sec.tier||1);
+    sec.drops.push({x:e.x+rand(-30,30),y:e.y+rand(-30,30),kind:"credits",credits:Math.round(200+T*260)});
+    const slot=SLOTS[Math.floor(rand(0,SLOTS.length))];
+    sec.drops.push({x:e.x+rand(-50,50),y:e.y+rand(-50,50),kind:"item",
+      item:makeItem(slot,clamp(T,1,6),1.5,null,lootRarityCap(sec))});
+    if(act&&act.e===e){ act=null; toast("INTERDICTOR DESTROYED — WARP DRIVE FREE, BONUS SALVAGE DROPPED","var(--hud-green)",4); }
+  };
+  /* test hooks */
+  I.state=()=>({warpT,cd,tell,act:act?{sec:act.sec,name:act.e.name,sp:act.e.sfi}:null,sinceArrive});
+  I.force=function(){ const sec=sectors[ship.sector]; if(!I.kindsFor(sec).length) return false; tell=TELL; try{ SND.alarm&&SND.alarm(); }catch(e){} return true; };
+  I.reset=function(){ warpT=0; cd=0; tell=0; act=null; flash=0; sinceArrive=ARRIVE_GRACE; };
+  I.skipGrace=function(){ sinceArrive=ARRIVE_GRACE; cd=0; };
+  return I;
+})();
+window.SFI=SFI;
+
 
 /* ============================================================
    PORTAL OF VICTORY: SAGA TRIALS (Dec 17, 2026)
