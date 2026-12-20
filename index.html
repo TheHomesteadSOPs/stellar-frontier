@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.51.0 pre-alpha · build 134</title>
+<title>Stellar Frontier v5.52.0 pre-alpha · build 135</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1316,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.51.0-pre-alpha · b134</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.52.0-pre-alpha · b135</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -20383,6 +20383,7 @@ function syncScene(dt){
   playerMesh.rotation.set(0,-ship.angle,0);
   playerMesh.rotateX(ship.bank);
   playerMesh.visible=!ship.dead;
+  try{ if(window.SFA) SFA.pose(dt); }catch(err){}
   try{ cloakVisual(dt); }catch(err){}
   const throttle = (!paused()&&keys.KeyW)?(ship.warping?1:.6):((!paused()&&keys.KeyS)?.3:0);
   const engBase = shipVisualRefs?shipVisualRefs.engBase:20;
@@ -20710,6 +20711,7 @@ function syncScene(dt){
     targetPos = new THREE.Vector3(ship.x,1500,ship.y+1);
     targetLook = new THREE.Vector3(ship.x,0,ship.y);
   }
+  try{ if(window.SFA) SFA.cam(targetPos,targetLook); }catch(err){}
   if(!camInit){ camPos.copy(targetPos); camLook.copy(targetLook); camInit=true; }
   const k=clamp((camMode===0?5:3)*dt,0,1);
   camPos.lerp(targetPos,k); camLook.lerp(targetLook,k);
@@ -25861,6 +25863,332 @@ MFX.init({THREE, scene, quality:partScale, audio:()=>SND.ctxBus(),
   miner:()=>ship.equip&&ship.equip.miner,
   colourOf:(o)=>o.ore?oreById(o.ore).color:o.gas?gasById(o.gas).color:o.isHusk?"#c44aff":o.isWreck?"#c9a06a":null});
 window.MFX=MFX;
+/* ============================================================
+   ARENA SHOWCASE AND ARENA DECOR (Dec 19, 2026)
+   1) Victory showcase, every arena: E at the Portal of Victory first lifts the
+      ship on a turntable under a spotlight, turns it so it faces the camera and
+      sweeps it through about 90 degrees (like a car on a showroom stage), sets
+      it down, then the arena's own celebration plays and the ship flies out.
+      Repeat clears: E skips ahead. Rewards, saves and the celebration are untouched.
+   2) Arena decor: each arena gets its own ring of themed objects floating outside
+      the playing field, matched to its boss and zone. The Stillness first.
+   Needs the zone module (SFZ) and the saga trial portal module (SFV).
+   ============================================================ */
+const SFA=(()=>{
+  const A={};
+  const TAU=Math.PI*2;
+  const clamp01=t=>t<0?0:t>1?1:t;
+  const ease=t=>{ t=clamp01(t); return t*t*(3-2*t); };
+  const easeOut=t=>1-Math.pow(1-clamp01(t),3);
+  /* showcase timeline, seconds */
+  const T_RISE=1.6, T_SWEEP=4.4, T_HOLD=.5, T_DOWN=1.3;
+  const T1=T_RISE, T2=T1+T_SWEEP, T3=T2+T_HOLD, T_END=T3+T_DOWN;
+  A.T={T1,T2,T3,T_END};
+  /* ship turn (added to its heading): 0 = nose away from the camera, PI = nose at the camera */
+  /* the showroom camera sits a little to one side; the sweep is centred on it */
+  const CAM_SIDE=.32, OFF_RISE=Math.PI*.75+CAM_SIDE, OFF_SWEEP=Math.PI*.5;
+  let SC=null;
+  A.state=()=>SC;
+
+  /* ---- the light rig. The spotlight lives in the scene from the start (dark), so
+          pressing E never forces the game's materials to recompile ---- */
+  const spot=new THREE.SpotLight(0xfff1d8,0,0,.3,.6,1);
+  spot.castShadow=false; scene.add(spot); scene.add(spot.target);
+  A.spot=spot;
+  let rig=null, rigF=0, sunBase=null;
+  function buildRig(){
+    const g=new THREE.Group(); g.visible=false;
+    const add=(m,p)=>{ (p||g).add(m); return m; };
+    const glow=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+    /* the turntable: dark metal, a glowing rim, light spokes that turn with the ship */
+    const plat=add(new THREE.Group());
+    const disc=add(new THREE.Mesh(new THREE.CylinderGeometry(1,1.08,.14,64),
+      new THREE.MeshStandardMaterial({color:0x18212c,metalness:.8,roughness:.32})),plat); disc.position.y=-.07;
+    const skirt=add(new THREE.Mesh(new THREE.CylinderGeometry(1.08,.82,.22,64,1,true),
+      new THREE.MeshStandardMaterial({color:0x0f151d,metalness:.7,roughness:.4,side:THREE.DoubleSide})),plat); skirt.position.y=-.25;
+    const rimM=glow(0xffffff,0), rim=add(new THREE.Mesh(new THREE.TorusGeometry(1.08,.03,8,96),rimM),plat); rim.rotation.x=Math.PI/2;
+    const rim2M=glow(0xffffff,0), rim2=add(new THREE.Mesh(new THREE.TorusGeometry(.6,.012,6,80),rim2M),plat); rim2.rotation.x=Math.PI/2; rim2.position.y=.01;
+    const spokeM=glow(0xffffff,0);
+    for(let k=0;k<12;k++){ const s=add(new THREE.Mesh(new THREE.BoxGeometry(.4,.008,.018),spokeM),plat);
+      const a=k/12*TAU; s.position.set(Math.cos(a)*.8,.012,Math.sin(a)*.8); s.rotation.y=-a; }
+    const poolM=new THREE.MeshBasicMaterial({map:glowTex,color:0xfff1d8,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+    const pool=add(new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),poolM),plat); pool.rotation.x=-Math.PI/2; pool.position.y=.02;
+    /* the spotlight's beam: a soft cone, brightest at its source */
+    const coneGeo=new THREE.CylinderGeometry(.05,1,1,48,1,true); coneGeo.translate(0,-.5,0);
+    const coneM=new THREE.ShaderMaterial({uniforms:{col:{value:new THREE.Color(0xfff1d8)},op:{value:0}},
+      vertexShader:"varying vec2 vUv; varying vec3 vN; varying vec3 vV;\nvoid main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",
+      fragmentShader:"uniform vec3 col; uniform float op; varying vec2 vUv; varying vec3 vN; varying vec3 vV;\nvoid main(){ float e=pow(abs(dot(normalize(vN),normalize(vV))),1.6); float a=op*e*(.18+.82*vUv.y*vUv.y); gl_FragColor=vec4(col,a); }",
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    const cone=add(new THREE.Mesh(coneGeo,coneM)); cone.renderOrder=5;
+    const srcM=new THREE.SpriteMaterial({map:glowTex,color:0xfff1d8,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+    const src=add(new THREE.Sprite(srcM));
+    scene.add(g);
+    rig={g,plat,cone,src,mats:{rimM,rim2M,spokeM,poolM,coneM,srcM}};
+    return rig;
+  }
+  A.rig=()=>rig;
+
+  /* the ship's size, from its hull meshes (not the shield bubble or glow sprites) */
+  const _b=new THREE.Box3(), _bb=new THREE.Box3();
+  function shipSize(){
+    try{
+      playerMesh.updateMatrixWorld(true); _b.makeEmpty();
+      playerMesh.traverse(o=>{
+        if(!o.isMesh||o===shieldMesh||!o.geometry||!o.visible) return;
+        const m=o.material; if(m&&(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.5))) return;
+        if(!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        _bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); _b.union(_bb); });
+      if(_b.isEmpty()) return {r:30,bottom:-10};
+      const sx=_b.max.x-_b.min.x, sz=_b.max.z-_b.min.z;
+      return {r:Math.max(14,Math.min(110,Math.max(sx,sz)/2)), bottom:Math.max(-60,Math.min(0,_b.min.y-playerMesh.position.y))};
+    }catch(e){ return {r:30,bottom:-10}; }
+  }
+
+  /* ---- where the showcase hooks in ---- */
+  const zLm=()=>{ const sec=sectors[TRIAL_SECTOR], gd=sec&&sec.group&&sec.group.userData; return gd&&gd.zcLm||null; };
+  function hook(kind){
+    const tr=activeTrial; if(!tr||tr.phase!=="won"||ship.sector!==TRIAL_SECTOR) return null;
+    const T=TRIALS[tr.trialId]; if(!T) return null;
+    if((kind==="zone")!==!!T.zc) return null;
+    if(SC&&SC.tr===tr){ if(!SC.first && SC.t>.6 && SC.t<T3) SC.t=T3; return true; }
+    const st=kind==="zone"?tr.zc:tr.pv;
+    if(!st||st.cel||st.showcased||!(st.rise>=1)) return null;
+    const lm=kind==="zone"?zLm():(SFV.lm&&SFV.lm());
+    const P0=kind==="zone"?SFZ.pvPos():SFV.pvPos(T);
+    const near=lm?SFZ.lm.nearLm(lm,ship.x,ship.y):dist(ship.x,ship.y,P0.x,P0.y)<SFZ.fx.THRONE_R;
+    if(!near) return null;
+    start(kind,tr,T,st,P0);
+    return true;
+  }
+  function start(kind,tr,T,st,P0){
+    const z=shipSize(), r=z.r;
+    SC={kind,tr,T,st,t:0,first:!!st.first,sx:P0.x,sy:P0.y+520,camA:-Math.PI/2,
+      r, bottom:z.bottom, H:70+r*1.7, D:Math.max(150,r*6.4), Rp:r*1.3+12, L:Math.max(420,r*14),
+      col:T.color||0x9b4aff, lift:0, off:0, mote:0, sweepSnd:false};
+    if(!rig) buildRig();
+    const c=new THREE.Color(SC.col).lerp(new THREE.Color(0xffffff),.25);
+    rig.mats.rimM.color.copy(c); rig.mats.rim2M.color.copy(c); rig.mats.spokeM.color.copy(c);
+    if(sunBase===null) sunBase=sunL.intensity;
+    try{ SND.tone({f:196,f2:392,dur:1.6,type:"sine",vol:.07});
+      [659,784,988,1319].forEach((f,k)=>SND.tone({f,dur:.5,type:"triangle",vol:.05,delay:.25+k*.16})); }catch(e){}
+  }
+  function finish(callOn){
+    const s=SC; SC=null;
+    if(!s) return;
+    s.st.showcased=true;
+    if(callOn){ try{ (s.kind==="zone"?zI:vI)(); }catch(e){ console.warn("showcase: celebration",e); } }
+  }
+  A.abort=()=>finish(false);
+
+  /* game time: hold the ship on the stage and run the timeline */
+  function step(dt){
+    const s=SC; s.t+=dt;
+    const k=Math.min(1,dt*2.4);
+    ship.x+=(s.sx-ship.x)*k; ship.y+=(s.sy-ship.y)*k; ship.vx=ship.vy=0;
+    ship.angle+=angDiff(ship.angle,s.camA)*Math.min(1,dt*3); camYaw*=Math.pow(.1,dt);
+    ship.bank=0; ship.iframes=Math.max(ship.iframes||0,1);
+    const sec=sectors[TRIAL_SECTOR];
+    if(sec) for(const d of sec.drops){ const dx=ship.x-d.x, dy=ship.y-d.y, l=Math.hypot(dx,dy)||1; const v=Math.min(l,1800*dt); d.x+=dx/l*v; d.y+=dy/l*v; }
+    const t=s.t;
+    s.lift=s.H*(t<T3?easeOut(t/T_RISE):1-ease((t-T3)/T_DOWN));
+    s.off=t<T1?OFF_RISE*ease(t/T1):t<T2?OFF_RISE+OFF_SWEEP*ease((t-T1)/T_SWEEP):t<T3?OFF_RISE+OFF_SWEEP:
+      OFF_RISE+OFF_SWEEP+(TAU-OFF_RISE-OFF_SWEEP)*ease((t-T3)/T_DOWN);
+    if(!s.sweepSnd && t>=T1){ s.sweepSnd=true; try{ SND.tone({f:110,f2:70,dur:.4,type:"square",vol:.035}); }catch(e){} }
+    /* dust turning in the beam */
+    if(sec && t<T3){ s.mote-=dt; if(s.mote<=0){ s.mote=.05;
+      const a=rand(0,TAU), rr=Math.random()*s.Rp*.9, hh=s.lift+rand(0,s.L*.8);
+      sec.particles.push({x:ship.x+Math.cos(a)*rr,y:ship.y+Math.sin(a)*rr,h:hh,vx:rand(-6,6),vy:rand(-6,6),vh:rand(-30,-10),life:rand(1.2,2),color:Math.random()<.7?"#fff1d8":"#ffd166"}); } }
+    if(t>=T_END) finish(true);
+  }
+  A.step=step;
+
+  /* frame time (after the game places the ship): lift and turn the hull, run the rig and the decor */
+  A.pose=function(dt){
+    try{ tickDecor(dt); }catch(e){ if(!A._dw){ A._dw=1; console.warn("arena decor",e); } }
+    const s=SC;
+    if(s && (activeTrial!==s.tr || ship.sector!==TRIAL_SECTOR || ship.dead)) finish(false);
+    const want=SC?(SC.t<T3?ease(SC.t/.8):1-ease((SC.t-T3)/(T_DOWN*.8))):0;
+    rigF+=(want-rigF)*Math.min(1,dt*(SC?10:4)); if(!SC&&rigF<.004) rigF=0;
+    if(sunBase!==null){ sunL.intensity=sunBase*(1-.5*rigF); if(!SC&&rigF===0){ sunL.intensity=sunBase; sunBase=null; } }
+    spot.intensity=2.6*rigF;
+    if(!rig){ return; }
+    rig.g.visible=rigF>0;
+    if(!SC&&rigF===0) return;
+    const c=SC||A._last; if(!c) return;
+    A._last=c;
+    const yaw=ship.angle+c.off;
+    if(SC){ playerMesh.position.y=c.lift; playerMesh.rotation.set(0,-yaw,0); }
+    const top=c.lift+c.bottom-3;
+    rig.plat.position.set(ship.x,top,ship.y); rig.plat.scale.set(c.Rp,c.Rp,c.Rp); rig.plat.rotation.y=-yaw;
+    rig.cone.position.set(ship.x,c.lift+c.L,ship.y); rig.cone.scale.set(c.Rp*1.25,c.L-(c.bottom-3),c.Rp*1.25);
+    rig.src.position.set(ship.x,c.lift+c.L,ship.y); rig.src.scale.set(c.r*5,c.r*5,1);
+    spot.position.set(ship.x,c.lift+c.L,ship.y); spot.target.position.set(ship.x,top,ship.y); spot.target.updateMatrixWorld();
+    spot.angle=Math.atan((c.Rp*1.25)/c.L)*1.1;
+    const tt=performance.now()/1000, M=rig.mats;
+    M.rimM.opacity=.85*rigF; M.rim2M.opacity=.5*rigF*(.7+.3*Math.sin(tt*3)); M.spokeM.opacity=.45*rigF;
+    M.poolM.opacity=.5*rigF; M.coneM.uniforms.op.value=.32*rigF; M.srcM.opacity=.9*rigF;
+  };
+  /* camera: a showroom view, a little to the side and above the lifted ship */
+  const _p=new THREE.Vector3(), _l=new THREE.Vector3();
+  A.cam=function(targetPos,targetLook){
+    const s=SC; if(!s) return;
+    const w=s.t<T3?ease(s.t/1.1):1-ease((s.t-T3)/T_DOWN);
+    const a=s.camA+CAM_SIDE, D=s.D*(1.12-.12*ease(s.t/T2));
+    _p.set(ship.x-Math.cos(a)*D, s.lift+D*.24, ship.y-Math.sin(a)*D);
+    _l.set(ship.x, s.lift+s.r*.15, ship.y);
+    targetPos.lerp(_p,w); targetLook.lerp(_l,w);
+  };
+
+  /* ---- wrap the two victory paths (saga trials: SFV; zone arenas: SFZ) ---- */
+  const vI=SFV.interact, vW=SFV.wonTick, vP=SFV.prompt;
+  SFV.interact=function(){ const r=hook("saga"); return r===null?vI.apply(this,arguments):r; };
+  SFV.wonTick=function(dt,sec,T,tr){ vW.apply(this,arguments); if(SC&&SC.tr===tr) step(dt); };
+  SFV.prompt=function(){ if(SC&&SC.kind==="saga") return SC.first?"VICTORY! — YOUR SHIP TAKES THE STAGE":"VICTORY! — PRESS [E] TO SKIP"; return vP.apply(this,arguments); };
+  const zI=SFZ.arenaInteract, zT=SFZ.arenaTick, zP=SFZ.prompt;
+  SFZ.arenaInteract=function(){ const r=hook("zone"); return r===null?zI.apply(this,arguments):r; };
+  SFZ.arenaTick=function(dt,sec,T,tr){ zT.apply(this,arguments); if(SC&&SC.tr===tr&&tr.phase==="won") step(dt); };
+  SFZ.prompt=function(pr){ if(SC&&SC.kind==="zone"&&SFZ.inArena()) return SC.first?"VICTORY! — YOUR SHIP TAKES THE STAGE":"VICTORY! — PRESS [E] TO SKIP"; return zP.apply(this,arguments); };
+
+  /* ============================================================
+     ARENA DECOR: a ring of themed objects floating outside each arena's wall.
+     Built once per arena (kept on the arena's own scene group), turning slowly.
+     ============================================================ */
+  /* thinner fog on the decor, so the ring reads at a distance but still sits in the haze */
+  const FOG_K=.16;
+  function thinFog(m){
+    m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace("#include <fog_fragment>",
+      "#ifdef USE_FOG\n#ifdef FOG_EXP2\nfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * "+FOG_K.toFixed(3)+" * fogDepth * fogDepth );\n#else\nfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n#endif\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n#endif"); };
+    m.customProgramCacheKey=()=>"sfaThinFog";
+    return m;
+  }
+  const std=(c,o)=>thinFog(new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.3,roughness:.6},o||{})));
+  const basic=(c,o)=>thinFog(new THREE.MeshBasicMaterial(Object.assign({color:c},o||{})));
+  A.thinFog=thinFog;
+
+  /* shared kit for every theme */
+  function kit(seed,R){
+    const rng=mulberry(seed), r=()=>rng();
+    const K={r, R, g:new THREE.Group(), spinners:[], pulses:[], inst:[]};
+    K.between=(a,b)=>a+(b-a)*r();
+    /* a spot in the ring outside the wall: radius from the arena centre, angle, height */
+    K.spot=(r0,r1,h0,h1)=>{ const a=r()*TAU, d=R+r0+(r1-r0)*Math.sqrt(r()); return {x:Math.cos(a)*d, z:Math.sin(a)*d, y:K.between(h0,h1), a}; };
+    K.place=(o,p,spin)=>{ o.position.set(p.x,p.y,p.z); o.rotation.set(r()*TAU,r()*TAU,r()*TAU); K.g.add(o);
+      if(spin!==0) K.spinners.push({o, sx:(r()-.5)*(spin||.08), sy:(r()-.5)*(spin||.08), sz:(r()-.5)*(spin||.08), bob:r()*TAU, y0:p.y, amp:K.between(10,40)});
+      return o; };
+    /* one set piece built from many shapes, merged into one mesh per material (few draw calls) */
+    K.piece=()=>{ const by=new Map(), o=new THREE.Object3D();
+      const take=(geo,mat,M)=>{ const g=geo.index?geo.toNonIndexed():geo.clone(); geo.dispose(); g.applyMatrix4(M);
+        if(!by.has(mat)) by.set(mat,[]); by.get(mat).push(g); };
+      const P={
+        add(geo,mat,x,y,z,rx,ry,rz){ o.position.set(x||0,y||0,z||0); o.rotation.set(rx||0,ry||0,rz||0); o.scale.set(1,1,1); o.updateMatrix(); take(geo,mat,o.matrix); return P; },
+        addM(geo,mat,M){ take(geo,mat,M); return P; },
+        done(){ const grp=new THREE.Group();
+          for(const [mat,gs] of by){ let n=0; for(const g of gs) n+=g.attributes.position.count;
+            const pos=new Float32Array(n*3), nor=new Float32Array(n*3), uv=new Float32Array(n*2); let at=0;
+            for(const g of gs){ const c=g.attributes.position.count; pos.set(g.attributes.position.array,at*3); nor.set(g.attributes.normal.array,at*3);
+              if(g.attributes.uv) uv.set(g.attributes.uv.array,at*2); at+=c; g.dispose(); }
+            const bg=new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.BufferAttribute(pos,3)); bg.setAttribute("normal",new THREE.BufferAttribute(nor,3)); bg.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+            bg.computeBoundingSphere(); grp.add(new THREE.Mesh(bg,mat)); }
+          by.clear(); return grp; } };
+      return P; };
+    /* many copies of one shape in one draw call, each tumbling slowly */
+    K.shards=(geo,mat,n,sizer,spotter,spin)=>{
+      const im=new THREE.InstancedMesh(geo,mat,n); im.frustumCulled=false;
+      if(im.instanceMatrix.setUsage) im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const it={im,n,p:[],q:[],s:[],w:[],spin:spin==null?.25:spin};
+      for(let i=0;i<n;i++){ const p=spotter(i); it.p.push(new THREE.Vector3(p.x,p.y,p.z));
+        it.q.push(new THREE.Euler(r()*TAU,r()*TAU,r()*TAU)); it.s.push(sizer(i)); it.w.push(new THREE.Vector3((r()-.5),(r()-.5),(r()-.5)).multiplyScalar(it.spin)); }
+      K.inst.push(it); K.g.add(im); updInst(it,0); return it; };
+    /* soft glowing motes drifting in the ring */
+    K.motes=(n,cols,size,r0,r1,h0,h1)=>{
+      const pos=new Float32Array(n*3), col=new Float32Array(n*3), c=new THREE.Color();
+      for(let i=0;i<n;i++){ const p=K.spot(r0,r1,h0,h1); pos[i*3]=p.x; pos[i*3+1]=p.y; pos[i*3+2]=p.z;
+        c.set(cols[i%cols.length]); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
+      const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(pos,3)); geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+      const m=new THREE.PointsMaterial({size,map:glowTex,vertexColors:true,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true,fog:false});
+      const pts=new THREE.Points(geo,m); pts.frustumCulled=false; K.g.add(pts); K.pulses.push({m,base:.8,amp:.2,f:.7,key:"opacity"}); return pts; };
+    K.glowSprite=(c,size,p,o)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:o==null?.6:o,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+      s.scale.set(size,size,1); s.position.set(p.x,p.y,p.z); K.g.add(s); return s; };
+    return K;
+  }
+  const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _s=new THREE.Vector3(), _e=new THREE.Euler();
+  function updInst(it,dt){
+    for(let i=0;i<it.n;i++){ const e=it.q[i], w=it.w[i]; e.x+=w.x*dt; e.y+=w.y*dt; e.z+=w.z*dt;
+      _q.setFromEuler(e); const s=it.s[i]; _s.set(s[0],s[1],s[2]); _m.compose(it.p[i],_q,_s); it.im.setMatrixAt(i,_m); }
+    it.im.instanceMatrix.needsUpdate=true;
+  }
+  /* turn the whole ring slowly, tumble each piece, pulse the glows */
+  function animate(K,dt,t){
+    K.g.rotation.y+=dt*K.orbit;
+    for(const s of K.spinners){ const o=s.o; o.rotation.x+=s.sx*dt; o.rotation.y+=s.sy*dt; o.rotation.z+=s.sz*dt; o.position.y=s.y0+Math.sin(t*.35+s.bob)*s.amp; }
+    for(const it of K.inst) updInst(it,dt);
+    for(const p of K.pulses){ p.m[p.key]=p.base+p.amp*Math.sin(t*p.f+(p.ph||0)); }
+  }
+
+  /* ---------------- THE STILLNESS (Saga I, Concord) ----------------
+     One theme (Ian, Dec 19: "pick a single theme"): a field of teal crystal
+     asteroids. The Glasswater Expanse is a mirror-still nebula of glass reefs and
+     crystal spires; around the shrine the stillness has set hard into crystal.
+     Big crystal clusters, a thick drift of loose double-pointed crystals and fine
+     crystal grit, all in one colour family: teal, deep teal and pearl-white.
+     Each cluster is merged into one mesh per material so the ring stays light. */
+  function buildStillness(T,R){
+    const K=kit(26168,R), r=K.r, B=K.between;
+    K.orbit=.008;
+    const teal=std(0x7fe8d8,{metalness:.2,roughness:.12,emissive:0x1f8f80,emissiveIntensity:.7,flatShading:true});
+    const deep=std(0x226f69,{metalness:.25,roughness:.18,emissive:0x0f5a52,emissiveIntensity:.6,flatShading:true});
+    const pearl=std(0xdff4ef,{metalness:.15,roughness:.2,emissive:0x3a7a72,emissiveIntensity:.35,flatShading:true});
+    K.pulses.push({m:teal,key:"emissiveIntensity",base:.7,amp:.18,f:.8});
+    K.pulses.push({m:pearl,key:"emissiveIntensity",base:.35,amp:.12,f:.55,ph:2});
+    const RIN=200, ROUT=2300, MATS=[teal,teal,deep,pearl];
+    /* a double-pointed hexagonal crystal, 1 unit across and 2.6 long */
+    const crystalGeo=()=>new THREE.LatheGeometry([new THREE.Vector2(0,-1.3),new THREE.Vector2(.5,-.75),new THREE.Vector2(.5,.75),new THREE.Vector2(0,1.3)],6);
+    /* a single-pointed crystal growing from its base (y=0 to y=1) */
+    const spireGeo=()=>new THREE.LatheGeometry([new THREE.Vector2(0,0),new THREE.Vector2(.5,0),new THREE.Vector2(.5,.72),new THREE.Vector2(0,1)],6);
+    const up=new THREE.Vector3(0,1,0), _Q=new THREE.Quaternion(), _S=new THREE.Vector3(), _P=new THREE.Vector3(), _M=new THREE.Matrix4();
+    /* big clusters: crystals bursting out of a shared heart, every way */
+    for(let i=0;i<44;i++){
+      const s=B(160,420), P=K.piece(), n=Math.round(B(7,14)), main=MATS[i%MATS.length];
+      P.add(new THREE.IcosahedronGeometry(s*.28,0),deep);
+      for(let k=0;k<n;k++){
+        const dir=new THREE.Vector3(B(-1,1),B(-.5,1),B(-1,1)).normalize(), len=s*B(.5,1.25)*(k===0?1.35:1), w=len*B(.16,.26);
+        _Q.setFromUnitVectors(up,dir); _S.set(w,len,w); _P.copy(dir).multiplyScalar(s*.12);
+        P.addM(spireGeo(),k%4===3?pearl:main,_M.compose(_P,_Q,_S).clone());
+      }
+      const p=K.spot(RIN+150,ROUT,-1100,700);
+      K.place(P.done(),p,.05);
+      if(i%3===0) K.glowSprite(0x5ce0c8,s*2.6,{x:p.x,y:p.y,z:p.z},.16);
+    }
+    /* loose crystals drifting, in three tints */
+    K.shards(crystalGeo(),teal,320,()=>{ const s=B(30,170); return [s*B(.35,.55),s,s*B(.35,.55)]; },()=>K.spot(RIN,ROUT+200,-1300,800),.3);
+    K.shards(crystalGeo(),deep,170,()=>{ const s=B(30,150); return [s*B(.35,.55),s,s*B(.35,.55)]; },()=>K.spot(RIN,ROUT+200,-1300,800),.3);
+    K.shards(crystalGeo(),pearl,130,()=>{ const s=B(25,120); return [s*B(.35,.55),s,s*B(.35,.55)]; },()=>K.spot(RIN,ROUT+200,-1300,800),.35);
+    /* fine crystal grit filling the gaps */
+    K.shards(new THREE.OctahedronGeometry(1,0),teal,280,()=>{ const s=B(8,30); return [s*.6,s,s*.6]; },()=>K.spot(RIN,ROUT+300,-1300,850),.6);
+    /* a faint teal glow in the ring, and glittering motes */
+    for(let i=0;i<8;i++){ const p=K.spot(600,1900,-500,300); K.glowSprite(0x2aa89a,B(1100,1700),p,.09); }
+    K.motes(650,["#7ff5e0","#e8f4f0","#5ce0c8","#b6fff2"],60,100,ROUT+300,-1300,900);
+    return K;
+  }
+
+  const THEMES={stillness:buildStillness};
+  A.THEMES=THEMES;
+  function tickDecor(dt){
+    const tr=activeTrial; if(!tr||ship.sector!==TRIAL_SECTOR) return;
+    const sec=sectors[TRIAL_SECTOR]; if(!sec||!sec.group) return;
+    const gd=sec.group.userData;
+    if(gd.sfaDecor===undefined){
+      gd.sfaDecor=null;
+      const T=TRIALS[tr.trialId], f=T&&THEMES[T.id];
+      if(f){ const K=f(T,T.arenaR||4200), C=trialCenter(); K.g.position.copy(w2s(C.x,C.y,0)); K.g.name="sfaDecor"; sec.group.add(K.g); gd.sfaDecor=K; }
+    }
+    const K=gd.sfaDecor; if(K){ K.t=(K.t||0)+dt; animate(K,dt,K.t); }
+  }
+  A.decor=()=>{ const sec=sectors[TRIAL_SECTOR]; return sec&&sec.group&&sec.group.userData.sfaDecor||null; };
+  return A;
+})();
+window.SFA=SFA;
+
 function frame(now){ try{ SFR.tick(scene, ship.sector, sectors); }catch(e){}
   tickPlayTime((now-last)/1000);
   const dt=Math.min(.05,(now-last)/1000); last=now;
