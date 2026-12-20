@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.50.0 pre-alpha · build 133</title>
+<title>Stellar Frontier v5.51.0 pre-alpha · build 134</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1316,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.50.0-pre-alpha · b133</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.51.0-pre-alpha · b134</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -7903,7 +7903,7 @@ function itemTitleHtml(it){
   return `<span style="display:flex;gap:9px;align-items:flex-start">${itemIconSVG(it,38)}
     <span><span style="color:${R.css}">[T${it.tier}] ${it.name}</span>${itemTypeBadge(it.slot,it.wtype)}
     <span class="desc">${R.name} · QUALITY ${it.quality}%${wt} · ${statDesc(it)}
-    <br>requires ${SLOT_TRACK[it.slot]} level ${it.tier} · slot: ${SLOT_LABEL[it.slot]}${sfzItemNote(it)}</span></span></span>`;
+    <br>requires ${SLOT_TRACK[it.slot]} level ${gearLv(it)} · slot: ${SLOT_LABEL[it.slot]}${sfzItemNote(it)}</span></span></span>`;
 }
 
 /* ---------- ore data ---------- */
@@ -11581,7 +11581,7 @@ const RACE_SKILLS={
   concord:  ["invert","lance","aegis","phase"],
   syndicate:["siphon","overclock","bulwark","windfall"],
 };
-const SKILL_UNLOCK=[0,10,20,30];          /* overall level that opens ability 1-4 */
+const SKILL_UNLOCK=[0,7,17,27];          /* overall level that opens ability 1-4 */
 const SKILL_MAX_RANK=5;
 function raceSkillAll(){ const r=raceDef(); return r?(RACE_SKILLS[r.id]||[]):[]; }
 function skillUnlockedAt(i){
@@ -12497,11 +12497,13 @@ function addComp(id){
 }
 const MAX_TRACK_LVL=25;                 /* hard cap per track: 25 x 3 = 75 overall */
 const MAX_OVERALL_LVL=MAX_TRACK_LVL*3;
-const lvlOf = xp => Math.min(MAX_TRACK_LVL, Math.floor(Math.sqrt(xp/60))+1);
-const xpForLvl = lv => 60*(lv-1)*(lv-1);
+/* ---------- level 0 start, same pace (v5.50.0) ---------- */
+const lvlOf = xp => Math.min(MAX_TRACK_LVL, Math.floor(Math.sqrt(xp/60)));
+const xpForLvl = lv => 60*lv*lv;
+function gearLv(it){ return Math.max(0,(it&&it.tier||1)-1); }
 const overallLvl = () => lvlOf(ship.xp.combat)+lvlOf(ship.xp.trade)+lvlOf(ship.xp.explore);
 /* cargo capacity is earned by overall level rather than bought */
-const HOLD_TIERS=[{lv:25,slots:12},{lv:50,slots:16},{lv:75,slots:20}];
+const HOLD_TIERS=[{lv:22,slots:12},{lv:47,slots:16},{lv:72,slots:20}];
 function holdMaxFor(){
   let m=HOLD_BASE;
   for(const t of HOLD_TIERS) if(overallLvl()>=t.lv) m+=t.slots;
@@ -16956,13 +16958,13 @@ function renderSmap(){
    Tiers are the game's own SECTOR_TIER (0-6). The level bands are a guide shown to
    the player; they change nothing about enemies, loot or level caps. */
 const MAP_TIERS=[
-  {name:"SAFE",      col:"#5fe0b0", lv:[1,3]},
-  {name:"EASY",      col:"#8fe36a", lv:[4,7]},
-  {name:"MEDIUM",    col:"#e6dc55", lv:[8,11]},
-  {name:"HARD",      col:"#ffb24a", lv:[12,15]},
-  {name:"VERY HARD", col:"#ff7a45", lv:[16,19]},
-  {name:"EXTREME",   col:"#ff4d5e", lv:[20,22]},
-  {name:"DEADLY",    col:"#d46bff", lv:[23,25]},
+  {name:"SAFE",      col:"#5fe0b0", lv:[0,2]},
+  {name:"EASY",      col:"#8fe36a", lv:[3,6]},
+  {name:"MEDIUM",    col:"#e6dc55", lv:[7,10]},
+  {name:"HARD",      col:"#ffb24a", lv:[11,14]},
+  {name:"VERY HARD", col:"#ff7a45", lv:[15,18]},
+  {name:"EXTREME",   col:"#ff4d5e", lv:[19,21]},
+  {name:"DEADLY",    col:"#d46bff", lv:[22,25]},
 ];
 const mapTier=i=>MAP_TIERS[clamp(tierOf(i),0,MAP_TIERS.length-1)];
 const mapLvTxt=t=>t.lv[0]===t.lv[1]?("COMBAT LV "+t.lv[0]):("COMBAT LV "+t.lv[0]+"–"+t.lv[1]);
@@ -17593,8 +17595,8 @@ function soundPillar(sec,V,pl){
 /* Dec 14 balance fix: a gate into a sector whose recommended combat level
    starts 4+ above yours asks for a second press (same rule as the map's
    "WELL ABOVE YOUR LEVEL"). Nothing is blocked; the player just has to mean it. */
-const GATE_TIER_INFO=[["SAFE",1,3],["EASY",4,7],["MEDIUM",8,11],["HARD",12,15],
-  ["VERY HARD",16,19],["EXTREME",20,22],["DEADLY",23,25]];
+const GATE_TIER_INFO=[["SAFE",0,2],["EASY",3,6],["MEDIUM",7,10],["HARD",11,14],
+  ["VERY HARD",15,18],["EXTREME",19,21],["DEADLY",22,25]];
 let gateWarnPending=null;
 function gateDangerHold(g){
   const T=Math.max(0,Math.min(6,tierOf(g.to)));
@@ -17878,13 +17880,13 @@ function toggleInv(){
 $("closeinv").onclick=toggleInv;
 $("openfit").onclick=toggleInv;
 function canEquip(it){
-  return lvlOf(ship.xp[SLOT_TRACK[it.slot]]) >= it.tier;
+  return lvlOf(ship.xp[SLOT_TRACK[it.slot]]) >= gearLv(it);
 }
 function equipItem(uid){
   const probe=ship.hold.find(e=>e.kind==="item"&&e.item.uid===uid);
   if(!probe) return;
   const it=probe.item;
-  if(!canEquip(it)){ SND.deny(); toast("REQUIRES "+SLOT_TRACK[it.slot].toUpperCase()+" LEVEL "+it.tier,"var(--hud-red)"); return; }
+  if(!canEquip(it)){ SND.deny(); toast("REQUIRES "+SLOT_TRACK[it.slot].toUpperCase()+" LEVEL "+gearLv(it),"var(--hud-red)"); return; }
   takeItemFromHold(uid);
   const old=ship.equip[it.slot];
   ship.equip[it.slot]=it;
@@ -18017,7 +18019,7 @@ function tipForEntry(e,mode){
     html+='<div class="tipfit" style="margin-top:4px">compared to fitted: '+fitted.name+'</div>';
   else if(!isFitted && !fitted)
     html+='<div class="tipfit" style="margin-top:4px">no '+SLOT_LABEL[it.slot].toLowerCase()+' currently fitted</div>';
-  html+='<div class="tipfit" style="margin-top:3px">requires '+SLOT_TRACK[it.slot]+' level '+it.tier+
+  html+='<div class="tipfit" style="margin-top:3px">requires '+SLOT_TRACK[it.slot]+' level '+gearLv(it)+
     ' · value ⌬'+it.value.toLocaleString()+'</div>';
   if(vendorView){ /* no hold-action hints at the vendor */ }
   else if(!isFitted) html+='<div style="margin-top:4px;color:var(--hud-amber)">'+sfKeys('LEFT-CLICK: FIT'+
@@ -18567,10 +18569,10 @@ function buildMissions(st){
   }
 }
 const POD_UPGRADES=[
-  /* cargo capacity is no longer sold — it is granted at overall level 25/50/75 */
-  {name:"Reinforced Plating (hull 180)", cost:1800, lvReq:["combat",3],
+  /* cargo capacity is no longer sold — it is granted at overall level 22/47/72 */
+  {name:"Reinforced Plating (hull 180)", cost:1800, lvReq:["combat",2],
     apply:()=>{ship.hullMax=180;ship.hull=180}},
-  {name:"Ablative Layering (hull 240)", cost:6200, lvReq:["combat",8],
+  {name:"Ablative Layering (hull 240)", cost:6200, lvReq:["combat",7],
     apply:()=>{ship.hullMax=240;ship.hull=240}},
 ];
 const bought=new Set();
@@ -19495,7 +19497,7 @@ function update(dt){
     if(dist(ship.x,ship.y,nv.x,nv.y)<900){
       nv.found=true;
       const expLvl=lvlOf(ship.xp.explore);
-      const reward=clamp(Math.round((40+sec.danger*10)/Math.max(1,expLvl*.5)),6,80);
+      const reward=clamp(Math.round((40+sec.danger*10)/Math.max(1,(expLvl+1)*.5)),6,80);
       addXp("explore",reward);
       SND.click();
       toast("NAV POINT LOGGED: "+nv.name.toUpperCase()+"  (+"+reward+" XP)","var(--hud-cyan-dim)",2.4);
@@ -19504,7 +19506,7 @@ function update(dt){
         const pts=(sec.navpoints||[]).filter(p=>!p.hidden);
         if(pts.length && pts.every(p=>p.found)){
           sec.surveyed=true;
-          const bonus=Math.round((260+sec.tier*140)/Math.max(1,lvlOf(ship.xp.explore)*.35));
+          const bonus=Math.round((260+sec.tier*140)/Math.max(1,(lvlOf(ship.xp.explore)+1)*.35));
           addXp("explore",bonus);
           SND.questDone();
           toast("★ SECTOR EXPLORATION COMPLETE — "+sec.name.toUpperCase()+
@@ -25039,7 +25041,7 @@ const TREE={
 };
 function treeRank(id){ const t=ship&&ship.tree; return t?(t[id]|0):0; }
 function sagasDone(){ return Math.max(0,Math.min(SAGA_COUNT,Math.floor((ship.raceStep||0)/SAGA_LEN))); }
-function treeEarned(){ return Math.max(0,overallLvl()-3)+sagasDone(); }
+function treeEarned(){ return overallLvl()+sagasDone(); }
 function treeSpent(){ let n=0; const t=ship.tree||{}; for(const k in t) n+=Math.max(0,t[k]|0); return n; }
 function treeFree(){ return treeEarned()-treeSpent(); }
 /* columns other than `col` that already have points in a row */
@@ -25082,7 +25084,7 @@ function treeBuy(id){
   try{ saveGame(false); }catch(e){}
   return true;
 }
-function treeResetFee(){ return 150*overallLvl(); }
+function treeResetFee(){ return 150*(overallLvl()+3); }
 function treeCanReset(){
   if(treeSpent()<1) return "NOTHING TO RESET";
   if(!docked||ship.registered!==ship.sector) return "DOCK AT YOUR HOME PORT TO RESET";
@@ -25210,7 +25212,7 @@ renderSkillsPane=function(){
   const r=raceDef(), col=raceColor(r), all=raceSkillAll();
   const free=treeFree(), why=treeCanReset();
   let h='<div class="sk-points"><div class="sk-pk">SKILL POINTS <b>'+free+'</b></div>'+
-    '<div class="sk-earn">EARNED '+treeEarned()+' · LEVELS '+Math.max(0,overallLvl()-3)+' + SAGAS '+sagasDone()+' · SPENT '+treeSpent()+'</div>'+
+    '<div class="sk-earn">EARNED '+treeEarned()+' · LEVELS '+overallLvl()+' + SAGAS '+sagasDone()+' · SPENT '+treeSpent()+'</div>'+
     '<button class="sk-btn sk-rst" data-treset="1"'+(why?' disabled title="'+escHtml(why)+'"':'')+'>RESET ⌬'+treeResetFee().toLocaleString()+'</button></div>'+
     '<h3 class="cp-h">RACIAL ABILITIES · KEYS 1-4</h3>';
   if(!all.length) h+='<div class="sk-note">NO RACIAL ABILITIES.</div>';
@@ -26355,6 +26357,88 @@ body.touch #tbtns .tbtn[data-act=interact]{font-size:8px;letter-spacing:.4px}</s
   touchThrusting=function(min){
     return origThrusting(min) || holding();
   };
+})();
+</script>
+<!-- HUD icons round 2 (v5.48.0) -->
+<style>
+/* HUD icons, round 2 (v5.48.0): the levels icon's number sits on top of its bars */
+body.touch #sfvit .sfg-levels .sfpct{align-items:flex-start;padding-top:calc(var(--tb) * .02);font-size:calc(var(--tb) * .27)}
+body.touch #ttop .tbtn.sflocker svg{width:66%;height:66%}
+/* bigger stick when the device is held sideways (Ian, Dec 19); CRUISE moves up with it */
+@media (orientation:landscape){ body.touch{--stick:180px;--knob:70px} }
+@media (orientation:landscape) and (max-height:540px){ body.touch{--stick:144px;--knob:58px} }
+</style>
+<script>
+/* HUD icons, round 2 (v5.48.0), touch devices only. Adds to the minimal touch HUD:
+   - the fittings/cargo button becomes a ship's metal locker with two front doors,
+     stamped with the Stellar credit mark (an invented currency sign: a diamond crossed by
+     an upright stroke with two short bars);
+   - the credits coin carries the same mark behind the sum;
+   - a new levels icon after the coin: three bars for exploration, trade and combat
+     that fill toward each track's next level, with the overall level on top.
+   Reads the game's own HUD; changes nothing in the game. */
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  /* Stellar credit mark, drawn in a 24-unit box centred on (12,12) */
+  var MARK='<path d="M12 4.2l5 7.8-5 7.8-5-7.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'+
+    '<path d="M12 2.6v18.8M9 10h6M9 14h6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>';
+  var LOCKER='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">'+
+    '<rect x="3.4" y="2.6" width="17.2" height="18.4" rx="1.6" stroke-width="1.6"/>'+
+    '<path d="M12 2.6v18.4" stroke-width="1.3"/>'+
+    '<path d="M5.6 5.2h4.2M14.2 5.2h4.2M5.6 6.9h4.2M14.2 6.9h4.2" stroke-width=".8" opacity=".7"/>'+
+    '<path d="M10.3 11.5v3M13.7 11.5v3" stroke-width="1.6"/>'+
+    '<path d="M3.4 21v1.2M20.6 21v1.2" stroke-width="1.4"/></g>'+
+    '<circle cx="5" cy="19.4" r=".55" fill="currentColor"/><circle cx="19" cy="19.4" r=".55" fill="currentColor"/>'+
+    '<g transform="translate(12 16.6) scale(.27) translate(-12 -12)">'+MARK+'</g></svg>';
+  var lockerDone=false, coinDone=false, lv=null;
+  function el(tag,attrs){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); return e; }
+  function locker(){
+    if(lockerDone) return;
+    var b=document.querySelector("#ttop .tbtn[data-act=inv]");
+    if(!b||!b.classList.contains("sfico")) return;      /* wait until the minimal HUD has drawn its icons */
+    b.innerHTML=LOCKER; b.setAttribute("aria-label","Fittings and cargo"); b.classList.add("sflocker");
+    lockerDone=true;
+  }
+  function coin(){
+    if(coinDone) return;
+    var w=document.querySelector("#sfvit .sfg-credits svg"); if(!w) return;
+    var g=el("g",{transform:"translate(16 16) scale(1.05) translate(-12 -12)",opacity:".38",color:"#fff2c2","class":"sfmark"});
+    g.innerHTML=MARK; w.appendChild(g); coinDone=true;
+  }
+  function pct(id){ var e=document.getElementById(id); var p=e?parseFloat(e.style.width):NaN; return isFinite(p)?Math.max(0,Math.min(100,p)):0; }
+  function levels(){
+    var box=document.getElementById("sfvit"); if(!box) return;
+    if(!lv||!lv.wrap.parentNode){
+      var w=document.createElement("div"); w.className="sfg sfg-levels"; w.setAttribute("role","img");
+      var svg=el("svg",{viewBox:"0 0 32 32","aria-hidden":"true"});
+      svg.appendChild(el("rect",{x:"3",y:"3",width:"26",height:"26",rx:"5",fill:"rgba(4,14,20,.55)",stroke:"#9fc4d4","stroke-width":"1.5"}));
+      var bars=[], cols=["#7be07b","#ffb84d","#ff6b5e"];       /* exploration, trade, combat */
+      for(var i=0;i<3;i++){
+        var x=8.2+i*6.2;
+        svg.appendChild(el("rect",{x:String(x),y:"8",width:"3.6",height:"17",rx:"1.2",fill:"rgba(255,255,255,.10)"}));
+        var r=el("rect",{x:String(x),y:"25",width:"3.6",height:"0",rx:"1.2",fill:cols[i],opacity:".85"});
+        svg.appendChild(r); bars.push(r);
+      }
+      var t=document.createElement("span"); t.className="sfpct";
+      w.appendChild(svg); w.appendChild(t);
+      var after=box.querySelector(".sfg-credits");
+      if(after&&after.nextSibling) box.insertBefore(w,after.nextSibling); else box.appendChild(w);
+      lv={wrap:w,bars:bars,txt:t,last:""};
+    }
+    var ps=[pct("exp"),pct("txp"),pct("cxp")];
+    var ov=document.getElementById("overall"), m=ov?String(ov.textContent).match(/\d+/):null, n=m?m[0]:"";
+    var key=ps.map(Math.round).join(",")+"|"+n; if(key===lv.last) return; lv.last=key;
+    for(var j=0;j<3;j++){ var h=17*ps[j]/100; lv.bars[j].setAttribute("height",String(h)); lv.bars[j].setAttribute("y",String(25-h)); }
+    lv.txt.textContent=n;
+    function L(id){ var e=document.getElementById(id); return e?String(e.textContent).trim():""; }
+    lv.wrap.setAttribute("aria-label","Overall level "+n+" · exploration "+L("elv")+" · trade "+L("tlv")+" · combat "+L("clv"));
+  }
+  function tick(){
+    if(!document.body||!document.body.classList.contains("touch")) return;
+    try{ locker(); }catch(e){} try{ coin(); }catch(e){} try{ levels(); }catch(e){}
+  }
+  window.sfHudIconsTick=tick;
+  setInterval(tick,250);
 })();
 </script>
 </body>
