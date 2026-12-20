@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.49.1 pre-alpha · build 132</title>
+<title>Stellar Frontier v5.50.0 pre-alpha · build 133</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1316,7 +1316,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.49.1-pre-alpha · b132</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.50.0-pre-alpha · b133</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -7369,7 +7369,8 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
 })();
 
 </script>
-<script>/* sf-heights v1 */
+<script>/* sf-heights v2 gates */
+/* sf-heights v1 */
 const SF_ART_DY={"Abandoned Strip Rigs":-60,"Alloyfield Mining Rigs":-300,"Bastion Observatory":-180,"Black Seam Beacon":-60,"Bullion Convoy Wreck":-120,"Cinder Observatory":-240,"Colony Wreck Core":-240,"Contraband Convoy Wreck":-120,"Crownlight Observatory":-120,"Crownport":-400,"Derelict Forge Lab":-360,"Drillmaster Proving Range":-60,"Emberfall Proving Grounds":-120,"Embermarket Hideout":-240,"Eruption Watch Beacon":-60,"Event Horizon Gate":-60,"Fallen Champion Wreck":-120,"Flarewash Mining Rigs":-60,"Forbidden Shrine":-180,"Foreman's Wreck":-180,"Frostdrift Graveyard":-60,"Glasswater Observatory":-240,"Glasswater Refuge":-60,"Goldhaven Exchange":-120,"Gravewell Mining Rigs":-120,"Halo Research Ark":-120,"Harmony Spire":-240,"Highpoint Spire":-60,"Impact Convoy Wreck":-60,"Jammed Relay Outpost":-60,"Lifebloom Reef":-180,"Lost Navigator's Beacon":-180,"Lost Navigator's Relay":-360,"Lost Pilgrim Wreck":-60,"Magmavein Forge":-180,"Meteorforge Lab":-120,"Mourner's Shrine":-180,"Murmur Hideout":-240,"Nursery Ring Lab":-120,"Orbital Convoy Wreck":-60,"Phantom Relay":-60,"Pollen Drift Shrine":-60,"Quiet Convoy Wreck":-120,"Quiet Memorial Shrine":-60,"Redline Hideout":-300,"Royal Exchange":-300,"Scarred Veteran Shrine":-180,"Scrap King's Court":-60,"Serenity Observatory":-300,"Showerwatch Observatory":-180,"Shrapnel Mining Rigs":-60,"Silver Convoy Wreck":-180,"Slagpit Mining Rigs":-120,"Smoke-Run Relay":-60,"Sovereign's Rest":-300,"Stillwater Monastery":-180,"Sunken Chapel Wreck":-360,"Syndicate Vault Hub":-360,"Tariff Hideout":-240,"Tariff Relay":-60,"Terminus Reach":-180,"The Black Orchard":-300,"The Living Reef":-360,"Tranquil Garden Ark":-240,"Umbral Orchard Reef":-360,"Verge Outpost":-180,"Warforge Lab":-180,"Wayward Convoy Wreck":-120};
 
 "use strict";
@@ -16040,9 +16041,9 @@ function buildSectorGroup(sec){
   if(sec.raceNpc){
     const col=new THREE.Color().setHSL(((sec.raceNpc.hue%360)+360)%360/360,.6,.6).getHex();
     for(const npc of sec.raceNpc.npcs){
-      const nm=buildShipMesh(0x3a3450, col, 1.3);
+      const nm=buildGiverShip(npc.name)||buildShipMesh(0x3a3450, col, 1.3);
       const lbl=textSprite("✪ "+npc.name.toUpperCase(),"#"+col.toString(16).padStart(6,"0"),.9);
-      lbl.position.y=70; nm.add(lbl);
+      lbl.position.y=nm.userData.lblY||70; if(nm.userData.giverShip) lbl.scale.multiplyScalar(1.3); nm.add(lbl);
       // a tall beacon pylon beside the NPC to make it easy to find
       const py=new THREE.Mesh(new THREE.CylinderGeometry(6,12,300,6),
         new THREE.MeshStandardMaterial({color:0x2a2640,roughness:.7,metalness:.4}));
@@ -16078,7 +16079,7 @@ function giverWander(npc,dt){
     npc.pause=.5+Math.random()*2; npc.tx=npc.x; npc.ty=npc.y; npc.cruise=60;
     const post=new THREE.Group();
     for(const c of [...m.children]) if(c.position.x===90){ m.remove(c); post.add(c); }
-    post.position.copy(w2s(npc.hx,npc.hy,0));
+    post.position.copy(w2s(npc.hx+(m.userData.postOff||0),npc.hy,0));
     if(m.parent) m.parent.add(post);
     npc.post=post;
   }
@@ -16103,8 +16104,192 @@ function giverWander(npc,dt){
   npc.x+=Math.cos(npc.hd)*v*dt; npc.y+=Math.sin(npc.hd)*v*dt;
   const t=performance.now()/1000;
   m.position.copy(w2s(npc.x,npc.y,Math.sin(t+npc.ph)*6));
-  m.rotation.y=-npc.hd+Math.PI/2;
+  m.rotation.y=-npc.hd;
 }
+/* ===== saga-giver flagships (Ian, Dec 19: "unique ships ... impressive ships") =====
+   One hand-built ship per race saga giver (Saga I, 9 givers). The 6 shared givers (Sagas II-VII) keep
+   their fighter (Ian, Dec 19 8:56 PM ET: "don't change the shared givers"); their designs are in giverships_all15.js.
+   Forward is +x, up is +y, span is z, the same as buildShipMesh. About three times the old giver
+   ship. Uses the game's own helpers (shipMat, slabMesh, wingMesh, edgeStrip, mergeStatic, glowTex). */
+const GS_SCALE=1.0;
+function gsMats(P){
+  return {
+    hull:shipMat(P.hull,{r:.42,m:.6,flat:true}),
+    dark:shipMat(P.dark,{r:.55,m:.65,flat:true}),
+    pale:shipMat(P.pale,{r:.38,m:.5,flat:true}),
+    trim:shipMat(P.trim,{r:.3,m:.85}),
+    glow:shipMat(P.glow,{e:P.glow,ei:1.1,r:.25}),
+    glass:shipMat(0x0a1418,{e:P.glow,ei:.55,r:.1,m:.2,op:.85}),
+    bell:shipMat(P.dark,{r:.4,m:.75,ds:true}),
+    disc:new THREE.MeshBasicMaterial({color:P.glow}),
+    P };
+}
+function gsAdd(g,m,x,y,z){ m.position.set(x||0,y||0,z||0); g.add(m); return m; }
+/* lathe along x: prof [[radius, x]] from nose to tail; sy flattens, sz widens */
+function gsLathe(g,prof,segs,mat,x,y,z,sy,sz){
+  const m=new THREE.Mesh(new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),segs||10),mat);
+  m.rotation.z=-Math.PI/2; m.scale.set(sy||1,1,sz||1); return gsAdd(g,m,x,y,z); }
+function gsBox(g,mat,x,y,z,lx,ly,lz,ry,rz,rx){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat); m.rotation.set(rx||0,ry||0,rz||0); return gsAdd(g,m,x,y,z); }
+/* cylinder: axis "x" (top end towards +x), "y" or "z" */
+function gsCyl(g,mat,x,y,z,rt,rb,len,axis,segs,open){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,len,segs||10,1,!!open),mat);
+  if(axis==="x") m.rotation.z=-Math.PI/2; else if(axis==="z") m.rotation.x=Math.PI/2; return gsAdd(g,m,x,y,z); }
+function gsSph(g,mat,x,y,z,r,sx,sy,sz,segs){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,segs||12,Math.max(6,(segs||12)*.7|0)),mat);
+  m.scale.set(sx||1,sy||1,sz||1); return gsAdd(g,m,x,y,z); }
+/* torus: axis is the ring's axis ("x", "y" or "z") */
+function gsTor(g,mat,x,y,z,R,r,axis,arc,segs){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(R,r,6,segs||28,arc||Math.PI*2),mat);
+  if(axis==="x") m.rotation.y=Math.PI/2; else if(axis==="y") m.rotation.x=Math.PI/2; return gsAdd(g,m,x,y,z); }
+function gsGlow(g,x,y,z,size,hex,op){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:hex,transparent:true,
+    opacity:op||.4,depthWrite:false,blending:THREE.AdditiveBlending}));
+  s.position.set(x,y,z); s.scale.set(size,size,1); g.add(s); return s; }
+/* engine pointing back (-x): cowl, flared bell, lit throat, exhaust glow */
+function gsEng(g,M,x,y,z,r,len){
+  gsCyl(g,M.dark,x,y,z,r*.92,r*1.05,len,"x",12);
+  gsCyl(g,M.bell,x-len/2-r*.35,y,z,r*1.25,r*.95,r*.8,"x",12,true);
+  gsTor(g,M.trim,x+len*.2,y,z,r*1.02,r*.1,"x",0,20);
+  const d=new THREE.Mesh(new THREE.CircleGeometry(r*.95,18),M.disc); d.rotation.y=-Math.PI/2; gsAdd(g,d,x-len/2-r*.2,y,z);
+  gsGlow(g,x-len/2-r*1.6,y,z,r*6,M.P.glow,.45); }
+function gsWing(g,pts,thick,mat,s,y){ const w=wingMesh(pts,thick,mat,s); w.position.y=y||0; g.add(w); return w; }
+/* a turret: base, housing and two barrels facing forward */
+function gsTurret(g,M,x,y,z,k){
+  k=k||1; gsCyl(g,M.dark,x,y+1.2*k,z,4*k,4.6*k,2.4*k,"y",10);
+  gsBox(g,M.hull,x,y+4*k,z,9*k,3.6*k,7*k);
+  for(const s of [1,-1]) gsCyl(g,M.pale,x+8*k,y+4.2*k,z+s*1.8*k,.7*k,.8*k,10*k,"x",6); }
+function gsNavs(g,x,y,z){ for(const s of [1,-1]){ const c=s>0?0x44ff66:0xff4444;
+  gsSph(g,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1}),x,y,z*s,1.2,1,1,1,6); } }
+
+var GIVER_SHIP_DEFS={
+  /* ---------------- Kahn War-Clans ---------------- */
+  "Warlord Druss":{title:"Bloodspire Dreadnought", P:{hull:0x5c1f1c,dark:0x1d1416,pale:0x9a8e80,trim:0xb07a3c,glow:0xff4a2a}, build(g,M){
+    gsLathe(g,[[1,82],[9,64],[17,32],[21,0],[20,-40],[16,-62]],8,M.hull,0,0,0,.55,1.05);
+    gsCyl(g,M.dark,90,0,0,0,6,26,"x",8);
+    for(const s of [1,-1]){ const b=slabMesh([[0,0],[34,6],[30,0]],2,M.pale,.4); b.rotation.x=Math.PI/2; b.position.set(58,-1,s*9); if(s<0) b.scale.y=-1; g.add(b); }
+    for(let i=0;i<4;i++) gsBox(g,M.pale,48-i*24,9.5-i*.6,0,22,3,24-i*2,0,.06);
+    gsBox(g,M.dark,-28,14,0,16,16,12); gsBox(g,M.glow,-21.5,18,0,3,2.4,10);
+    gsBox(g,M.hull,-30,26,0,10,8,8); gsCyl(g,M.trim,-30,36,0,.6,.8,14,"y",6); gsSph(g,M.glow,-30,43.5,0,1.6);
+    gsTurret(g,M,30,10,0,1.2); gsTurret(g,M,4,10,0,1.2);
+    for(const s of [1,-1]){
+      gsBox(g,M.hull,-6,0,s*22,46,9,10); gsTurret(g,M,2,3,s*22,.8);
+      const f=slabMesh([[0,0],[-28,24],[-40,24],[-30,0]],1.6,M.hull,.3); f.rotation.x=Math.PI/2; f.position.set(-22,0,s*12); if(s<0) f.scale.y=-1; f.rotation.z=s*.0; g.add(f);
+      edgeStrip(g,[-22,12],[-50,36],0,.6,.6,M.glow,s); }
+    const fin=slabMesh([[0,0],[-22,30],[-34,30],[-30,0]],1.4,M.hull,.3); fin.position.set(-34,10,0); g.add(fin);
+    gsBox(g,M.glow,-50,26,0,14,1,1.6,0,-1.0);
+    for(const [y,z] of [[3,9],[3,-9],[-5,0],[10,0]]) gsEng(g,M,-66,y,z,4.8,12);
+    gsNavs(g,-10,4,27); }},
+  "Forgemother Kael":{title:"Anvil Forgeship", P:{hull:0x4b3a2e,dark:0x1b1714,pale:0x9c8a6c,trim:0xc8763a,glow:0xff8c2a}, build(g,M){
+    for(const s of [1,-1]) gsWing(g,[[66,0],[54,22],[-34,30],[-58,22],[-60,0]],14,M.hull,s,0);
+    gsBox(g,M.pale,4,8,0,96,3,34); for(let i=-2;i<=2;i++) gsBox(g,M.dark,4+i*18,10,0,3,1.4,36);
+    gsSph(g,M.glow,-2,24,0,13,1,1,1,16); gsGlow(g,-2,24,0,70,M.P.glow,.55);
+    gsTor(g,M.dark,-2,24,0,16,1.4,"x"); gsTor(g,M.dark,-2,24,0,16.5,1.4,"y"); gsTor(g,M.trim,-2,24,0,17,1.1,"z");
+    for(const s of [1,-1]) gsCyl(g,M.dark,-2,14,s*12,2,2.4,12,"y",8);
+    for(const [x,z,h] of [[-36,-14,34],[-40,0,42],[-36,14,30]]){ gsCyl(g,M.dark,x,8+h/2,z,3,3.8,h,"y",10); gsTor(g,M.trim,x,8+h*.7,z,3.6,.6,"y"); gsSph(g,M.glow,x,8+h+.5,z,2.4,1,.5,1); gsGlow(g,x,8+h+6,z,22,M.P.glow,.4); }
+    for(const s of [1,-1]){ gsBox(g,M.trim,58,6,s*14,36,3,3,0,-.35); gsBox(g,M.trim,76,-4,s*14,3,22,3); }
+    gsBox(g,M.glow,78,-16,0,10,5,30); gsGlow(g,78,-16,0,40,M.P.glow,.35);
+    gsBox(g,M.dark,-58,2,0,14,14,40);
+    for(const z of [-13,0,13]) gsEng(g,M,-68,2,z,5.2,10);
+    gsNavs(g,-30,2,30); }},
+  "Clan-Champion Vex":{title:"Crimson Lance", P:{hull:0x2c1418,dark:0x140b0d,pale:0xd8cfc4,trim:0xc8a050,glow:0xff3048}, build(g,M){
+    gsLathe(g,[[.4,96],[3,74],[7,36],[9.5,0],[9,-30],[7,-52]],8,M.hull,0,0,0,.8,1);
+    gsSph(g,M.glass,40,5.5,0,7,3,1,1);
+    for(const s of [1,-1]){
+      gsWing(g,[[-34,6],[10,52],[0,56],[-44,12]],2.2,M.hull,s,-1);
+      edgeStrip(g,[-34,6],[10,52],-1,.8,.8,M.glow,s); edgeStrip(g,[-44,12],[0,56],-1,.6,.6,M.pale,s);
+      gsSph(g,M.glow,5,-1,s*54,2,1,1,1,8); gsGlow(g,5,-1,s*54,14,M.P.glow,.5);
+      gsWing(g,[[60,4],[48,20],[42,20],[46,4]],1.4,M.pale,s,0);
+      gsEng(g,M,-48,-2,s*11,3.4,10); }
+    const fin=slabMesh([[0,0],[-18,22],[-26,22],[-22,0]],1.2,M.pale,.3); fin.position.set(-28,6,0); g.add(fin);
+    edgeStrip(g,[-28,6],[-46,28],0,.5,.5,M.glow,1);
+    gsEng(g,M,-58,0,0,7,14);
+    gsTor(g,M.trim,20,0,0,10.5,.9,"x"); gsTor(g,M.trim,-14,0,0,10.2,.9,"x");
+    gsNavs(g,-30,0,14); }},
+  /* ---------------- Veil-Concord ---------------- */
+  "Elder Sahn":{title:"Garden Ark", P:{hull:0xdfe6dc,dark:0x3e5a4a,pale:0xf5f5ee,trim:0x7fd6a8,glow:0x9df0cf}, build(g,M){
+    gsLathe(g,[[2,72],[12,54],[19,22],[20,-20],[16,-50],[11,-62]],14,M.hull,0,0,0,.62,1.1);
+    gsBox(g,M.dark,6,7,0,56,2,30);
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(24,18,10,0,Math.PI*2,0,Math.PI/2),M.glass); dome.scale.set(1.3,.85,1); gsAdd(g,dome,6,8,0);
+    const leaf=shipMat(0x4fae6a,{r:.6,m:.1,flat:true}), leaf2=shipMat(0x7fd08a,{r:.6,m:.1,flat:true}), bark=shipMat(0x6a4a30,{r:.8,m:.1});
+    for(const [x,z,h,k] of [[-6,-8,14,1],[12,6,18,0],[20,-10,11,1],[-12,10,12,0],[2,-2,20,1],[26,8,9,0],[-16,-2,9,1]]){
+      gsCyl(g,bark,x,8+h*.25,z,.6,.9,h*.5,"y",5); gsCyl(g,k?leaf:leaf2,x,8+h*.6,z,0,h*.32,h*.7,"y",7); }
+    gsBox(g,M.pale,16,10.5,-2,6,3,6); gsCyl(g,M.trim,16,13.5,-2,0,4.5,2.5,"y",4);
+    gsTor(g,M.trim,-34,0,0,26,1.6,"x",0,36); gsGlow(g,-34,24,0,18,M.P.glow,.4);
+    for(const s of [1,-1]){ const l=gsSph(g,M.trim,-8,-1,s*30,1,26,1.2,9,14); l.rotation.y=s*.25; edgeStrip(g,[-30,26],[14,34],-1,.5,.5,M.glow,s); }
+    for(const z of [-9,9]) gsEng(g,M,-64,0,z,4.2,10);
+    gsNavs(g,-10,0,24); }},
+  "Sister Maren":{title:"Pilgrim Sail", P:{hull:0xcdbf9f,dark:0x4a4036,pale:0xf7f2e4,trim:0xd9b84a,glow:0xffe3a0}, build(g,M){
+    gsLathe(g,[[1,70],[9,56],[15,24],[16,-20],[13,-46],[9,-58]],12,M.hull,0,0,0,.5,1.05);
+    gsBox(g,M.dark,0,5.5,0,100,1.6,22);
+    const sail=shipMat(0xf7f2e4,{e:0xfff0c8,ei:.25,r:.7,m:.05,ds:true});
+    for(const [x,h,w] of [[34,46,26],[2,60,34],[-30,42,26]]){
+      gsCyl(g,M.dark,x,6+h/2,0,.8,1.1,h+6,"y",6);
+      const s=slabMesh([[w*.5,0],[w*.3,h],[-w*.35,h*.92],[-w*.5,0]],.6,sail,0); s.rotation.y=Math.PI/2; s.position.set(x-1.4,8,0); g.add(s);
+      gsBox(g,M.trim,x,8+h,0,1.2,1.2,w*.9); gsSph(g,M.glow,x,13+h,0,1.6); }
+    for(const s of [1,-1]) for(let i=0;i<6;i++){ const x=44-i*18; gsCyl(g,M.trim,x,-3,s*16.5,.3,.3,6,"y",4); gsSph(g,M.glow,x,-7,s*16.5,1.7,1,1.3,1,8); gsGlow(g,x,-7,s*16.5,10,M.P.glow,.5); }
+    const fig=slabMesh([[0,0],[18,10],[22,18],[8,6]],1.2,M.trim,.3); fig.position.set(66,0,0); g.add(fig);
+    for(const z of [-6,6]) gsEng(g,M,-60,0,z,3.6,9);
+    gsNavs(g,-20,0,17); }},
+  "Keeper Iyu":{title:"Lotus Warden", P:{hull:0x3e6f66,dark:0x1d3330,pale:0xe6f3ee,trim:0xb8e8d0,glow:0x7fffe0}, build(g,M){
+    gsSph(g,M.glow,10,6,0,9,1,1,1,16); gsGlow(g,10,8,0,60,M.P.glow,.55);
+    const glassD=new THREE.Mesh(new THREE.SphereGeometry(14,16,10),M.glass); gsAdd(g,glassD,10,6,0);
+    gsCyl(g,M.dark,10,-6,0,10,13,6,"y",14);
+    for(let layer=0;layer<2;layer++){ const n=8, R=layer?30:22, tilt=layer?.35:.75, mat=layer?M.hull:M.pale;
+      for(let i=0;i<n;i++){ const a=(i+(layer?.5:0))/n*Math.PI*2;
+        const p=new THREE.Group(); p.position.set(10,-4+layer*2,0); p.rotation.y=a; g.add(p);
+        const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat); leaf.scale.set(R*.55,1.6,R*.2); leaf.position.set(R*.55,0,0);
+        const h=new THREE.Group(); h.rotation.z=tilt; h.add(leaf); p.add(h);
+        const e=new THREE.Mesh(new THREE.BoxGeometry(R*.9,.5,.5),M.glow); e.position.set(R*.5,1.4,0); h.add(e); } }
+    gsLathe(g,[[6,-8],[5,-30],[3.4,-58]],10,M.hull,0,-4,0,1,1);
+    gsTor(g,M.trim,-30,-4,0,6,.8,"x"); gsTor(g,M.trim,-44,-4,0,5,.8,"x");
+    gsEng(g,M,-62,-4,0,5,8);
+    gsNavs(g,10,-4,36); }},
+  /* ---------------- Syndicate ---------------- */
+  "Broker Idris":{title:"Gilded Yacht", P:{hull:0x262632,dark:0x101016,pale:0xe8e0c8,trim:0xd9b23a,glow:0xffd166}, build(g,M){
+    gsLathe(g,[[.5,84],[6,64],[12,34],[14,0],[13,-30],[10,-56]],12,M.hull,0,0,0,.48,1);
+    for(const s of [1,-1]){ edgeStrip(g,[76,1.6],[-54,10.5],1,.7,1.2,M.trim,s);
+      gsWing(g,[[-6,8],[-40,40],[-52,40],[-36,8]],1.6,M.hull,s,-1); edgeStrip(g,[-6,8],[-40,40],-1,.6,.6,M.trim,s);
+      const fin=slabMesh([[0,0],[-14,22],[-22,22],[-20,0]],1,M.pale,.25); fin.position.set(-34,4,s*8); fin.rotation.x=-s*.18; g.add(fin);
+      gsSph(g,M.glow,-48,-1,s*40,1.4,1,1,1,8); }
+    const deck=gsSph(g,M.glass,16,5,0,6.5,3.6,.8,1,16); gsBox(g,M.trim,14,4,0,64,.8,1.2);
+    gsBox(g,M.pale,-14,7,0,22,4,12); gsBox(g,M.glass,-10,8,0,14,2.2,12.4);
+    for(const [y,z] of [[0,-6],[0,6],[4,0]]) gsEng(g,M,-60,y,z,3.6,9);
+    gsTor(g,M.trim,48,0,0,7,.6,"x");
+    gsNavs(g,-30,0,12); }},
+  "Magnate Sel":{title:"Treasure Galleon", P:{hull:0x2c2342,dark:0x151021,pale:0xcbbbe6,trim:0xd9b23a,glow:0xffcf5a}, build(g,M){
+    gsLathe(g,[[2,72],[12,54],[18,22],[20,-22],[17,-50],[12,-60]],10,M.hull,0,0,0,.6,1.55);
+    gsBox(g,M.dark,0,8,0,90,4,34);
+    const gold=shipMat(0xd9b23a,{e:0x6a4a00,ei:.4,r:.25,m:.95});
+    gsBox(g,gold,0,20,0,26,18,22); for(const y of [13,20,27]) gsBox(g,M.dark,0,y,0,26.4,1,22.4);
+    gsBox(g,M.glow,13.4,20,0,.6,16,3); gsGlow(g,14,20,0,30,M.P.glow,.4);
+    for(const s of [1,-1]) for(let i=0;i<3;i++){ const x=36-i*28; gsBox(g,M.pale,x,6,s*27,20,10,10); gsBox(g,gold,x,6,s*27,20.4,1.2,10.4); gsBox(g,gold,x,6,s*32.2,6,6,.4); }
+    gsTor(g,gold,64,6,0,7,1.4,"x",0,24); gsCyl(g,gold,64,6,0,6,6,1,"x",20);
+    gsCyl(g,M.trim,-24,22,0,.8,1,24,"y",6); gsBox(g,M.trim,-14,33,0,22,1.2,1.2);
+    for(const [y,z] of [[0,-16],[0,16],[0,-5],[0,5]]) gsEng(g,M,-66,y,z,4.4,10);
+    gsNavs(g,-10,6,33); }},
+  "Auditor Wen":{title:"Ledger Monitor", P:{hull:0x2a2e36,dark:0x15181d,pale:0xbac4d0,trim:0x8fa6c4,glow:0x7fd8ff}, build(g,M){
+    for(const s of [1,-1]) gsWing(g,[[74,0],[40,18],[-30,26],[-56,16],[-60,0]],12,M.hull,s,0);
+    gsBox(g,M.pale,10,7,0,70,2,22); for(let i=0;i<6;i++) gsBox(g,M.glow,40-i*12,8.2,0,6,.4,18);
+    gsCyl(g,M.dark,-14,17,0,1.4,2,20,"y",8);
+    const dish=new THREE.Mesh(new THREE.SphereGeometry(14,16,8,0,Math.PI*2,0,.9),shipMat(0xbac4d0,{r:.3,m:.7,ds:true})); dish.rotation.z=-Math.PI/2.4; gsAdd(g,dish,-8,28,0);
+    gsCyl(g,M.glow,4,30,0,0,1,10,"x",6); gsGlow(g,10,30,0,16,M.P.glow,.5);
+    gsTor(g,M.trim,-6,0,0,32,1.2,"x",0,40); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; gsBox(g,M.glow,-6,Math.sin(a)*32,Math.cos(a)*32,2.4,3,3); }
+    for(const s of [1,-1]) for(let i=0;i<3;i++) gsCyl(g,M.trim,20-i*16,14+i*3,s*10,.3,.4,14+i*4,"y",4);
+    for(const z of [-10,10]) gsEng(g,M,-64,0,z,4.4,10);
+    gsNavs(g,-40,0,22); }}
+};
+/* a giver's flagship, or null when the name has none (the old fighter is used then) */
+function buildGiverShip(name){
+  const D=GIVER_SHIP_DEFS[name]; if(!D) return null;
+  const g=new THREE.Group(); const M=gsMats(D.P);
+  D.build(g,M); mergeStatic(g); g.scale.setScalar(GS_SCALE);
+  const box=new THREE.Box3().setFromObject(g);
+  g.userData.lblY=Math.round(box.max.y+22); g.userData.postOff=Math.round(Math.max(0,box.max.z-40)+60);
+  g.userData.giverShip=D.title;
+  return g;
+}
+
 function showSector(idx){
   sectors.forEach(s=>{ if(s.group) s.group.visible=false; });
   const sec=sectors[idx];
@@ -24174,8 +24359,8 @@ const SFZ=(function(){
   function buildZone(i){
     if(zoneG[i]) return zoneG[i];
     const z=ZONES[i], S=sites(i), G=new THREE.Group(); G.name="sfzZone"+i; G.userData.sfrSkip=true;
-    const a=gateMesh(z.color,"arena"); a.position.set(S.arena.x,0,S.arena.y); G.add(a); G.userData.arena=a;
-    const r=gateMesh(z.color,"race"); r.position.set(S.race.x,0,S.race.y);
+    const a=gateMesh(z.color,"arena"); a.position.set(S.arena.x,-300,S.arena.y); G.add(a); G.userData.arena=a;
+    const r=gateMesh(z.color,"race"); r.position.set(S.race.x,-(240-(typeof RACE_DROP==="number"?RACE_DROP:0)),S.race.y);
     const c0=course(i).rings[0]; r.rotation.y=Math.atan2(c0.tx,c0.ty)-Math.PI/2; G.add(r); G.userData.race=r;
     const l=gateMesh(z.color,"lair"); l.position.set(S.lair.x,0,S.lair.y); G.add(l); G.userData.lair=l;
     scene.add(G); zoneG[i]=G; return G;

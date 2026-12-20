@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.49.1 pre-alpha, build 132**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.50.0 pre-alpha, build 133**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.50.0 pre-alpha, build 133:
+
+- v5.50.0 build 133: the nine race saga givers fly their own flagships, and zone race start gates and arena gates sit lower around your ship
 
 v5.49.1 pre-alpha, build 132:
 
