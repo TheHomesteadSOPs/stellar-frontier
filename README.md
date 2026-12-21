@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.53.0 pre-alpha, build 136**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.54.0 pre-alpha, build 137**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.54.0 pre-alpha, build 137:
+
+- v5.54.0 (b137): Halcyra landable planet in Aurora's Veil, six ship tiers per race with rescue missions, mouse flight controls, player waypoints, zone boss warp pull, escort ambushes, play-test fixes, gate facing, planet depth fix, saga vigil fix, wing emblem fix, lowered Caldera Station
 
 v5.53.0 pre-alpha, build 136:
 
