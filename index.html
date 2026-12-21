@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.54.0 pre-alpha · build 137</title>
+<title>Stellar Frontier v5.55.0 pre-alpha · build 138</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -946,7 +946,10 @@
 #gmapsvg .gmln{fill:#e6f7fb}
 #gmapsvg .gmlhere .gmln,#gmapsvg .gmln.gmlhere{fill:#ffffff;font-weight:bold}
 #gmapsvg .gmlunk{fill:#6f97a2}
-#gmapsvg .gmly{fill:#ffffff;opacity:.85}
+#gmapsvg .gmly{fill:#02070c;font-weight:bold}
+#gmapsub .gmchip.yahchip{cursor:pointer}
+#gmapsub .gmchip.yahchip:hover{border-color:#ffffff;color:#ffffff}
+#gmapsvg .gmctl button.gmme svg{display:block;margin:auto}
 #gmapsvg .gmlabel{pointer-events:none}
 #gmapsvg .gmnode{cursor:pointer}
 #gmapsvg .gmnode .gmorb{transition:filter .15s}
@@ -1004,7 +1007,7 @@
     <div class="gmapfoot">
       <div id="gmaplegend"></div>
       <div class="gmkey" id="gmkey">
-        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="8" cy="8" r="3.5" fill="#5fd8e8"/></svg> YOU</span>
+        <span><svg width="16" height="20" viewBox="0 0 16 20"><polygon points="8,8 3,1 6,1 6,-3 10,-3 10,1 13,1" transform="translate(0,3)" fill="#fff"/><circle cx="8" cy="15" r="4" fill="none" stroke="#fff" stroke-width="1.8"/></svg> YOU ARE HERE</span>
         <span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#79e0b8"/></svg> STATION</span>
         <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#5fd8e8" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#5fd8e8">!</text></svg> TRACKED MISSION</span>
         <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#ffd166" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffd166">!</text></svg> RACIAL SAGA</span>
@@ -1355,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.54.0-pre-alpha · b137</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.55.0-pre-alpha · b138</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -8041,10 +8044,8 @@ const SPECIES={
    damage output and effective health, then size every enemy so a fight lasts a
    deliberate number of seconds instead of drifting with the species table. */
 function playerRefDPS(t){
-  const proj=(6+5*t)/Math.max(.11,.24-.013*t);       // per-shot / fire interval
-  const beam=(9+7*t);                                 // already dps
-  const mis =(26+18*t)/Math.max(.7,1.7-.09*t);
-  return (proj+beam+mis)/3;                           // average across weapon classes
+  /* balance pass (Dec 21): today's weapon curve, averaged over projectile 1.00, beam 0.75, missile 0.80 */
+  return dpsCurve(Math.max(1,t))*(1+.75+.80)/3;
 }
 function playerRefEHP(t){
   const shieldCap=50+28*t, shieldRegen=2+.55*t;
@@ -8071,7 +8072,7 @@ function calibrateEnemy(species,t,cls){
   const targetDPS = playerRefEHP(t)/cls.ttl;
   const baseHP  = Math.max(1,S.hp(t));
   const baseDPS = Math.max(.1,S.dmg(t)*(SPECIES_DPS_FACTOR[S.weapon]||1));
-  return { hpMul: clamp(targetHP/baseHP, .35, 6),
+  return { hpMul: clamp(targetHP/baseHP, .35, 10),
            dmgMul: clamp(targetDPS/baseDPS, .35, 3) };
 }
 function speciesMixFor(danger){
@@ -9348,6 +9349,7 @@ function enterSecretSector(){
   ship.vx=0; ship.vy=0;
   spawnEnemies(secret);
   showSector(SECRET_SECTOR);
+  sfGateCamStart(secret.returnGate);
   onJumpQuestHook(SECRET_SECTOR);
   updateHud(true);
   saveGame(false);
@@ -9836,6 +9838,7 @@ function exitTrial(reason){
   SND.jump();
   spawnEnemies(back);
   showSector(T.entrySector);
+  sfGateCamStart(sg);
   updateHud(true);
   saveGame(false);
   toast(reason==="defeat"?(T.castText||"THE THRONE CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN")
@@ -13160,9 +13163,14 @@ function addComp(id){
 const MAX_TRACK_LVL=25;                 /* hard cap per track: 25 x 3 = 75 overall */
 const MAX_OVERALL_LVL=MAX_TRACK_LVL*3;
 /* ---------- level 0 start, same pace (v5.50.0) ---------- */
-const lvlOf = xp => Math.min(MAX_TRACK_LVL, Math.floor(Math.sqrt(xp/60)));
-const xpForLvl = lv => 60*lv*lv;
-function gearLv(it){ return Math.max(0,(it&&it.tier||1)-1); }
+/* SF BALANCE v1 */
+const SF_XP_PER_LV=180;   /* was 60: every level costs 3x the XP (balance pass, Dec 21) */
+const lvlOf = xp => Math.min(MAX_TRACK_LVL, Math.floor(Math.sqrt(xp/SF_XP_PER_LV)));
+const xpForLvl = lv => SF_XP_PER_LV*lv*lv;
+const sfOldLvlOf = xp => Math.min(MAX_TRACK_LVL, Math.floor(Math.sqrt((xp||0)/60)));
+const sfOldOverallLvl = () => sfOldLvlOf(ship.xp.combat)+sfOldLvlOf(ship.xp.trade)+sfOldLvlOf(ship.xp.explore);
+const SF_GEAR_LV=[0,0,5,9,13,17,20];   /* item tier 1-6 -> track level needed (balance pass, Dec 21) */
+function gearLv(it){ const t=Math.max(1,Math.min(6,(it&&it.tier)||1)); return SF_GEAR_LV[t]; }
 const overallLvl = () => lvlOf(ship.xp.combat)+lvlOf(ship.xp.trade)+lvlOf(ship.xp.explore);
 /* cargo capacity is earned by overall level rather than bought */
 const HOLD_TIERS=[{lv:22,slots:12},{lv:47,slots:16},{lv:72,slots:20}];
@@ -17908,11 +17916,13 @@ function renderSmap(){
   g+=wpSmapSvg(sec,sx,sy);   /* player waypoint */
   const px=sx(ship.x), py=sy(ship.y);
   const deg=ship.angle*180/Math.PI;   // 0 = facing +X (east)
+  g+=yahSmapUnder(px,py);
   g+=`<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${deg.toFixed(1)})">
     <line x1="0" y1="0" x2="26" y2="0" stroke="#ffffff" stroke-width="1.5" opacity=".6"/>
     <polygon points="18,0 -8,-9 -3,0 -8,9" fill="#ffffff" stroke="#04080d" stroke-width="1.2"/>
     <circle cx="-3" cy="0" r="2.2" fill="#04080d"/>
   </g>`;
+  g+=yahSmapTag(px,py);
   g+="</svg>";
   $("smapsvg").innerHTML=g;
   wpSmapChrome();
@@ -17973,6 +17983,85 @@ function gmView(W,H){
 }
 function gmShortLv(i){ const T=mapTier(i); return "T"+clamp(tierOf(i),0,MAP_TIERS.length-1)+" · COMBAT "+T.lv[0]+(T.lv[0]===T.lv[1]?"":"–"+T.lv[1]); }
 function gmMono(str,fs,ls){ return String(str).length*(fs*.6+ls); }
+/* ---------- "you are here" (Ian, Dec 21: easier to find on the galaxy map) ----------
+   Your sector gets a soft white glow, a bold ring, two sonar pulses and a white
+   arrow that bobs above it, pointing down at you. Your label leads with a white
+   YOU ARE HERE band. Each time the map opens, or you press Find me, a ring closes
+   in on your sector. If you pan away, an arrow at the edge points back to you;
+   tap it to fly back. White stays "you"; the waypoint keeps its magenta bullseye. */
+function yahPinSvg(px,py,k,cls){
+  /* a fat down arrow, tip at (px,py) */
+  const pts=[[0,0],[-10,-14],[-4,-14],[-4,-24],[4,-24],[4,-14],[10,-14]].map(([a,b])=>(px+a*k).toFixed(1)+","+(py+b*k).toFixed(1)).join(" ");
+  return `<polygon${cls?` class="${cls}"`:""} points="${pts}" fill="#ffffff" stroke="#02070c" stroke-width="${(2.2*k).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"/>`;
+}
+function yahGmNode(p,R){
+  const x=p.x.toFixed(1), y=p.y.toFixed(1), r0=R+7;
+  let s=`<g class="yahnode" pointer-events="none">`;
+  s+=`<defs><radialGradient id="yahglow"><stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>`+
+     `<stop offset=".55" stop-color="#bff6ff" stop-opacity=".12"/><stop offset="1" stop-color="#bff6ff" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<circle cx="${x}" cy="${y}" r="${(R*3.1).toFixed(1)}" fill="url(#yahglow)"/>`;
+  /* a dark band under the white ring, so it reads on any planet colour */
+  s+=`<circle cx="${x}" cy="${y}" r="${r0.toFixed(1)}" fill="none" stroke="#02070c" stroke-width="5.5" opacity=".75"/>`;
+  s+=`<circle class="yahring" cx="${x}" cy="${y}" r="${r0.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2.8"/>`;
+  for(const b of [0,1.1]){
+    s+=`<circle class="gmpulse" cx="${x}" cy="${y}" r="${r0.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2" opacity="0">`+
+       `<animate attributeName="r" values="${r0.toFixed(1)};${(R+34).toFixed(1)}" dur="2.2s" begin="${b}s" repeatCount="indefinite"/>`+
+       `<animate attributeName="opacity" values=".9;0" dur="2.2s" begin="${b}s" repeatCount="indefinite"/></circle>`;
+  }
+  /* the homing ring: closes in on you when the map opens or you press Find me */
+  const t=(((typeof performance!=="undefined")?performance.now():0)-(GM.yahT==null?-1e9:GM.yahT))/1000;
+  if(t>=0&&t<1.4){
+    s+=`<circle class="yahhome" cx="${x}" cy="${y}" r="${r0.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="3" opacity="0">`+
+       `<animate attributeName="r" values="${(R+120).toFixed(1)};${r0.toFixed(1)}" dur="1.4s" begin="${(-t).toFixed(2)}s" fill="freeze" calcMode="spline" keySplines=".2 .7 .3 1" keyTimes="0;1"/>`+
+       `<animate attributeName="opacity" values="0;1;0" keyTimes="0;.25;1" dur="1.4s" begin="${(-t).toFixed(2)}s" fill="freeze"/></circle>`;
+  }
+  /* the arrow above you, bobbing */
+  s+=`<g class="yahpin"><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="1.3s" repeatCount="indefinite"/>`+
+     yahPinSvg(p.x,p.y-R-9,1,"")+`</g>`;
+  return s+`</g>`;
+}
+/* your sector is off the edge: an arrow at the edge pointing back to it */
+function yahGmEdge(p,W,H){
+  const m=30;
+  if(p.x>=m*.5&&p.x<=W-m*.5&&p.y>=m*.5&&p.y<=H-m*.5) return "";
+  const cx=W/2, cy=H/2, dx=p.x-cx, dy=p.y-cy;
+  const f=Math.min((W/2-m)/Math.max(1e-6,Math.abs(dx)),(H/2-m)/Math.max(1e-6,Math.abs(dy)));
+  const ex=cx+dx*f, ey=cy+dy*f, ang=Math.atan2(dy,dx)*180/Math.PI;
+  const X=ex.toFixed(1), Y=ey.toFixed(1);
+  let s=`<g class="yahedge" data-gmz="me" style="cursor:pointer">`;
+  s+=`<circle cx="${X}" cy="${Y}" r="24" fill="#000" fill-opacity="0"/>`;
+  s+=`<circle cx="${X}" cy="${Y}" r="17" fill="#030b12" fill-opacity=".9" stroke="#ffffff" stroke-width="2"/>`;
+  s+=`<g transform="translate(${X},${Y}) rotate(${ang.toFixed(1)})"><polygon points="13,0 5,-7 5,7" fill="#ffffff"/></g>`;
+  s+=`<text x="${X}" y="${(ey+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff" letter-spacing=".5">YOU</text>`;
+  return s+`</g>`;
+}
+/* the white YOU ARE HERE band across the top of your label */
+function yahBand(b,w,lines){
+  const h=lines[0].fs+5;
+  return `<rect class="yahband" x="${(b[0]+1.5).toFixed(1)}" y="${(b[1]+1.5).toFixed(1)}" width="${(w-3).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="#ffffff"/>`;
+}
+/* Find me: fly to your sector, zoom in a little, play the homing ring */
+function yahFindMe(){
+  const p=SECTOR_LAYOUT[ship.sector]; if(!p) return;
+  if(GM.k==null) GM.k=1;
+  GM.cx=p[0]; GM.cy=p[1]; GM.k=Math.max(GM.k,Math.min(GM.kmax||4,90/(GM.fk||60)));
+  GM.yahT=(typeof performance!=="undefined")?performance.now():0;
+  gmRequest();
+}
+/* sector map: a dark halo, a white pulse and a YOU tag around your ship */
+function yahSmapUnder(px,py){
+  return `<g class="yahsm" pointer-events="none">`+
+    `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="17" fill="#02070c" fill-opacity=".6"/>`+
+    `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="17" fill="none" stroke="#ffffff" stroke-width="1.8" opacity=".9"/>`+
+    `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="17" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0">`+
+      `<animate attributeName="r" values="17;36" dur="2s" repeatCount="indefinite"/>`+
+      `<animate attributeName="opacity" values=".85;0" dur="2s" repeatCount="indefinite"/></circle></g>`;
+}
+function yahSmapTag(px,py){
+  const ly=py>48?py-25:py+35;
+  return `<text class="yahsmtag" x="${px.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="bold"
+    font-family="monospace" letter-spacing="1" fill="#ffffff" stroke="#02070c" stroke-width="3.5" paint-order="stroke" pointer-events="none">YOU</text>`;
+}
 /* builds the map's SVG for a W x H box; also returns the label boxes (used by the tests) */
 function gmBuild(W,H){
   const secretKnown=sectors[SECRET_SECTOR].visited;
@@ -17980,7 +18069,7 @@ function gmBuild(W,H){
   const P=i=>({x:W/2+(SECTOR_LAYOUT[i][0]-GM.cx)*S, y:H/2+(SECTOR_LAYOUT[i][1]-GM.cy)*S});
   const R=clamp(S*.15,8,17);
   const detail=S>=50;                         /* room for the tier line under each name */
-  const big=S>=95, fsN=big?12.5:11, fsL=big?10:9, fsY=8.5;
+  const big=S>=95, fsN=big?12.5:11, fsL=big?10:9, fsY=big?11.5:10.5;
   const onScreen=p=>p.x>-80&&p.x<W+80&&p.y>-80&&p.y<H+80;
   const tracked=((typeof trackedMissions==="function")?trackedMissions():[]).concat(wpMissions());
   let defs="", s="";
@@ -18058,12 +18147,7 @@ function gmBuild(W,H){
     const T=mapTier(i), tc=T.col, x=p.x.toFixed(1), y=p.y.toFixed(1), here=i===ship.sector;
     nodes+=`<g class="gmnode${sec.visited?'':' gmunk'}${here?' gmhere':''}" data-sec="${i}">`;
     nodes+=`<circle cx="${x}" cy="${y}" r="${(R+16).toFixed(1)}" fill="#000" opacity="0"/>`;   /* hover and tap target */
-    if(here){
-      nodes+=`<circle cx="${x}" cy="${y}" r="${(R+7).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.8" opacity=".95"/>`+
-        `<circle class="gmpulse" cx="${x}" cy="${y}" r="${(R+7).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0">`+
-        `<animate attributeName="r" values="${(R+7).toFixed(1)};${(R+22).toFixed(1)}" dur="2.2s" repeatCount="indefinite"/>`+
-        `<animate attributeName="opacity" values=".8;0" dur="2.2s" repeatCount="indefinite"/></circle>`;
-    }
+    if(here) nodes+=yahGmNode(p,R);
     const dests=tracked.filter(m=>m.sector===i&&m.kind!=="waypoint");
     nodes+=wpGmNode(i,p,R);
     if(dests.length){
@@ -18091,7 +18175,7 @@ function gmBuild(W,H){
   /* labels: name and tier line on a dark pill, at a fixed size whatever the zoom,
      placed under the node, else above, right, left or a corner, whichever is clear */
   const occ=[], pills=[];
-  for(let i=0;i<SECTOR_LAYOUT.length;i++){ if(!gmShown(i)) continue; const p=P(i); occ.push([p.x-R-4,p.y-R-4,p.x+R+4,p.y+R+4]); }
+  for(let i=0;i<SECTOR_LAYOUT.length;i++){ if(!gmShown(i)) continue; const p=P(i); occ.push([p.x-R-4,p.y-R-4-(i===ship.sector?36:0),p.x+R+4,p.y+R+4]); }
   const order=[];
   for(let i=0;i<SECTOR_LAYOUT.length;i++) if(gmShown(i)) order.push(i);
   order.sort((a,b)=>((b===ship.sector)-(a===ship.sector))||(sectors[b].visited-sectors[a].visited)||(a-b));
@@ -18101,7 +18185,7 @@ function gmBuild(W,H){
     const T=mapTier(i), here=i===ship.sector;
     const name=sec.visited?sec.name.toUpperCase():"UNCHARTED";
     const lines=[];
-    if(here) lines.push({t:"YOU ARE HERE",fs:fsY,ls:1.5,cls:"gmly"});
+    if(here) lines.push({t:"▼ YOU ARE HERE",fs:fsY,ls:1.2,cls:"gmly"});
     lines.push({t:name,fs:sec.visited?fsN:fsN-2,ls:big?1:.4,cls:sec.visited?(here?"gmln gmlhere":"gmln"):"gmln gmlunk"});
     /* zoomed in: "HARD · COMBAT LV 12–15"; otherwise the short form "T3 · COMBAT 12–15" */
     if(detail||here) lines.push({t:big?T.name+" · "+mapLvTxt(T):gmShortLv(i),fs:fsL,ls:big?.6:.3,cls:"gmll",col:T.col});
@@ -18165,19 +18249,20 @@ function gmBuild(W,H){
     const tc=T.col;
     labels+=`<g class="gmlabel${here?' gmlhere':''}" data-sec="${i}">`+
       `<rect x="${best[0].toFixed(1)}" y="${best[1].toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"
-        fill="#030b12" fill-opacity=".82" stroke="${here?'#ffffff':tc}" stroke-opacity="${here?.85:.45}" stroke-width="1"/>`;
+        fill="#030b12" fill-opacity=".82" stroke="${here?'#ffffff':tc}" stroke-opacity="${here?.95:.45}" stroke-width="${here?1.8:1}"/>`+(here?yahBand(best,w,lines):"");
     let ty=best[1]+3;
     for(const l of lines){ ty+=l.fs+3;
       labels+=`<text class="${l.cls}" x="${(best[0]+w/2).toFixed(1)}" y="${(ty-3).toFixed(1)}" text-anchor="middle" font-size="${l.fs}"
         letter-spacing="${l.ls}"${l.col?` fill="${l.col}"`:''}>${l.t}</text>`; }
     labels+=`</g>`;
   }
+  const yahE=gmShown(ship.sector)?yahGmEdge(P(ship.sector),W,H):"";
   const svg=`<svg class="gmsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;height:100%;display:block"><defs>${defs}</defs>`+
-    s+nodes+labels+`</svg>`;
+    s+nodes+labels+yahE+`</svg>`;
   return {svg,pills,S,R,detail};
 }
 const GM_CTL=`<div class="gmctl"><button data-gmz="in" title="Zoom in">+</button><button data-gmz="out" title="Zoom out">−</button>`+
-  `<button data-gmz="fit" title="Show the whole galaxy">⤢</button><button data-gmz="me" title="Centre on your ship">◎</button></div>`;
+  `<button data-gmz="fit" title="Show the whole galaxy">⤢</button><button data-gmz="me" class="gmme" title="Find your ship"><svg width="18" height="18" viewBox="-11 -26 22 28"><polygon points="0,0 -10,-14 -4,-14 -4,-24 4,-24 4,-14 10,-14" fill="#ffffff"/></svg></button></div>`;
 function renderGmap(){
   const box=$("gmapsvg");
   const secretKnown=sectors[SECRET_SECTOR].visited;
@@ -18186,7 +18271,7 @@ function renderGmap(){
   const myT=MAP_TIERS.find(T=>myLv>=T.lv[0]&&myLv<=T.lv[1])||MAP_TIERS[MAP_TIERS.length-1];
   $("gmapsub").innerHTML=
     `<span class="gmchip">CHARTED <b>${visitedCount} / ${secretKnown?SECTOR_COUNT:SECTOR_COUNT-1}</b></span>`+
-    `<span class="gmchip">YOU ARE IN <b>${sectors[ship.sector].name.toUpperCase()}</b></span>`+
+    `<span class="gmchip yahchip" onclick="yahFindMe()" title="Find your ship">YOU ARE IN <b>${sectors[ship.sector].name.toUpperCase()}</b></span>`+
     `<span class="gmchip" style="--tc:${myT.col}">YOUR COMBAT LEVEL <b>${myLv}</b></span>`;
   const W=(box&&box.clientWidth>0)?box.clientWidth:1200, H=(box&&box.clientHeight>0)?box.clientHeight:600;
   wpGmapChrome();
@@ -18400,7 +18485,7 @@ function gmLoop(now){
       if(a==="in") gmZoomAt(1.5,GM.W/2,GM.H/2);
       else if(a==="out") gmZoomAt(1/1.5,GM.W/2,GM.H/2);
       else if(a==="fit"){ const b=gmBounds(); GM.k=1; GM.cx=(b.x0+b.x1)/2; GM.cy=(b.y0+b.y1)/2; gmRequest(); }
-      else if(a==="me"){ const p=SECTOR_LAYOUT[ship.sector]; GM.cx=p[0]; GM.cy=p[1]; GM.k=Math.max(GM.k,Math.min(GM.kmax,90/GM.fk)); gmRequest(); }
+      else if(a==="me"){ yahFindMe(); }
       if(typeof SND!=="undefined"&&SND.click) SND.click();
       return; }
     if(GM.moved){ ev.stopPropagation(); ev.preventDefault(); GM.moved=false; }
@@ -18420,7 +18505,7 @@ function gmLoop(now){
   /* every opening starts from the default view and runs the backdrop while the map is up */
   const prev=toggleGmap;
   toggleGmap=function(){
-    if(!gmapOpen) GM.k=null;
+    if(!gmapOpen){ GM.k=null; GM.yahT=(typeof performance!=="undefined")?performance.now():0; }
     const r=prev.apply(this,arguments);
     if(gmapOpen&&!GM.raf&&!GM.still) GM.raf=requestAnimationFrame(gmLoop);
     return r;
@@ -18604,6 +18689,49 @@ function gateExitSpot(si,g){
            y:clamp(g.y-Math.sin(b)*GATE_EXIT_D,700,SEC_SIZE-700),
            angle:Math.atan2(-Math.sin(b),-Math.cos(b)) };
 }
+/* sf-gate-camera v2 */
+/* gate exit transition: flash over the cut, warp streaks + wide FOV that settle,
+   a small roll, camera pulled back and lifted then eased onto the ship */
+var SFGC=null;
+const GATE_CAM_T=1.0, GATE_CAM_BACK=420, GATE_CAM_CLEAR=300;
+function sfGateFlash(){
+  let el=document.getElementById("sfgateflash");
+  if(!el){ el=document.createElement("div"); el.id="sfgateflash";
+    el.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;"+
+      "background:radial-gradient(ellipse at 50% 55%,rgba(225,250,255,.95) 0%,rgba(110,200,255,.55) 35%,rgba(20,60,120,0) 75%)";
+    document.body.appendChild(el); }
+  try{ if(matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
+  el.style.transition="none"; el.style.opacity=".85";
+  void el.offsetWidth;
+  el.style.transition="opacity .38s cubic-bezier(.2,.7,.3,1)"; el.style.opacity="0";
+}
+function sfGateCamStart(gate){
+  camYaw=0; camInit=false;
+  SFGC={t:0,first:true,gx:gate&&isFinite(gate.x)?gate.x:null,gy:gate&&isFinite(gate.y)?gate.y:null,
+    roll:(Math.random()<.5?-1:1)*.26, w:1};
+  try{ streakOpacity=.9; }catch(e){}
+  try{ camera.fov=82; camera.updateProjectionMatrix(); }catch(e){}
+  try{ sfGateFlash(); }catch(e){}
+}
+function sfGateCamTick(dt,tp,tl){
+  const G=SFGC; if(!G) return;
+  const done=()=>{ SFGC=null; };
+  if(camMode!==0 || Math.abs(camYaw)>.03 || ship.dead){ done(); return; }
+  const a=ship.angle+camYaw, ca=Math.cos(a), sa=Math.sin(a);
+  if(G.first){ G.first=false;
+    /* pull back as far as GATE_CAM_BACK allows, keeping clear of the exit gate */
+    const d0=Math.hypot(tp.x-ship.x,tp.z-ship.y); let ex=GATE_CAM_BACK;
+    if(G.gx!==null) while(ex>0 && Math.hypot(ship.x-ca*(d0+ex)-G.gx, ship.y-sa*(d0+ex)-G.gy)<GATE_CAM_CLEAR) ex-=20;
+    G.ex=Math.max(0,ex); G.lift=60+G.ex*.35;
+  } else G.t+=dt;
+  const u=clamp(G.t/GATE_CAM_T,0,1), w=(1-u)*(1-u)*(1-u);   /* ease-out: quick start, soft landing */
+  camPos.set(tp.x-ca*G.ex*w, tp.y+G.lift*w, tp.z-sa*G.ex*w);
+  camLook.copy(tl);
+  G.w=w;
+  if(u>=1) done();
+}
+/* a quick barrel roll out of the gate that unwinds with the glide */
+function sfGateCamRoll(){ const G=SFGC; if(G&&!G.first&&G.w>0) camera.rotateZ(G.roll*G.w*G.w); }
 function jumpGate(g){
   const target=sectors[g.to];
   ship.sector=g.to;
@@ -18619,6 +18747,7 @@ function jumpGate(g){
   } else toast("JUMPED TO "+target.name.toUpperCase());
   spawnEnemies(target);
   showSector(g.to);
+  sfGateCamStart(g.link);
   onJumpQuestHook(g.to);
   updateHud(true);
   saveGame(false);
@@ -19782,7 +19911,7 @@ async function saveGameCore(showToast){
     husks:sectors.map(sc=>sc.husks&&sc.husks.length?sc.husks.map(h=>({a:h.alive?1:0,t:h.respawnAt,y:h.yield})):[]),
     shadow:shadowGateOpen?1:0,
     playSecs:Math.floor(ship.playSecs||0), playSince:ship.playSince||0, playPartial:ship.playPartial?1:0,
-    captainName:ship.captainName||"", shipName:ship.shipName||"", shipTier:ship.shipTier|0, distress:ship.distress||null, sftMig:ship.sftMig||null,
+    captainName:ship.captainName||"", shipName:ship.shipName||"", shipTier:ship.shipTier|0, distress:ship.distress||null, sftMig:ship.sftMig||null, balv:1,
     boss:sectors.map(sc=>sc.bossKilledAt||0),
     itemUid,
     jubilee:ship.jubilee||null,
@@ -21322,7 +21451,7 @@ function killEnemy(sec,e){
     toast("BOUNTY CLAIMED: "+e.name.toUpperCase(),"var(--hud-amber)");
     saveGame(false);
   }
-  addXp("combat",Math.round(e.xp));
+  addXp("combat",Math.round(e.xp*sfKillXpMul(sec)));
   SND.explosion();
   spawnParticles(sec,e.x,e.y,e.h,"#ffaa55",20);
   spawnParticles(sec,e.x,e.y,e.h,"#fff2cc",8);
@@ -21777,6 +21906,7 @@ function syncScene(dt){
   if(!camInit){ camPos.copy(targetPos); camLook.copy(targetLook); camInit=true; }
   const k=clamp((camMode===0?5:3)*dt,0,1);
   camPos.lerp(targetPos,k); camLook.lerp(targetLook,k);
+  try{ sfGateCamTick(dt,targetPos,targetLook); }catch(err){ SFGC=null; }   /* sf-gate-camera */
   camera.position.copy(camPos);
   /* impact shake */
   camShake*=Math.pow(.02,dt);
@@ -21790,6 +21920,7 @@ function syncScene(dt){
   camera.fov += (wantFov-camera.fov)*clamp(4*dt,0,1);
   camera.updateProjectionMatrix();
   try{ SFR.keepShipClear(camera,camLook,ship,camMode); }catch(e){}
+  try{ sfGateCamRoll(); }catch(err){}   /* sf-gate-camera */
   starShell.position.copy(camera.position);
 
   /* warp star-streaks around the camera */
@@ -25196,6 +25327,7 @@ const SFZ=(function(){
     try{ SND.jump(); }catch(e){}
     spawnEnemies(back);
     showSector(T.entrySector);
+    try{ sfGateCamStart(g); }catch(e){}
     updateHud(true);
     try{ saveGame(false); }catch(e){}
     toast(reason==="defeat"?"THE ARENA CASTS YOU OUT — HULL RESTORED, NOTHING LOST. THE GATE WILL LET YOU TRY AGAIN"
@@ -29812,7 +29944,7 @@ const SFSHIP=(()=>{
       let refund=0; const b=(data&&data.bought)||[];
       PLATING_REFUND.forEach((c,i)=>{ if(b.includes(i)) refund+=c; });
       if(refund){ ship.credits+=refund; pendingToast="HULL PLATING REFUNDED: \u232C"+refund.toLocaleString()+" \u2014 HULL NOW COMES WITH YOUR SHIP"; }
-      let old=HOLD_BASE; for(const t of HOLD_TIERS) if(overallLvl()>=t.lv) old+=t.slots;
+      let old=HOLD_BASE; for(const t of HOLD_TIERS) if(sfOldOverallLvl()>=t.lv) old+=t.slots;
       ship.sftMig={hold:old>(TIER_HOLD[ship.shipTier]||24)?old:0, refund};
     }
     applyHull(false);
@@ -30340,6 +30472,48 @@ function sfRenderGuard(){
   };
 }
 
+
+/* SF BALANCE v1 runtime */
+const SF_BAND_TOP=[2,6,10,14,18,21,25];   /* top combat level of each map tier band (SAFE..DEADLY) */
+let sfLowXpSector=-1;
+function sfKillXpMul(sec){
+  let T=sec&&sec.tier!==undefined?sec.tier:tierOf(sec?sec.idx:0);
+  T=Math.max(0,Math.min(6,T|0));
+  const over=lvlOf(ship.xp.combat)-SF_BAND_TOP[T];
+  if(over<=0) return 1;
+  const m=Math.max(.1,1-.2*over);
+  if(sec&&sfLowXpSector!==sec.idx){ sfLowXpSector=sec.idx;
+    try{ toast("YOU OUT-LEVEL THIS SPACE — KILLS HERE GIVE "+Math.round(m*100)+"% XP","var(--hud-cyan-dim)",3.2); }catch(e){} }
+  return m;
+}
+/* once per save: hand back overspent skill points, move gear above the new levels to the hold */
+function sfBalanceMigrate(data){
+  if(data&&data.balv>=1){ ship.balv=data.balv; return; }
+  ship.balv=1;
+  const xp=ship.xp||{};
+  if(!((xp.combat||0)+(xp.trade||0)+(xp.explore||0))) return;
+  const msgs=[];
+  const oldOv=sfOldOverallLvl(), newOv=overallLvl();
+  if(newOv<oldOv) msgs.push("LEVELS RECOUNTED: OVERALL "+oldOv+" \u2192 "+newOv);
+  try{ if(typeof treeSpent==="function" && treeSpent()>treeEarned()){
+    const n=treeSpent(); ship.tree={};
+    msgs.push(n+" SKILL POINTS HANDED BACK \u2014 PRESS I, THEN SKILLS"); } }catch(e){ console.warn(e); }
+  let moved=0;
+  for(const slot in (ship.equip||{})){
+    const it=ship.equip[slot]; if(!it||canEquip(it)) continue;
+    if(holdFree()>0){ ship.hold.push({kind:"item",item:it}); ship.equip[slot]=null; moved++; }
+  }
+  if(moved){ try{ applyEquip(); }catch(e){ console.warn(e); }
+    msgs.push(moved+" FITTING"+(moved>1?"S":"")+" ABOVE YOUR LEVEL MOVED TO THE HOLD"); }
+  if(msgs.length) setTimeout(()=>{ try{ toast("BALANCE UPDATE \u2014 "+msgs.join(" \u00b7 "),"var(--hud-amber)",9,false); }catch(e){} },1500);
+}
+{
+  const _sfBalLoad=loadGame;
+  loadGame=function(data){ const r=_sfBalLoad.apply(this,arguments); try{ sfBalanceMigrate(data||{}); }catch(e){ console.warn(e); }
+    /* the hold size is worked out before the ship-tier step sets its floor; refresh it once everything has loaded */
+    try{ ship.holdMax=Math.max(ship.holdMax||0,holdMaxFor()); }catch(e){ console.warn(e); }
+    return r; };
+}
 </script>
 <script>
 /* full screen + install (v5.44.0): touch devices whose browser allows full screen get a FULL SCREEN
@@ -30900,6 +31074,91 @@ body.touch #ttop .tbtn.sflocker svg{width:66%;height:66%}
   }
   window.sfHudIconsTick=tick;
   setInterval(tick,250);
+})();
+</script>
+<!-- racial abilities in the boon area (sf-racial-buff-icons v1) -->
+<script>
+/* sf-racial-buff-icons v1 */
+/* racial abilities in the boon area (Ian, Dec 21): while one of your racial abilities runs,
+   it shows as its own round icon in the boon area under the radar, next to the boons, on
+   every device. Same look as a boon: the ability's own glyph in its kind colour, a ring and
+   the icon that fade as its time runs out, the seconds left in the middle, and a tooltip
+   (mouse) with its name, what it does at your rank and the time left. Racial icons sit first,
+   boons after them. Icons only show while an ability is active; nothing changes in play. */
+(function(){
+  var els={}, top={};
+  function kindCol(S){
+    try{ if(typeof SKILL_KIND_COL!=="undefined"&&SKILL_KIND_COL[S.kind]) return SKILL_KIND_COL[S.kind]; }catch(e){}
+    return "#7be0ff";
+  }
+  function box(){
+    var b=document.getElementById("sfboons");
+    if(!b){ if(!document.body) return null;
+      b=document.createElement("div"); b.id="sfboons"; document.body.appendChild(b); }
+    return b;
+  }
+  function tipFor(id,col){
+    var S=SKILLS[id]||{}, t=0, r=1, desc="";
+    try{ t=(ship.skT&&ship.skT[id])||0; }catch(e){}
+    try{ r=skillRank(id)||1; }catch(e){}
+    try{ desc=skillDescAt(id,r); }catch(e){}
+    return '<h4 style="color:'+col+'">'+(S.name||id)+'</h4>'+
+      '<div style="color:'+col+';font-size:9px;letter-spacing:2px;margin-bottom:3px">RACIAL ABILITY · '+String(S.kind||"").toUpperCase()+'</div>'+
+      '<div style="color:#9fc4d4">'+desc+'</div>'+
+      '<div class="tipfit" style="margin-top:4px">RANK '+r+' · '+Math.max(0,Math.ceil(t))+'s REMAINING</div>';
+  }
+  function make(id){
+    var S=SKILLS[id], col=kindCol(S);
+    var e=document.createElement("div"); e.className="sfboon sfrace"; e.setAttribute("role","img");
+    e.setAttribute("data-sid",id);
+    e.style.color=col;
+    var svg=""; try{ if(typeof SKILL_ICONS!=="undefined"&&SKILL_ICONS[S.icon]) svg=SKILL_ICONS[S.icon](col); }catch(err){}
+    e.innerHTML=svg;
+    e._sft=document.createElement("span"); e._sft.className="sfbt"; e.appendChild(e._sft);
+    if(typeof showTip==="function"){
+      e.onmouseenter=function(ev){ e._hov=1; showTip(tipFor(id,col),ev); };
+      e.onmousemove=function(ev){ if(typeof moveTip==="function") moveTip(ev); };
+      e.onmouseleave=function(){ e._hov=0; if(typeof hideTip==="function") hideTip(); };
+    }
+    return e;
+  }
+  /* the abilities this captain has that are running right now, in key order */
+  function active(){
+    var out=[];
+    if(typeof ship==="undefined"||!ship||!ship.skT||typeof SKILLS==="undefined") return out;
+    var all=[]; try{ all=raceSkillAll(); }catch(e){}
+    for(var i=0;i<all.length;i++){ var id=all[i]; if(SKILLS[id]&&(ship.skT[id]||0)>0) out.push(id); }
+    return out;
+  }
+  function tick(){
+    var list=active(), b=box(); if(!b) return;
+    var seen={}, prev=null;
+    for(var i=0;i<list.length;i++){
+      var id=list[i], t=ship.skT[id]; seen[id]=1;
+      var e=els[id], fresh=!e;
+      if(fresh){ e=els[id]=make(id); top[id]=0; }
+      /* full = the time it was given (rank, Ace capstone), or more if a kill stretched it */
+      var full=0; try{ full=skillDur(id); }catch(err){}
+      if(fresh||t>top[id]) top[id]=t;
+      full=Math.max(full||0,top[id],.001);
+      /* racial icons first (key order), boons after them */
+      var want=prev?prev.nextSibling:b.firstChild;
+      if(e.parentNode!==b||(want!==e)) b.insertBefore(e,want);
+      prev=e;
+      var frac=Math.max(0,Math.min(1,t/full)), sec=Math.max(0,Math.ceil(t));
+      e.style.opacity=String(.3+.7*frac);
+      e.style.setProperty("--left",(frac*360).toFixed(0)+"deg");
+      var S=SKILLS[id];
+      e.setAttribute("aria-label",(S.name||id)+", racial ability, "+sec+" seconds left");
+      if(e._sft&&e._sft.textContent!==sec+"s") e._sft.textContent=sec+"s";
+    }
+    for(var k in els){ if(!seen[k]){ var x=els[k];
+      if(x._hov){ x._hov=0; try{ hideTip(); }catch(e){} }   /* gone under the cursor: no stuck tooltip */
+      if(x.parentNode) x.parentNode.removeChild(x);
+      delete els[k]; delete top[k]; } }
+  }
+  window.sfRacialBuffTick=tick;
+  setInterval(function(){ try{ tick(); }catch(e){} },200);
 })();
 </script>
 </body>
