@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.56.0 pre-alpha · build 139</title>
+<title>Stellar Frontier v5.56.1 pre-alpha · build 140</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1358,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.56.0-pre-alpha · b139</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.56.1-pre-alpha · b140</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -8392,7 +8392,7 @@ function startPoiEvent(sec,poi){
       let er=rollEnemyRarity();
       if(T<=1) er=Math.min(er,0);
       else if(T<=3) er=Math.min(er,1);
-      const e=spawnEventEnemy(sec,pick(mix),Math.max(1,T),er,
+      const e=spawnEventEnemy(sec,pick(sfEvMix(def,mix)),Math.max(1,T),er,
         poi.x+Math.cos(a)*rand(600,950), poi.y+Math.sin(a)*rand(600,950),
         {cls, hullMul:T<=1?1:1.15, anchor:{x:poi.x,y:poi.y}});
       /* keep them on the nav point instead of chasing the player across the sector */
@@ -11419,11 +11419,11 @@ function trackWaypointsHere(sec){
    galaxy map (click or tap a sector, then SET WAYPOINT). A new one replaces the old one.
    It guides like the saga marker: a 3D beacon on the spot, an arrow around the ship with the
    distance, the minimap icon, the gate to take on the sector map and the route on the galaxy
-   map. v2 (Ian, Dec 20): it stays set after you reach it or change sector, until you clear it
-   or set a new one; the minimap and both maps show it as a pink bullseye (v4), unlike any mission icon.
+   map. v2 (Ian, Dec 20): it stays set when you change sector on the way; since Dec 22 it clears
+   when you reach it (the spot, or the sector for a galaxy-map waypoint), or when you clear it or set a new one; the minimap and both maps show it as a pink bullseye (v4), unlike any mission icon.
    Kept in the save slot as ship.waypoint = {sector,x,y,label}. */
 const WP_COL="#ff4fd8";
-const WP_REACH=350;              /* within this of the spot you have arrived (notice once; the waypoint stays) */
+const WP_REACH=350;              /* within this of the spot you have arrived (notice, then the waypoint clears) */
 const WP_SMAP={W:840,H:600,pad:20};   /* same box as renderSmap */
 const WPG={pin:false, beacon:null, ptr:null, smapHooked:false, gmapHooked:false};
 function wpClean(w){
@@ -11461,8 +11461,10 @@ function wpClear(silent){
 function wpReached(){
   const w=ship.waypoint; if(!w) return;
   const nm=wpName(w);
-  toast("WAYPOINT REACHED"+(nm&&nm!=="MARKED SPOT"?" · "+nm:"")+" · CLEAR IT ON THE MAP","var(--hud-green)",3);
+  /* SF WAYPOINT CLEAR v1 (Ian, Dec 22): reaching the waypoint clears it, from either map */
+  toast("WAYPOINT REACHED"+(nm&&nm!=="MARKED SPOT"?" · "+nm:""),"var(--hud-green)",3);
   try{ SND.questAccept(); }catch(e){}
+  wpClear(true);
 }
 /* a bullseye target centred on (x,y); v4 (Ian, Dec 20: "a target like a bullseye icon") */
 function wpTargetSvg(x,y,k,c,via,cls){
@@ -11632,9 +11634,10 @@ function wpTarget(){
 }
 function wpTick(dt){
   const w=ship.waypoint;
+  if(WPG.secI!==ship.sector){ WPG.secI=ship.sector; WPG.secT=0; } else WPG.secT=(WPG.secT||0)+(dt||0);
   /* arriving gives one notice; leaving (another sector, or twice the reach away) re-arms it */
   if(w){ const here=w.sector===ship.sector, d=(here&&w.x!=null)?Math.hypot(w.x-ship.x,w.y-ship.y):0;
-    if(here&&(w.x==null||d<WP_REACH)){ if(!WPG.arrived){ WPG.arrived=true; wpReached(); } }
+    if(here&&(w.x==null?WPG.secT>=1.5:d<WP_REACH)&&started&&!ship.dead){ if(!WPG.arrived){ WPG.arrived=true; wpReached(); } }
     else if(!here||d>WP_REACH*2) WPG.arrived=false; }
   else WPG.arrived=false;
   const t=wpTarget(), inTrial=(typeof trialActive==="function")&&trialActive();
@@ -21071,7 +21074,7 @@ function update(dt){
       $("bosshp").style.width=Math.max(0,boss.hull/boss.hullMax*100)+"%";
     } else if(poiEvent){
       bb.style.display="block";
-      $("bossname").textContent=poiEvent.def.label;
+      $("bossname").textContent=poiEvent.def.label+(typeof sfEvClock==="function"?sfEvClock(poiEvent):"");
       $("bosshp").style.width=clamp((poiEvent.prog||0)*100,0,100)+"%";
     } else bb.style.display="none";
   }
@@ -25015,7 +25018,7 @@ const SFZ=(function(){
   };
   function bossKilled(sec,e){
     const i=sec.idx, b=bossD(i), first=!b.gear;
-    b.kills++; b.at=Date.now();
+    b.kills++; b.at=Date.now(); try{ delete SF_BOSS_WOUND[i]; }catch(err){}
     const drop=first||Math.random()<.2;
     if(drop){ b.gear=1; sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"item",item:uniqueItem(i)}); }
     toast(e.name.toUpperCase()+" FALLS"+(drop?" — "+ZONES[i].boss.gear.name.toUpperCase()+" DROPPED":"")+" · BACK IN 1 HOUR","#ff8a3d",6,true);
@@ -25036,10 +25039,12 @@ const SFZ=(function(){
     if(e && !sec.enemies.includes(e)) e=bossLive[i]=null;
     if(!e && dL<SPOT_MIN && !playerSafe && Z.bossReady(i)){
       e=bossLive[i]=makeBoss(sec,z.boss,tierOfZ(i),L.x+rand(-300,300),L.y+rand(-300,300),{color:z.color});
+      try{ sfBossWoundApply(i,e); }catch(err){}
       toast("⚠ "+z.boss.name.toUpperCase()+" — "+z.boss.intro.toUpperCase(),"var(--hud-red)",5);
       try{ SND.hail(); }catch(err){}
     } else if(e && dL>SPOT_MIN+4500 && !(window.SFB&&SFB.holds&&SFB.holds(e))){
-      /* out of reach: it returns to its lair whole, and the pirate raids are free to come again */
+      /* out of reach: it returns to its lair, and the pirate raids are free to come again (SFSAP: it keeps its wounds for a minute) */
+      try{ sfBossWoundKeep(i,e); }catch(err){}
       const ix=sec.enemies.indexOf(e); if(ix>=0) sec.enemies.splice(ix,1);
       for(let k=sec.enemies.length-1;k>=0;k--) if(sec.enemies[k].zcOwner===e) sec.enemies.splice(k,1);
       bossLive[i]=null;
@@ -25047,6 +25052,7 @@ const SFZ=(function(){
   }
   function dropOffscreenBosses(){
     for(const k in bossLive){ const e=bossLive[k]; if(!e) continue; if(+k===ship.sector) continue;
+      try{ sfBossWoundKeep(+k,e); }catch(err){}
       const sec=sectors[k]; if(sec){ const ix=sec.enemies.indexOf(e); if(ix>=0) sec.enemies.splice(ix,1);
         for(let j=sec.enemies.length-1;j>=0;j--) if(sec.enemies[j].zcOwner===e) sec.enemies.splice(j,1); }
       bossLive[k]=null; }
@@ -31657,7 +31663,7 @@ function sfPlaceLore(){
     const occ=[];
     if(sec.station) occ.push([sec.station.x,sec.station.y,STATION_SHIELD_R+400]);
     for(const g of sec.gates) occ.push([g.x,g.y,900]);
-    for(const p of (sec.pois||[])) occ.push([p.x,p.y,(p.size||300)+450]);
+    for(const p of (sec.pois||[])) occ.push([p.x,p.y,Math.max((p.size||300)+450,sfLoreReach(p)-100)]);
     if(sec.vault) occ.push([sec.vault.x,sec.vault.y,900]);
     if(sec.raceNpc) for(const n of sec.raceNpc.npcs) occ.push([n.x,n.y,900]);
     if(sec.rescue) for(const g of sec.rescue.givers){ occ.push([g.giver.x,g.giver.y,700]); occ.push([g.site.x,g.site.y,700]); }
@@ -31668,13 +31674,14 @@ function sfPlaceLore(){
       const P=(sec.pois||[]).find(p=>p.name===np.poiName);
       if(!P){ placed.push([np.x,np.y]); continue; }
       let half=P.size||300; try{ const t=SFR.sizeOf(P.name); if(t&&t.w) half=Math.max(half,t.w/2); }catch(e){}
+      const reachR=sfLoreReach(P,half);
       const rng=mulberry(((np.seed>>>0)^0x5f3759df)>>>0);
       const a0=rng()*TAU; let best=null;
       for(let ring=0;ring<4&&!best;ring++) for(let k=0;k<12&&!best;k++){
-        const a=a0+k*TAU/12, R=half+700+ring*450, x=P.x+Math.cos(a)*R, y=P.y+Math.sin(a)*R;
+        const a=a0+k*TAU/12, R=reachR+200+ring*450, x=P.x+Math.cos(a)*R, y=P.y+Math.sin(a)*R;
         if(x<1500||y<1500||x>SEC_SIZE-1500||y>SEC_SIZE-1500) continue;
         if(occ.some(o=>Math.hypot(x-o[0],y-o[1])<o[2]&&!(o[0]===P.x&&o[1]===P.y))) continue;
-        if(Math.hypot(x-P.x,y-P.y)<half+500) continue;
+        if(Math.hypot(x-P.x,y-P.y)<reachR) continue;
         if(placed.some(q=>Math.hypot(x-q[0],y-q[1])<1400)) continue;
         best=[x,y];
       }
@@ -31713,7 +31720,7 @@ function sfAmbushWave(sec,poi,count){
   for(let i=0;i<count;i++){
     const a=rand(0,TAU); let er=rollEnemyRarity();
     if(T<=1) er=Math.min(er,0); else if(T<=3) er=Math.min(er,1);
-    const e=spawnEventEnemy(sec,pick(mix),Math.max(1,T),er,poi.x+Math.cos(a)*rand(700,1100),poi.y+Math.sin(a)*rand(700,1100),
+    const e=spawnEventEnemy(sec,pick(sfEvMix(POI_EVENTS[poi.name],mix)),Math.max(1,T),er,poi.x+Math.cos(a)*rand(700,1100),poi.y+Math.sin(a)*rand(700,1100),
       {cls, hullMul:T<=1?1:1.15, anchor:{x:poi.x,y:poi.y}});
     if(e){ e.anchorR=1500; e.px=poi.x; e.py=poi.y; }
   }
@@ -31847,37 +31854,44 @@ function sfBalanceMigrate(data){
 var SF_LAIR_POI=6600, SF_LAIR_GATE2=8000;
 var SF_LAIR_LOG={};
 function sfLairAway2(sec,out,cand){
+  /* SFSAP 1: the lair spot must also be open space (the same clearance test the zone sites use) and away from every
+     ore and gas field, so captains mining a belt aren't pulled into the boss fight. Prefers 4,000 from any field's
+     edge, then 2,600, then 1,200. */
   const o=sfLairAway(sec,out,cand); if(!o.length) return o;
   const G=(sec.gates||[]).map(g=>[g.x,g.y]), P=(sec.pois||[]).map(p=>[p.x,p.y,0]);
   if(sec.station) P.push([sec.station.x,sec.station.y,0]);
-  /* the travelling Jubilee carnival's shield bubble in every sector on its route (hostiles are kept out of it and the
-     boss pull is blocked inside it), measured from its edge */
   const JB=[];
   try{ if(window.SFJ&&SFJ.route&&SFJ.route().includes(sec.idx)){ const J=SFJ.site(sec.idx); if(J){ P.push([J.x,J.y,SFJ.bubbleR||0]); JB.push([J.x,J.y,SFJ.bubbleR||0]); } } }catch(e){ console.warn(e); }
+  const F=(sec.fields||[]).map(f=>[f.x,f.y,f.radius||0]);
   const md=(c,L)=>{ let m=1e9; for(const q of L) m=Math.min(m,Math.hypot(c[0]-q[0],c[1]-q[1])-(q[2]||0)); return m; };
-  const okG=c=>md(c,G)>=SF_LAIR_GATE2, score=c=>md(c,P);
+  const okG=c=>md(c,G)>=SF_LAIR_GATE2, score=c=>md(c,P), fgap=c=>md(c,F), open=c=>(c[2]===undefined?0:c[2])>=SF_LAIR_OPEN;
   const from=[o[0][0],o[0][1]];
-  if(score(o[0])>=SF_LAIR_POI&&okG(o[0])){ SF_LAIR_LOG[sec.idx]={from,to:from,poi:Math.round(score(o[0])),moved:false}; return o; }
+  if(score(o[0])>=SF_LAIR_POI&&okG(o[0])&&fgap(o[0])>=SF_LAIR_FIELD[0]&&open(o[0])){
+    SF_LAIR_LOG[sec.idx]={from,to:from,poi:Math.round(score(o[0])),field:Math.round(fgap(o[0])),moved:false}; return o; }
   const keep=o.slice(1).map(c=>[c[0],c[1]]);
+  const C=(cand||[]).filter(c=>open(c)&&c[0]>=4000&&c[1]>=4000&&c[0]<=SEC_SIZE-4000&&c[1]<=SEC_SIZE-4000);
   let best=null,bs=-1;
-  /* prefer 11,500 (then 9,000) from the race start, so the ring course (about 4,500 out from it) stays out of the boss spawn range */
-  for(const raceGap of [11500,9000,2500]){
-    for(let x=4000;x<=SEC_SIZE-4000;x+=500) for(let y=4000;y<=SEC_SIZE-4000;y+=500){
-      const c=[x,y]; if(!okG(c)||(keep[0]&&md(c,[keep[0]])<SF_LAIR_POI)||(keep[1]&&md(c,[keep[1]])<raceGap)) continue;
-      const s=Math.min(score(c),md(c,G)); if(score(c)<SF_LAIR_POI) continue;
-      if(s>bs){ bs=s; best=c; } }
+  for(const fg of SF_LAIR_FIELD){
+    for(const raceGap of [11500,9000,2500]){
+      for(const c of C){
+        if(!okG(c)||fgap(c)<fg||(keep[0]&&md(c,[keep[0]])<SF_LAIR_POI)||(keep[1]&&md(c,[keep[1]])<raceGap)) continue;
+        if(score(c)<SF_LAIR_POI) continue;
+        const s=Math.min(score(c),md(c,G),fgap(c)+SF_LAIR_POI-fg);
+        if(s>bs){ bs=s; best=c; } }
+      if(best) break; }
     if(best) break; }
-  /* last resort for a crowded sector: never inside or near the carnival bubble (the boss leash is 3,400), 8,000 from gates,
-     3,000 from the arena gate, and otherwise as far from landmarks and the station as the sector allows */
-  if(!best){ let fs=score(o[0]);
-    for(let x=4000;x<=SEC_SIZE-4000;x+=500) for(let y=4000;y<=SEC_SIZE-4000;y+=500){
-      const c=[x,y]; if(!okG(c)||(JB.length&&md(c,JB)<3400+SF_LAIR_POI/2)||(keep[0]&&md(c,[keep[0]])<3000)) continue;
-      const s=score(c); if(s>fs){ fs=s; best=c; } } }
-  if(!best&&JB.length&&md(o[0],JB)<3400+SF_LAIR_POI/2) console.warn("SFCEL: lair still near the carnival in sector "+sec.idx);
-  if(best) o[0]=[best[0],best[1],o[0][2]];
-  SF_LAIR_LOG[sec.idx]={from,to:[o[0][0],o[0][1]],poi:Math.round(score(o[0])),moved:!!best};
+  /* last resort for a crowded sector: open space, never inside or near the carnival bubble, 8,000 from gates, 3,000
+     from the arena gate, outside every field, then as far from landmarks, the station and fields as the sector allows */
+  if(!best){ let fs=-1e9;
+    for(const c of C){
+      if(!okG(c)||(JB.length&&md(c,JB)<3400+SF_LAIR_POI/2)||(keep[0]&&md(c,[keep[0]])<3000)||fgap(c)<300) continue;
+      const s=Math.min(score(c),fgap(c)*2); if(s>fs){ fs=s; best=c; } } }
+  if(!best) console.warn("SFSAP: no open lair spot clear of fields in sector "+sec.idx);
+  if(best) o[0]=[best[0],best[1],best[2]];
+  SF_LAIR_LOG[sec.idx]={from,to:[o[0][0],o[0][1]],poi:Math.round(score(o[0])),field:Math.round(fgap(o[0])),moved:!!best};
   return o;
 }
+var SF_LAIR_FIELD=[4000,2600,1200], SF_LAIR_OPEN=400;
 /* 2: tier 1 arena bosses: no +60% boost, and scaled to stay beatable after the balance pass's tougher enemies */
 var SF_T1_ARENA_GUARD=1, SF_T1_ARENA_BOSS={dmg:1,hp:1};
 function sfT1Arena(e){
@@ -32854,6 +32868,351 @@ window.SFRESCUE=SFRESCUE;
   const baseTick=Z.tick;
   Z.tick=function(dt,sec,playerSafe){ baseTick(dt,sec,playerSafe); try{ V.tick(dt,sec,playerSafe); }catch(err){ console.warn(err); } };
 })();
+/* SF BOSS ADD LOOT v1: enemies that a boss brings into its fight (adds it calls for help, decoy copies,
+   the fragments an add splits into, and swarmlings a hive boss spills) drop no gear and no parts,
+   and a quarter of the usual credits. The boss's own reward and the arena reward are unchanged,
+   and so are regular enemies and arena guard waves. */
+(function(){
+  if(window.SFBAL) return;
+  const SFBAL=window.SFBAL={v:1, on:true, CREDIT_MUL:.25, R:90, stats:{adds:0,itemsCut:0,partsCut:0}};
+  const isAdd=e=>!!(e && !e.boss && !e.zc && (e.zcAdd || e.zcDecoy || e.sfdKid));
+  SFBAL.isAdd=isAdd;
+  const kill0=killEnemy;
+  killEnemy=function(sec,e){
+    if(!SFBAL.on || !isAdd(e) || !sec || !Array.isArray(sec.drops) || !sec.enemies || !sec.enemies.includes(e))
+      return kill0.apply(this,arguments);
+    const n0=sec.drops.length, ex=e.x, ey=e.y;
+    const r=kill0.apply(this,arguments);
+    try{
+      SFBAL.stats.adds++;
+      for(let k=sec.drops.length-1;k>=n0;k--){ const d=sec.drops[k];
+        if(!d || Math.abs(d.x-ex)>SFBAL.R || Math.abs(d.y-ey)>SFBAL.R) continue;
+        if(d.kind==="item"){ sec.drops.splice(k,1); SFBAL.stats.itemsCut++; }
+        else if(d.kind==="comp"){ sec.drops.splice(k,1); SFBAL.stats.partsCut++; }
+        else if(d.kind==="credits") d.credits=Math.max(1,Math.round((d.credits||0)*SFBAL.CREDIT_MUL));
+      }
+    }catch(err){ console.warn(err); }
+    return r;
+  };
+})();
+/* SFSAP: Sapphire Drift audit fixes v1 (daily AI pilot audit, cycle 2; all game-wide) */
+/* 2: a zone boss keeps the damage it took for a minute after it leaves (you died, warped away or left the sector),
+   so a near win isn't wiped; killing it clears the record */
+var SF_BOSS_WOUND={}, SF_BOSS_WOUND_MS=60000;
+function sfBossWoundKeep(i,e){
+  if(!e||!(e.hullMax>0)||!(e.hull>0)) return;
+  const f=e.hull/e.hullMax; if(f>=.999){ delete SF_BOSS_WOUND[i]; return; }
+  SF_BOSS_WOUND[i]={f, at:Date.now()};
+}
+function sfBossWoundApply(i,e){
+  const w=SF_BOSS_WOUND[i]; if(!w||!e) return; delete SF_BOSS_WOUND[i];
+  if(Date.now()-w.at>SF_BOSS_WOUND_MS) return;
+  e.hull=Math.max(1,e.hullMax*w.f);
+  try{ toast(e.name.toUpperCase()+" IS STILL WOUNDED · "+Math.round(w.f*100)+"% HULL","#ff8a3d",3); }catch(err){}
+}
+/* 3: tier 1 arenas: wave guards and the arena boss deal a quarter less damage (two tier 1 arenas in a row beat
+   captains at the top of their recommended levels) */
+SF_T1_ARENA_GUARD=.75; SF_T1_ARENA_BOSS={dmg:.75,hp:1};
+/* 4: an ambush's 150 s clock shows on the event bar and stops while you're more than 4,500 from the site (healing
+   at the station, or after a death), so stepping back doesn't fail it */
+var SF_AMB_LIMIT=150, SF_AMB_AWAY=4500;
+function sfAmbAway(ev){ return !ev.poi||ship.dead||docked||dist(ship.x,ship.y,ev.poi.x,ev.poi.y)>SF_AMB_AWAY; }
+function sfAmbTimed(ev){ return ev&&ev.def&&ev.def.t==="ambush"&&!ev.closing&&!(window.SFP&&SFP.ARENAS&&SFP.ARENAS[ev.poi&&ev.poi.name]); }
+{
+  const _sfsUPE=updatePoiEvent;
+  updatePoiEvent=function(dt){
+    const ev=poiEvent;
+    try{ if(sfAmbTimed(ev)&&ship.sector===ev.sec&&sfAmbAway(ev)) ev.t-=dt; }catch(e){}
+    return _sfsUPE.apply(this,arguments);
+  };
+}
+function sfEvClock(ev){
+  try{ if(!sfAmbTimed(ev)) return "";
+    if(sfAmbAway(ev)) return " · CLOCK STOPPED, RETURN TO THE SITE";
+    const s=Math.max(0,Math.ceil(SF_AMB_LIMIT-ev.t)); return " · "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" LEFT";
+  }catch(e){ return ""; }
+}
+/* 5: a landmark event can name its own enemy kind (sp); the crystal arch now wakes crystal Shardlings */
+function sfEvMix(def,mix){ return def&&Array.isArray(def.sp)&&def.sp.length?def.sp:mix; }
+if(POI_EVENTS["Geode Crystal Arch"]) POI_EVENTS["Geode Crystal Arch"].sp=["shardling"];
+/* 6: lore keepers stand outside a landmark's reach (where its E prompt shows), plus 400, so two prompts never share a spot */
+function sfLoreReach(P,half){
+  let h=half; if(h===undefined){ h=P.size||300; try{ const t=SFR.sizeOf(P.name); if(t&&t.w) h=Math.max(h,t.w/2); }catch(e){} }
+  let r=Math.max(P.r||0, Math.min(h+150,2600)+250);
+  try{ if(typeof poiReach==="function") r=Math.max(r,poiReach(P)); }catch(e){}
+  return Math.max(h+500, r+400);
+}
+/* SF ITEM PANEL v1: vendor red X on gear you can't equip + a cleaner item details card.
+   Appended to the end of the game script. Replaces itemTitleHtml (vendor rows) and wraps
+   tipForEntry (item cards only; ore, gas and parts keep the old card). SFIP.on=false restores both. */
+(function(){
+  if(window.SFIP) return;
+  const SFIP=window.SFIP={on:true};
+  const css=
+    ".sfip-icw{position:relative;display:inline-block;flex-shrink:0;line-height:0}"+
+    ".sfip-icw .sfip-x{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"+
+      "color:#ff3a2a;font-size:28px;font-weight:bold;text-shadow:0 0 6px #000;pointer-events:none;opacity:.85;line-height:1}"+
+    "#invtip:has(.sfip){width:292px;padding:0;background:#05121aF2;border-color:#24606b}"+
+    ".sfip{font-size:11px;line-height:1.35;letter-spacing:.4px;color:#cfe3ea}"+
+    ".sfip-hd{display:flex;gap:10px;align-items:center;padding:10px 12px 9px;border-bottom:1px solid #16343d;"+
+      "background:linear-gradient(90deg,var(--sfip-rc,#2a6f7a)22,transparent 75%)}"+
+    ".sfip-nm{font-size:13px;font-weight:700;letter-spacing:.8px;line-height:1.2}"+
+    ".sfip-sub{margin-top:3px;font-size:10px;color:#7f9aa6;display:flex;flex-wrap:wrap;gap:5px;align-items:center}"+
+    ".sfip-sub .ittype{margin:0}"+
+    ".sfip-chip{border:1px solid currentColor;border-radius:3px;padding:0 4px;font-size:9px;font-weight:700;line-height:13px}"+
+    ".sfip-hero{display:flex;align-items:baseline;justify-content:space-between;padding:9px 12px 2px}"+
+    ".sfip-big{font-size:26px;font-weight:700;color:#ffd166;line-height:1}"+
+    ".sfip-big small{font-size:11px;font-weight:600;color:#c9a24a;margin-left:5px;letter-spacing:1.5px}"+
+    ".sfip-hnote{padding:0 12px 4px;font-size:9.5px;color:#7f9aa6}"+
+    ".sfip-grid{display:grid;grid-template-columns:1fr auto 64px;column-gap:10px;row-gap:3px;padding:6px 12px 8px}"+
+    ".sfip-l{color:#7f9aa6;font-size:10px;letter-spacing:1px;align-self:center}"+
+    ".sfip-v{color:#e8f4f8;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}"+
+    ".sfip-d{text-align:right;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;align-self:center}"+
+    ".sfip-up{color:#7be07b}.sfip-dn{color:#ff6b5e}.sfip-eq{color:#4d6773}"+
+    ".sfip-perk{padding:0 12px 8px}"+
+    ".sfip-req{margin:0 12px 8px;padding:5px 8px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.8px;"+
+      "display:flex;justify-content:space-between;gap:8px}"+
+    ".sfip-req.ok{background:#0d2a1c;color:#7be07b;border:1px solid #1d553a}"+
+    ".sfip-req.bad{background:#2a0d0b;color:#ff6b5e;border:1px solid #6a221c}"+
+    ".sfip-req span:last-child{font-weight:600;opacity:.85}"+
+    ".sfip-ft{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;border-top:1px solid #16343d;"+
+      "font-size:10px;color:#6f8a96}"+
+    ".sfip-ft b{color:var(--hud-amber,#ffb84d);font-weight:700}"+
+    ".sfip-hint{padding:0 12px 9px;font-size:10px;color:var(--hud-amber,#ffb84d)}";
+  try{ if(!document.getElementById("sfip-css")){ const s=document.createElement("style"); s.id="sfip-css"; s.textContent=css; document.head.appendChild(s); } }catch(e){}
+
+  /* ---- 1. vendor rows: same red X as the fitting screen (same canEquip check), tidier text ---- */
+  const oldTitle=itemTitleHtml;
+  const keyStat=it=>{ const s=it.stats||{};
+    if(it.slot==="weapon") return '<b style="color:#ffd166">'+Math.round(weaponDPS(it)).toLocaleString()+' DPS</b>';
+    if(it.slot==="shield") return (s.cap||0)+' shield · '+(s.regen||0)+'/s recharge';
+    if(it.slot==="reactor") return (s.cap||0)+' energy · '+(s.regen||0)+'/s recharge';
+    if(it.slot==="engine") return (s.thrust||0)+' thrust · warp ×'+(s.warp||0);
+    if(it.slot==="miner") return (s.rate||0)+'/s mining · '+(s.range||0)+'m range';
+    return ""; };
+  itemTitleHtml=function(it){
+    if(!SFIP.on||!it) return oldTitle(it);
+    const R=RARITY[it.rarity], ok=canEquip(it);
+    const ic=itemIconSVG(it,38);
+    const req=SLOT_TRACK[it.slot]+' level '+gearLv(it);
+    return '<span style="display:flex;gap:9px;align-items:center"><span class="sfip-icw"'+(ok?'':' title="Your level is too low to fit this"')+'>'+ic+
+      (ok?'':'<span class="sfip-x">✕</span>')+'</span>'+
+      '<span><span style="color:'+R.css+';font-weight:600">'+it.name+'</span>'+itemTypeBadge(it.slot,it.wtype)+
+      '<span class="desc"><span style="color:#9fc4d4">T'+it.tier+'</span> · <span style="color:'+R.css+'">'+R.name+'</span> · '+keyStat(it)+
+      '<br><span style="color:'+(ok?'#6f8a96':'#ff6b5e')+'">'+(ok?'needs ':'✕ needs ')+req+'</span>'+sfzItemNote(it)+'</span></span></span>';
+  };
+
+  /* ---- 2. item details card ---- */
+  /* label, higher is better (+1) or lower (-1), unit, decimals; per slot so reload and mining rate read right */
+  const LAB={
+    weapon:{dmg:["DAMAGE",1,"",0],rate:["RELOAD",-1,"s",2],speed:["SHOT SPEED",1,"",0],energy:["ENERGY PER SHOT",-1,"",0],
+      range:["RANGE",1,"m",0],drain:["ENERGY DRAIN",-1,"/s",1],turn:["HOMING",1,"×",1]},
+    shield:{cap:["SHIELD CAPACITY",1,"",0],regen:["RECHARGE",1,"/s",1]},
+    engine:{thrust:["THRUST",1,"",0],warp:["WARP SPEED",1,"×",1],turn:["TURN RATE",1,"",1]},
+    reactor:{cap:["ENERGY CAPACITY",1,"",0],regen:["RECHARGE",1,"/s",1]},
+    miner:{rate:["MINING RATE",1,"/s",2],range:["RANGE",1,"m",0]},
+  };
+  const fmt=(v,d)=>{ const p=Math.pow(10,d); return (Math.round(v*p)/p).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:d}); };
+  function delta(v,fv,dir,d,u){
+    if(fv===undefined||fv===null) return '<span class="sfip-d"></span>';
+    const df=Math.round((v-fv)*Math.pow(10,d))/Math.pow(10,d);
+    if(!df) return '<span class="sfip-d sfip-eq">same</span>';
+    const good=df*dir>0;
+    return '<span class="sfip-d '+(good?'sfip-up':'sfip-dn')+'">'+(good?'▲':'▼')+' '+(df>0?'+':'−')+fmt(Math.abs(df),d)+u+'</span>';
+  }
+  function itemCard(it,mode){
+    const R=RARITY[it.rarity], slotView=mode==="slot", vendor=mode==="vendor";
+    const fitted=ship.equip[it.slot];
+    const cmp=(!slotView && fitted && fitted.uid!==it.uid) ? fitted : null;
+    const rc=(typeof RARITY_HEXCSS!=="undefined"&&RARITY_HEXCSS[it.rarity])||"#2a6f7a";
+    const ok=canEquip(it), need=gearLv(it), track=SLOT_TRACK[it.slot], have=lvlOf(ship.xp[track]);
+    let h='<div class="sfip" style="--sfip-rc:'+rc+'">';
+    h+='<div class="sfip-hd"><span class="sfip-icw">'+itemIconSVG(it,42)+(ok?'':'<span class="sfip-x">✕</span>')+'</span><div>'+
+      '<div class="sfip-nm" style="color:'+R.css+'">'+it.name.toUpperCase()+'</div>'+
+      '<div class="sfip-sub"><span class="sfip-chip" style="color:#9fc4d4">T'+it.tier+'</span>'+
+      '<span style="color:'+R.css+';font-weight:700">'+R.name+'</span><span>QUALITY '+it.quality+'%</span></div>'+
+      '<div class="sfip-sub">'+itemTypeBadge(it.slot,it.wtype)+'</div></div></div>';
+    const L=LAB[it.slot]||{};
+    if(it.slot==="weapon"){
+      const v=Math.round(weaponDPS(it)), you=Math.round(weaponDPSRace(it));
+      let d="";
+      if(cmp&&cmp.slot==="weapon") d=delta(v,Math.round(weaponDPS(cmp)),1,0,"");
+      h+='<div class="sfip-hero"><span class="sfip-big">'+v.toLocaleString()+'<small>DPS</small></span>'+d+'</div>';
+      h+='<div class="sfip-hnote">'+(DPS_HOW[it.wtype]||"")+(you!==v?' · '+you.toLocaleString()+' with your race bonus':'')+'</div>';
+    }
+    let rows="";
+    for(const k in it.stats){
+      if(it.slot==="weapon"&&k==="dps") continue;
+      const def=L[k]||(STAT_DEF[k]?[STAT_DEF[k][0],STAT_DEF[k][1],STAT_DEF[k][2],1]:[k.toUpperCase(),1,"",1]);
+      const v=it.stats[k];
+      rows+='<span class="sfip-l">'+def[0]+'</span><span class="sfip-v">'+fmt(v,def[3])+def[2]+'</span>'+
+        delta(v,cmp&&cmp.stats?cmp.stats[k]:undefined,def[1],def[3],def[2]);
+    }
+    if(rows) h+='<div class="sfip-grid">'+rows+'</div>';
+    const perk=sfzItemNote(it);
+    if(perk) h+='<div class="sfip-perk">'+perk+'</div>';
+    h+= ok ? '<div class="sfip-req ok"><span>✓ '+track.toUpperCase()+' LEVEL '+need+'</span><span>you: '+have+'</span></div>'
+           : '<div class="sfip-req bad"><span>✕ NEEDS '+track.toUpperCase()+' LEVEL '+need+'</span><span>you: '+have+'</span></div>';
+    const vs = slotView ? 'fitted now'
+      : cmp ? 'vs fitted: '+cmp.name
+      : fitted ? 'this is fitted' : 'no '+SLOT_LABEL[it.slot].toLowerCase()+' fitted';
+    h+= vendor ? '<div class="sfip-ft"><span>'+vs+'</span><span>price <b>⌬'+Math.round(it.value*1.6).toLocaleString()+'</b> · resells ⌬'+it.value.toLocaleString()+'</span></div>'
+               : '<div class="sfip-ft"><span>'+vs+'</span><span>value <b>⌬'+it.value.toLocaleString()+'</b></span></div>';
+    if(!vendor){
+      const hint = slotView ? 'CLICK MOUNT TO UNFIT'
+        : 'LEFT-CLICK: FIT'+(docked?' · RIGHT-CLICK: SELL':' · RIGHT-CLICK: JETTISON');
+      h+='<div class="sfip-hint">'+sfKeys(hint)+'</div>';
+    }
+    return h+'</div>';
+  }
+  SFIP.card=itemCard;
+  const oldTip=tipForEntry;
+  tipForEntry=function(e,mode){
+    if(!SFIP.on||!e||e.kind!=="item"||!e.item) return oldTip(e,mode);
+    try{ return itemCard(e.item,mode); }catch(err){ return oldTip(e,mode); }
+  };
+})();
+/* SF ITEM PANEL v1, part 2: new item icons. Shaded metal parts with glowing energy in the item type's
+   colour, on a dark tile lit by the rarity colour. Same 40x40 frame and call as the old icons.
+   Shared gradients and the glow filter live once in a hidden, always-rendered <svg> (no ids repeat). */
+(function(){
+  if(!window.SFIP||SFIP.icons) return;
+  const OLD=itemIconSVG;
+  const DEFS='<defs>'+
+    '<linearGradient id="sfic-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2833"/><stop offset="1" stop-color="#040b10"/></linearGradient>'+
+    '<linearGradient id="sfic-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f1f5"/><stop offset=".42" stop-color="#9fb6c1"/>'+
+      '<stop offset=".56" stop-color="#536975"/><stop offset="1" stop-color="#24323a"/></linearGradient>'+
+    '<linearGradient id="sfic-md" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d95a1"/><stop offset="1" stop-color="#1b272e"/></linearGradient>'+
+    '<radialGradient id="sfic-core" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'+
+    '<filter id="sfic-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3" result="b"/>'+
+      '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+    RARITY_HEXCSS.map((c,i)=>'<radialGradient id="sfic-r'+i+'" cx=".5" cy=".58" r=".62"><stop offset="0" stop-color="'+c+'" stop-opacity="'+(i?'.42':'.22')+'"/>'+
+      '<stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>').join('')+
+    '</defs>';
+  function ensureDefs(){
+    try{
+      if(document.getElementById("sfic-defs")) return;
+      const host=document.createElement("div"); host.id="sfic-defs";
+      host.style.cssText="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
+      host.innerHTML='<svg width="0" height="0" aria-hidden="true" focusable="false">'+DEFS+'</svg>';
+      document.body.appendChild(host);
+    }catch(e){}
+  }
+  ensureDefs();
+  const K='stroke="#02080b" stroke-width=".8" stroke-linejoin="round"';
+  const M='fill="url(#sfic-m)" '+K, MD='fill="url(#sfic-md)" '+K;
+  const glow=(inner)=>'<g filter="url(#sfic-glow)">'+inner+'</g>';
+  function art(it,A){
+    const t=Math.max(1,Math.min(6,it.tier||1)); let g="";
+    if(it.slot==="weapon"&&it.wtype==="beam"){
+      g+=glow('<rect x="22" y="18.6" width="15" height="2.8" rx="1.4" fill="'+A+'"/><rect x="22" y="19.5" width="14.5" height="1" fill="#fff" opacity=".85"/>');
+      if(t>=3) g+=glow('<path d="M24 20 L36 15.8 M24 20 L36 24.2" stroke="'+A+'" stroke-width=".7" opacity=".55"/>');
+      g+='<path d="M5 15.5 L17 13 L22 16.5 L22 23.5 L17 27 L5 24.5 Z" '+M+'/>';
+      g+='<path d="M7 18 L16 16.5 M7 22 L16 23.5" stroke="#02080b" stroke-width=".6" opacity=".6"/>';
+      if(t>=4) g+='<path d="M10 13.6 L15 9.5 L18 10.2 L16 13.3 Z" '+MD+'/><path d="M10 26.4 L15 30.5 L18 29.8 L16 26.7 Z" '+MD+'/>';
+      g+='<circle cx="22" cy="20" r="3.9" '+MD+'/>'+glow('<circle cx="22" cy="20" r="2.3" fill="'+A+'"/>')+'<circle cx="21.4" cy="19.3" r="1.1" fill="#fff" opacity=".9"/>';
+      if(t>=6) g+=glow('<circle cx="11" cy="20" r="1.6" fill="'+A+'"/>');
+    } else if(it.slot==="weapon"&&it.wtype==="missile"){
+      const one=(dx,dy,s)=>'<g transform="translate('+(dx+20)+' '+(dy+20)+') scale('+s+') translate(-20 -20) rotate(-32 20 20)">'+
+        glow('<ellipse cx="7.2" cy="20" rx="3.4" ry="1.9" fill="'+A+'"/><ellipse cx="6.4" cy="20" rx="1.6" ry=".9" fill="#fff"/>')+
+        '<path d="M9 17.4 L6.5 13.5 L11.5 13.5 L14 17.4 Z" '+MD+'/><path d="M9 22.6 L6.5 26.5 L11.5 26.5 L14 22.6 Z" '+MD+'/>'+
+        '<rect x="9" y="17.2" width="18" height="5.6" rx="2.6" '+M+'/>'+
+        '<path d="M27 17.2 Q35.5 20 27 22.8 Z" '+MD+'/>'+glow('<rect x="21.6" y="17.3" width="1.8" height="5.4" fill="'+A+'"/>')+'</g>';
+      if(t>=4) g+=one(-5,7,.72);
+      g+=one(t>=4?2:0,t>=4?-2:0,1);
+    } else if(it.slot==="weapon"){ /* projectile cannon */
+      const nB=Math.min(3,1+((t-1)>>1));
+      for(let i=0;i<nB;i++){ const y=20.2+(i-(nB-1)/2)*3.1-1.2;
+        g+='<rect x="23" y="'+y+'" width="12" height="2.4" rx=".6" '+M+'/>';
+        if(t>=3) g+=glow('<circle cx="35.6" cy="'+(y+1.2)+'" r="1.3" fill="'+A+'"/>'); }
+      g+='<path d="M6 16.5 L22 16.5 L25 19 L25 25 L13 25 L10.5 30.5 L6.5 30.5 L8.5 24.5 L6 22.5 Z" '+M+'/>';
+      if(t>=3) g+='<rect x="12" y="13.4" width="8" height="2.6" rx=".8" '+MD+'/>';
+      g+=glow('<rect x="11.5" y="19" width="9" height="3" rx="1.2" fill="'+A+'"/>')+'<rect x="12.2" y="19.6" width="6" height=".9" fill="#fff" opacity=".8"/>';
+      if(t>=5) g+='<path d="M21 22.5 v1.8 M22.6 22.5 v1.8" stroke="#02080b" stroke-width=".7"/>';
+    } else if(it.slot==="shield"){
+      g+='<path d="M20 4.5 L32.5 9.5 V21 C32.5 29 26.5 33.5 20 35.8 C13.5 33.5 7.5 29 7.5 21 V9.5 Z" '+M+'/>';
+      g+='<path d="M20 8.3 L29 12 V21 C29 26.6 24.8 30 20 31.8 C15.2 30 11 26.6 11 21 V12 Z" fill="#071820" stroke="#02080b" stroke-width=".6"/>';
+      const rings=Math.min(3,Math.ceil(t/2));
+      let r='';
+      for(let k=1;k<=rings;k++) r+='<path d="M'+(20-3-2.6*k)+' 21 A'+(3+2.6*k)+' '+(3+2.6*k)+' 0 0 1 '+(20+3+2.6*k)+' 21" fill="none" stroke="'+A+'" stroke-width=".9" opacity="'+(.9-k*.18)+'"/>';
+      g+=glow(r+'<circle cx="20" cy="21" r="3.4" fill="'+A+'"/>')+'<circle cx="20" cy="21" r="3.4" fill="url(#sfic-core)"/>';
+      if(t>=5) g+='<path d="M20 4.5 V8.3 M32.5 9.5 L29 12 M7.5 9.5 L11 12" stroke="#02080b" stroke-width=".7"/>';
+    } else if(it.slot==="engine"){
+      const pl=glow('<path d="M16 13.5 C10 15 5 17.5 2.5 20 C5 22.5 10 25 16 26.5 Z" fill="'+A+'" opacity=".75"/>'+
+        '<path d="M16 16.5 C12 17.5 8.5 18.8 6.5 20 C8.5 21.2 12 22.5 16 23.5 Z" fill="#fff" opacity=".85"/>');
+      g+=pl;
+      g+='<path d="M24.5 15 L16 11 L16 29 L24.5 25 Z" '+MD+'/>';
+      g+='<rect x="24" y="13.5" width="11" height="13" rx="2.4" '+M+'/>';
+      g+='<path d="M27 16.5 v7 M30 16.5 v7" stroke="#02080b" stroke-width=".6" opacity=".55"/>';
+      if(t>=4){ g+='<rect x="25.5" y="8.6" width="8" height="4" rx="1.6" '+MD+'/>'+glow('<rect x="22.8" y="9.7" width="2.6" height="1.8" rx=".8" fill="'+A+'"/>'); }
+      if(t>=6){ g+='<rect x="25.5" y="27.4" width="8" height="4" rx="1.6" '+MD+'/>'+glow('<rect x="22.8" y="28.5" width="2.6" height="1.8" rx=".8" fill="'+A+'"/>'); }
+    } else if(it.slot==="reactor"){
+      const rings=Math.min(3,Math.ceil(t/2));
+      g+='<circle cx="20" cy="20" r="13" fill="none" stroke="url(#sfic-m)" stroke-width="3.2" stroke-dasharray="17 3.4"/>';
+      g+='<circle cx="20" cy="20" r="13" fill="none" stroke="#02080b" stroke-width=".5" opacity=".6"/>';
+      let o='';
+      for(let k=1;k<=rings;k++) o+='<ellipse cx="20" cy="20" rx="'+(6+2.4*k)+'" ry="'+((6+2.4*k)*.38)+'" transform="rotate('+(k*60-30)+' 20 20)" fill="none" stroke="'+A+'" stroke-width=".8" opacity=".75"/>';
+      g+=glow(o+'<circle cx="20" cy="20" r="5.2" fill="'+A+'"/>')+'<circle cx="20" cy="20" r="5.2" fill="url(#sfic-core)"/>';
+      if(t>=5) for(let k=0;k<4;k++){ const a=k*Math.PI/2+Math.PI/4, c=Math.cos(a), s=Math.sin(a);
+        g+='<path d="M'+(20+c*7.5)+' '+(20+s*7.5)+' L'+(20+c*11.4)+' '+(20+s*11.4)+'" stroke="url(#sfic-md)" stroke-width="2"/>'; }
+    } else { /* mining laser */
+      const cr='#b9e6ff';
+      g+=glow('<path d="M18 19 L28.5 27.5" stroke="'+A+'" stroke-width="2.2" stroke-linecap="round"/><path d="M18 19 L28.5 27.5" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".85"/>');
+      g+='<path d="M24 35 L27.5 24.5 L31 27 L33 35 Z" fill="'+cr+'" opacity=".95" '+K+'/><path d="M27.5 24.5 L29 35" stroke="#5f8fb0" stroke-width=".6"/>';
+      if(t>=3) g+='<path d="M31.5 35 L33.5 29 L36 35 Z" fill="'+cr+'" opacity=".75" '+K+'/>';
+      if(t>=5) g+='<path d="M19.5 35 L21.5 30 L24 35 Z" fill="'+cr+'" opacity=".65" '+K+'/>';
+      g+=glow('<circle cx="28.5" cy="27.5" r="1.7" fill="#fff"/>');
+      g+='<g transform="translate(2.5 3) rotate(42 12 12)"><rect x="4" y="8.5" width="13" height="7" rx="2" '+M+'/><path d="M17 9.5 L21 10.8 L21 13.2 L17 14.5 Z" '+MD+'/>'+
+        glow('<rect x="7" y="11" width="6" height="2" rx="1" fill="'+A+'"/>')+'</g>';
+    }
+    return g;
+  }
+  function newIcon(it,size){
+    ensureDefs();
+    const r=Math.max(0,Math.min(5,it.rarity|0)), C=RARITY_HEXCSS[r];
+    const A=slotTypeColor(it.slot,it.wtype);
+    const star = r>=3 ? '<path d="M7.5 4.2 L8.3 6.7 L10.8 7.5 L8.3 8.3 L7.5 10.8 L6.7 8.3 L4.2 7.5 L6.7 6.7 Z" fill="'+C+'" opacity=".95"/>' : '';
+    const qmark = it.quality>=130 ? '<path d="M32 2.5 H37.5 V8 Z" fill="'+C+'" opacity=".9"/>' : '';
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 40 40" style="flex-shrink:0" aria-hidden="true">'+
+      '<rect x="1" y="1" width="38" height="38" rx="6" fill="url(#sfic-bg)"/>'+
+      '<rect x="1" y="1" width="38" height="38" rx="6" fill="url(#sfic-r'+r+')"/>'+
+      '<path d="M7 1.6 H33" stroke="#ffffff" stroke-opacity=".12" stroke-width=".8"/>'+
+      art(it,A)+
+      '<rect x="1" y="1" width="38" height="38" rx="6" fill="none" stroke="'+C+'" stroke-opacity="'+(r>=2?.85:.55)+'" stroke-width="'+(r>=2?1.3:1)+'"/>'+
+      star+qmark+'</svg>';
+  }
+  SFIP.icons=true; SFIP.newIcon=newIcon; SFIP.oldIcon=OLD;
+  itemIconSVG=function(it,size){
+    if(!SFIP.on||!it) return OLD(it,size);
+    try{ return newIcon(it,size); }catch(e){ return OLD(it,size); }
+  };
+})();
+/* SF ARENA GATE v1 (Ian, Dec 22, 2026): the exit gate at the end of every ship tier rescue arena
+   (the ship's Launch Ring, the Portal of Victory) stood on its pylons with the ring's opening above
+   the flight plane, so the ship passed under it. The whole ring is lowered so the middle of the
+   opening sits on the flight plane: you fly straight through it. Same for every race and tier.
+   Nothing else changes (where it stands, its size, E to leave, the victory flight). */
+(function(){
+  function lowerRing(g){
+    if(!g||!g.traverse||g.userData.sfGateLowered) return g;
+    let H=null, R=0;
+    g.traverse(m=>{ if(m.isMesh&&m.geometry&&m.geometry.type==="TorusGeometry"){ const r=m.geometry.parameters.radius; if(r>R){ R=r; H=m.position.y; } } });
+    if(H==null||!(H>0)) return g;
+    for(const c of g.children) c.position.y-=H;
+    g.userData.sfGateLowered=H;
+    return g;
+  }
+  try{
+    for(const id in TRIALS){ const T=TRIALS[id];
+      if(!T||!T.rescue||typeof T.rescueArt!=="function"||T.rescueArt.sfGateLow) continue;
+      const orig=T.rescueArt;
+      const f=function(){ const g=orig.apply(this,arguments); try{ lowerRing(g); }catch(e){ console.warn("arena gate",e); } return g; };
+      f.sfGateLow=true; T.rescueArt=f;
+    }
+  }catch(e){ console.warn("arena gate",e); }
+  window.SFGATE={lowerRing};
+})();
+
 </script>
 <script>
 /* full screen + install (v5.44.0): touch devices whose browser allows full screen get a FULL SCREEN
