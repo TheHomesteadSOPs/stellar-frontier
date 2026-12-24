@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.57.0 pre-alpha · build 141</title>
+<title>Stellar Frontier v5.58.0 pre-alpha · build 142</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1358,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.57.0-pre-alpha · b141</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.58.0-pre-alpha · b142</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -8479,7 +8479,7 @@ function startPoiEvent(sec,poi){
     const richIds=SECTOR_ORE_RICH[sec.idx]||["fer"];
     poiEvent.need=70;   /* seconds */
     for(let i=0;i<5;i++){
-      const a=i/5*TAU+rand(-.2,.2), d=poi.size*.55+rand(90,360);
+      const a=i/5*TAU+rand(-.2,.2), d=sfEvRing(poi)+rand(90,360);
       const ast={x:poi.x+Math.cos(a)*d, y:poi.y+Math.sin(a)*d, h:rand(-90,90),
         r:rand(40,62), spin:rand(.2,.6), ore:pick(richIds),
         yield:9+Math.floor(rand(0,6)), seed:Math.floor(rand(0,4)),
@@ -8494,7 +8494,7 @@ function startPoiEvent(sec,poi){
   } else if(def.t==="salvage"){
     poiEvent.need=60;
     for(let i=0;i<4;i++){
-      const a=i/4*TAU+rand(-.3,.3), d=poi.size*.55+rand(90,340);
+      const a=i/4*TAU+rand(-.3,.3), d=sfEvRing(poi)+rand(90,340);
       const w={x:poi.x+Math.cos(a)*d, y:poi.y+Math.sin(a)*d, h:rand(-60,60),
         r:42, isWreck:true, alive:true, respawnAt:0, ev:true, mesh:null};
       sec.wrecks.push(w); poiEvent.items.push(w);
@@ -21459,7 +21459,7 @@ function update(dt){
   try{ if(window.SFB) ship.warping=SFB.warpGate(dt,sec,ship.warping); }catch(err){ console.warn(err); }
   try{ if(window.SFE) ship.warping=SFE.warpGate(dt,sec,ship.warping); }catch(err){ console.warn(err); }
   SND.warpLoop(ship.warping);
-  if(ship.slimed>0) ship.slimed-=dt;
+  if(ship.slimed>0) ship.slimed-=dt; if(sfSlimeCd>0) sfSlimeCd-=dt;
   const slimeMul = ship.slimed>0 ? .5 : 1;
   const thrust = ship.engineS.thrust * (ship.warping?ship.engineS.warpMult:1)
     * slimeMul * hazMul * skillSpeedMul() * (window.SFSHIP?SFSHIP.speedMul():1);
@@ -21906,7 +21906,7 @@ function update(dt){
           SND.splat();
           ship.slimed=Math.max(ship.slimed||0,b.slime||1);
           spawnParticles(sec,ship.x,ship.y,0,"#5ae08a",9);
-          if(b.slime>1) toast("HULL SLIMED — THRUSTERS FOULED","var(--hud-red)");
+          if(b.slime>1&&sfSlimeCd<=0){ sfSlimeCd=SF_SLIME_TOAST_CD; toast("HULL SLIMED — THRUSTERS FOULED","var(--hud-red)"); }
         } else {
           spawnParticles(sec,ship.x,ship.y,0,"#5fd8e8",5);
         }
@@ -23496,7 +23496,7 @@ const SFJ=(function(){
   function chime(i){ if(!SND.tone) return; const f=440*Math.pow(2,(i%24)/12); SND.tone({f,dur:.22,type:"sine",vol:.12}); SND.tone({f:f*1.5,dur:.18,type:"sine",vol:.05,delay:.05}); }
 
   function stepParticles(dt){
-    if(!P) return;
+    if(!P){ if(!rockets.length) return; particles(); }   /* SFFW v1: a waiting shell sets up the sparks, also while the Jubilee is paused */
     const p=P; let alive=0;
     for(const r of rockets){ r.t+=dt; r.vy-=60*dt; r.x+=r.vx*dt; r.y+=r.vy*dt; r.z+=r.vz*dt;
       spark(r.x,r.y,r.z,(Math.random()-.5)*30,(Math.random()-.5)*30-20,(Math.random()-.5)*30,"#ffcf8a",14,.55,20,1,0); }
@@ -23621,14 +23621,29 @@ const SFJ=(function(){
   }
 
   /* ---------- player fireworks ---------- */
+  /* SFFW v1: launches in quick succession fan out ahead of the ship; a lone one goes straight ahead */
+  const FAN=[[0,0],[-2,40],[2,20],[-1,-60],[3,50],[-3,-20],[1,70]];
+  let fanN=0, fanT=-1e9;
+  function aim(v){
+    const t=performance.now(); if(t-fanT>2200) fanN=0; fanT=t;
+    const f=FAN[fanN++%FAN.length], a=ship.angle+f[0]*.15*clamp(camera.aspect/1.4,.35,1);
+    if(camMode===1) v=280;   /* top-down camera: burst inside the screen */
+    return {x:Math.cos(a)*v,y:Math.sin(a)*v,up:300+f[1]};
+  }
+  J.aim=aim;
+  const frostOn=()=>!!(window.SFX&&SFX.on&&SFX.on()&&SFX.festiveRocket);
   function launchFirework(){
     const d=D();
     if(!started||ship.dead||docked||paused()) return false;
-    if(!(d.fw>0)){ toast("NO FIREWORKS IN THE HOLD — FIND THE CENTENNIAL JUBILEE","var(--hud-amber)",3); return false; }
+    if(!(d.fw>0)){ toast(frostOn()?"NO FIREWORKS IN THE HOLD — CATCH SANTA'S GIFT PODS OR VISIT THE FROSTLIGHT FESTIVAL":"NO FIREWORKS IN THE HOLD — FIND THE CENTENNIAL JUBILEE","var(--hud-amber)",3); return false; }
     d.fw--; const ca=Math.cos(ship.angle), sa=Math.sin(ship.angle);
+    if(frostOn()){ const am=J.aim(700);   /* SFFW v1: Christmas shells only while Frostlight runs */
+      SFX.festiveRocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+am.x,am.up,ship.vy+am.y,1.5,1);
+      hudChip(true); if(d.fw===0||d.fw%5===0) try{ saveGame(false); }catch(e){}
+      return true; }
     const shells=["peony","ring","willow","crackle","heart","hundred"];
     const sh=shells[Math.floor(Math.random()*shells.length)];
-    rocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+ca*720,300,ship.vy+sa*720,1.5,{type:sh,c1:pickCol(),c2:pickCol(),scale:sh==="hundred"?.75:1});
+    const am=J.aim(720); rocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+am.x,am.up,ship.vy+am.y,1.5,{type:sh,c1:pickCol(),c2:pickCol(),scale:sh==="hundred"?.75:1});
     hudChip(true);
     if(d.fw===0||d.fw%5===0) try{ saveGame(false); }catch(e){}
     return true;
@@ -32453,7 +32468,7 @@ const SFX=(function(){
     e.preventDefault(); if(e.stopImmediatePropagation) e.stopImmediatePropagation();
     if(!(d.fw>0)){ toast("NO FIREWORKS IN THE HOLD — CATCH SANTA'S GIFT PODS OR VISIT THE FROSTLIGHT FESTIVAL","var(--hud-amber)",3); return; }
     d.fw--; const ca=Math.cos(ship.angle), sa=Math.sin(ship.angle);
-    festiveRocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+ca*700,300,ship.vy+sa*700,1.5,1);
+    const am=SFJ.aim(700); festiveRocket(ship.x+ca*40,24,ship.y+sa*40,ship.vx+am.x,am.up,ship.vy+am.y,1.5,1);
     if(d.fw===0||d.fw%5===0) safeSave();
   },true);
   /* title screen: falling snow and a holiday line */
@@ -33464,6 +33479,7 @@ function sfT1Dmg(sec){
   let T=null;
   if(sec.idx<SECTOR_COUNT) T=SECTOR_TIER[sec.idx];
   else if(activeTrial&&TRIALS[activeTrial.trialId]&&TRIALS[activeTrial.trialId].zt!==undefined) T=TRIALS[activeTrial.trialId].zt;
+  if(T===0){ sfT0Arenas(sec); return; }   /* SFAUR 1 */
   if(T!==1) return;
   for(const e of sec.enemies){
     if(e.sfT1) continue; e.sfT1=1;
@@ -35768,7 +35784,7 @@ window.SFESC=SFESC;
 
   window.SFLOCK={get:current, set:e=>lockOn(e,true), clear, cycle, candidates, pickAt, project, retarget, draw, LOCK_R, DROP_R};
 })();
-/* SF CONTENT MISSIONS v1 (Dec 22, 2026). v2 adds MANHUNT, v3 DISTRESS CHAIN (see their sections). Ian: "we are doing ALL of these ... let's get all the new quest and
+/* SF CONTENT MISSIONS v1 (Dec 22, 2026). v2 adds MANHUNT, v3 DISTRESS CHAIN, v4 RIFT RUNS (see their sections). Ian: "we are doing ALL of these ... let's get all the new quest and
    mission types in first. Let's start with Siege Defence, followed by manhunt and distress chain".
    Part 1: SIEGE DEFENSE, a new station contract.
    - Station contacts sometimes offer it (about 1 in 5 offers, only where the sector has a station, one at a time).
@@ -36232,7 +36248,7 @@ const SFC=(()=>{
     for(const p of S.pads){ const U2=p.g.userData; if(U2.ring) U2.ring.rotation.z+=dt*(p.lv?1.2:.3); if(U2.ghost&&U2.ghost.visible) U2.ghost.rotation.y+=dt*.8; if(U2.socket) U2.socket.material.opacity=p.lv?.9:.55+.35*Math.abs(Math.sin(clock*3)); }
     drawBar();
   }
-  C.tick=function(dt,sec,ps){ tick(dt,sec,ps); try{ mhTick(dt,sec); }catch(e){ console.warn("manhunt",e); } try{ dcTick(dt,sec); }catch(e){ console.warn("distress",e); } if(!S&&!mhBar()&&!dcBar()) drawBar(); tickHow(dt); drawStats(); };
+  C.tick=function(dt,sec,ps){ tick(dt,sec,ps); try{ mhTick(dt,sec); }catch(e){ console.warn("manhunt",e); } try{ dcTick(dt,sec); }catch(e){ console.warn("distress",e); } try{ riftTick(dt,sec); }catch(e){ console.warn("rift",e); } if(!S&&!riftBar()&&!mhBar()&&!dcBar()) drawBar(); tickHow(dt); drawStats(); };
   function clearSiteMark(){ if(siteMark&&siteMark.parent) siteMark.parent.remove(siteMark); siteMark=null; siteMarkSec=-1; }
 
   /* ---------------- E and the prompt ---------------- */
@@ -36261,8 +36277,8 @@ const SFC=(()=>{
     }
     return false;
   }
-  C.interact=function(){ return interact()||mhInteract()||dcInteract(); };
-  C.prompt=function(pr){ return dcPrompt(mhPrompt(siegePrompt(pr))); };
+  C.interact=function(){ return interact()||mhInteract()||dcInteract()||riftInteract(); };
+  C.prompt=function(pr){ return riftPrompt(dcPrompt(mhPrompt(siegePrompt(pr)))); };
   function siegePrompt(pr){
     if(!C.on||inTrial()) return pr;
     const q=siegeQ();
@@ -36729,6 +36745,177 @@ const SFC=(()=>{
   }
   C.dcReset=()=>{ clearDcMark(); DC=null; };
 
+  /* ================= RIFT RUNS (v4) =================
+     Replay any zone arena you have cleared, one level harder each time, under this week's twists.
+     - A violet Rift Sigil floats beside every cleared arena gate. Press E there to enter the arena at your next Rift level
+       (best + 1, up to 10). Each level adds 15% hull and 10% damage to everything in the arena.
+     - This week's twists (two, three from level 5; the same for everyone, they change every Monday):
+       BULWARK (+35% hull), OVERCHARGED (+30% damage), SWIFT (+20% speed), VOLATILE (raiders burst a moment after they
+       die: get clear), SPLITTING (35% of raiders split into two swarmlings).
+     - Win: the arena's normal pay plus a Rift bonus that grows with the level; your best level for that arena goes up.
+       Reaching levels 3, 6 and 9 in any arena unlocks the Rift Shard, Rift Crown and Rift Eye emblems in the Paint Bay.
+     - Lose or leave: nothing lost, the level stays where it was. */
+  const RF={sigilOff:950, useR:340, hullK:.15, dmgK:.10, max:10, thirdAt:5, unlock:[3,6,9], volR:260, volT:1.1, splitP:.35};
+  C.RF=RF;
+  const RMODS={
+    bulwark:{name:"BULWARK",desc:"+35% enemy hull",ap:e=>{ e.hull*=1.35; e.hullMax*=1.35; }},
+    overcharged:{name:"OVERCHARGED",desc:"+30% enemy damage",ap:e=>{ e.dmg*=1.3; }},
+    swift:{name:"SWIFT",desc:"+20% enemy speed",ap:e=>{ e.speed*=1.2; }},
+    volatile:{name:"VOLATILE",desc:"raiders burst after they die",ap:e=>{ e.rfVol=true; }},
+    splitting:{name:"SPLITTING",desc:"raiders may split in two",ap:e=>{ if(!e.rfChild) e.rfSplit=true; }}
+  };
+  const RKEYS=Object.keys(RMODS);
+  function weekNo(now){ return Math.floor(((now||Date.now())/864e5+3)/7); }   /* weeks start on Monday */
+  function weekMods(level,now){
+    const r=mulberry(weekNo(now)*7919+13), pool=RKEYS.slice(), out=[];
+    const n=level>=RF.thirdAt?3:2;
+    while(out.length<n&&pool.length){ out.push(pool.splice(Math.floor(r()*pool.length),1)[0]); }
+    return out;
+  }
+  C.weekMods=weekMods;
+  const rstore=()=>{ const s=store(); return s.rift||(s.rift={}); };
+  const riftBest=i=>(rstore()[i]|0);
+  const riftTop=()=>{ let m=0; const R=rstore(); for(const k in R) m=Math.max(m,R[k]|0); return m; };
+  function arenaCleared(i){ try{ const d=SFZ.data(); return !!(d&&d.arena&&d.arena[i]&&d.arena[i].clears>0); }catch(e){ return false; } }
+  function sigilPos(i){ try{ const s=SFZ.sites(i); if(!s||!s.arena) return null; return {x:s.arena.x+RF.sigilOff,y:s.arena.y}; }catch(e){ return null; } }
+  let sigil=null, sigilKey="", booms=[];
+  function clearSigil(){ if(sigil&&sigil.parent) sigil.parent.remove(sigil); sigil=null; sigilKey=""; }
+  function buildSigil(P,lvl){
+    const g=new THREE.Group(); g.position.copy(w2s(P.x,P.y,0));
+    const shard=mesh(new THREE.OctahedronGeometry(70,0),new THREE.MeshBasicMaterial({color:0xc9a6ff}),0,40,0); shard.scale.y=1.8; g.add(shard);
+    const gl=citGlow(0xa070ff); gl.scale.set(240,240,1); gl.material.opacity=.45; gl.position.y=40; g.add(gl);
+    for(let k=0;k<3;k++){ const r=mesh(new THREE.TorusGeometry(130+k*40,4,6,48),addM(0xb48cff,.5-k*.12),0,40,0); r.rotation.x=Math.PI/2+k*.35; r.rotation.y=k*.8; g.add(r); }
+    const foot=mesh(new THREE.TorusGeometry(RF.useR-20,4,4,48),addM(0xb48cff,.45),0,-30,0); foot.rotation.x=Math.PI/2; g.add(foot);
+    g.userData={shard,rings:g.children.filter(o=>o.geometry&&o.geometry.type==="TorusGeometry")};
+    label(g,"\u25C6 RIFT RUN \u00b7 LEVEL "+lvl,"#c9a6ff",230);
+    return g;
+  }
+  function riftHere(){
+    const i=ship.sector; if(inTrial()||i===TRIAL_SECTOR||!sectors[i]||!SFZ.zone||!SFZ.zone(i)||!arenaCleared(i)) return null;
+    const P=sigilPos(i); if(!P) return null;
+    return {i,P,lvl:Math.min(RF.max,riftBest(i)+1)};
+  }
+  function riftStart(i,lvl){
+    if(activeTrial) return false;
+    const mods=weekMods(lvl);
+    try{ if(!SFZ.enterArena(i)) return false; }catch(err){ console.warn("rift",err); toast("THIS RIFT WON'T OPEN RIGHT NOW","var(--hud-amber)",4); return true; }
+    activeTrial.rift={zone:i,level:lvl,mods,paid:false};
+    try{ howTo("rift",activeTrial.rift); }catch(e){}
+    clearSigil();
+    return true;
+  }
+  C.riftStart=riftStart;
+  /* everything spawned in a Rift arena is scaled and given this week's twists */
+  { const se0=spawnEventEnemy;
+    spawnEventEnemy=function(sec,sp,tier,erar,x,y,opts){
+      const e=se0.apply(this,arguments);
+      const R=activeTrial&&activeTrial.rift;
+      if(e&&R&&sec&&sec.idx===TRIAL_SECTOR){
+        const L=R.level; e.hull*=1+RF.hullK*L; e.hullMax*=1+RF.hullK*L; e.dmg*=1+RF.dmgK*L; e.rfLevel=L;
+        if(opts&&opts.rfChild) e.rfChild=true;
+        for(const k of R.mods) RMODS[k].ap(e);
+      }
+      return e;
+    }; }
+  { const ke1=killEnemy;
+    killEnemy=function(sec,e){
+      const R=activeTrial&&activeTrial.rift, here=R&&sec&&sec.idx===TRIAL_SECTOR&&e&&sec.enemies.includes(e);
+      const r=ke1.apply(this,arguments);
+      if(here){
+        if(e.rfVol) booms.push({x:e.x,y:e.y,t:RF.volT,dmg:Math.max(4,e.dmg*2.5)});
+        if(e.rfSplit&&Math.random()<RF.splitP){
+          for(let k=0;k<2;k++){ const c=spawnEventEnemy(sec,"swarm",Math.max(1,e.tier||1),0,e.x+rand(-60,60),e.y+rand(-60,60),{cls:ENEMY_CLASSES[0],hullMul:.45,rfChild:true});
+            if(c){ c.evTag=false; c.trialTag=true; c.rfChild=true; c.rfSplit=false; c.state="hunt"; c.anchor=e.anchor; c.anchorR=e.anchorR; } }
+          try{ spawnParticles(sec,e.x,e.y,e.h,"#c9a6ff",10); }catch(err){}
+        }
+      }
+      return r;
+    }; }
+  function riftTick(dt,sec){
+    const R=activeTrial&&activeTrial.rift;
+    if(R){
+      clearSigil();
+      for(const b of booms){ b.t-=dt;
+        if(b.t>0){ if(Math.random()<dt*20) spawnParticles(sec,b.x+rand(-RF.volR,RF.volR)*.5,b.y+rand(-RF.volR,RF.volR)*.5,0,"#ff7a5a",1); continue; }
+        spawnParticles(sec,b.x,b.y,0,"#ffb84d",18);
+        if(dist(ship.x,ship.y,b.x,b.y)<RF.volR&&!ship.dead) damageShip(b.dmg);
+      }
+      booms=booms.filter(b=>b.t>0);
+      if(activeTrial.phase==="won"&&!R.paid){
+        R.paid=true;
+        const i=R.zone, bonus=riftBonus(i,R.level);
+        sec.drops.push({x:ship.x+rand(-140,140),y:ship.y+rand(-140,140),kind:"credits",credits:bonus});
+        const before=riftTop(); const st=rstore(); st[i]=Math.max(st[i]|0,R.level);
+        toast("RIFT LEVEL "+R.level+" CLEARED \u2014 RIFT BONUS \u232C"+bonus.toLocaleString()+" \u00b7 NEXT TIME: LEVEL "+Math.min(RF.max,R.level+1),"#c9a6ff",6);
+        const after=riftTop(); const u=RF.unlock.find(v=>before<v&&after>=v);
+        if(u){ C.lastUnlock="rift"+u; const nm={3:"RIFT SHARD",6:"RIFT CROWN",9:"RIFT EYE"}[u];
+          toast(nm+" EMBLEM EARNED \u2014 FIND IT IN THE PAINT BAY \u00b7 RIFT BONUS \u232C"+bonus.toLocaleString(),"#ffd166",7,true); }
+        try{ saveGame(false); }catch(e){}
+      }
+      return;
+    }
+    booms.length=0;
+    const H=riftHere();
+    if(!H||!sec.group){ if(sigil) clearSigil(); return; }
+    const key=H.i+":"+H.lvl;
+    if(!sigil||sigilKey!==key||!sigil.parent){ clearSigil(); sigil=buildSigil(H.P,H.lvl); sec.group.add(sigil); sigilKey=key; }
+    sigil.userData.shard.rotation.y+=dt*1.2; sigil.userData.rings.forEach((r,k)=>{ if(k<3) r.rotation.z+=dt*(.4+k*.3); });
+  }
+  function riftBonus(i,L){ const T=Math.max(1,(sectors[i].tier!==undefined?sectors[i].tier:sectors[i].danger)); return Math.round((600+500*T)*(.5+.25*L)); }
+  /* Ian, Dec 24 7:58 AM: "there's no explanation when pressing E about what it is you are entering" -> E opens an offer card first */
+  function riftOffer(i,L){
+    const z=SFZ.zone(i), mods=weekMods(L), R=SFZ.arenaRewards?SFZ.arenaRewards(i,false):{cr:0,xp:0}, bonus=riftBonus(i,L), best=riftBest(i);
+    const twists=mods.map(k=>RMODS[k].name+" ("+RMODS[k].desc+")").join(", ");
+    try{
+      trialChoiceOpen=true;
+      openNpcChat("RIFT SIGIL", (z&&z.arena?z.arena.name.toUpperCase():"ARENA")+" \u00b7 RIFT LEVEL "+L,
+        "The sigil tears open a harder copy of this arena. Level "+L+" gives every raider and the boss +"+Math.round(RF.hullK*L*100)+"% hull and +"+Math.round(RF.dmgK*L*100)+"% damage. This week's twists: "+twists+".",
+        {color:"#c9a6ff", offer:{kind:"RIFT RUN \u00b7 INSTANCED",
+          objective:"Clear every wave and the arena boss at Rift level "+L,
+          location:(z&&z.arena?z.arena.name:"The arena")+", behind the Rift Sigil",
+          cr:(R.cr||0)+bonus, xp:{track:"combat",amt:R.xp||0},
+          note:"SOLO \u00b7 YOUR BEST HERE: "+(best?"LEVEL "+best:"NONE YET")+" \u00b7 LEVELS 3, 6 AND 9 UNLOCK RIFT EMBLEMS \u00b7 DYING CASTS YOU OUT WITH NOTHING LOST"},
+         onAccept:()=>{ trialChoiceOpen=false; riftStart(i,L); },
+         onDecline:()=>{ trialChoiceOpen=false; }});
+      return true;
+    }catch(err){ console.warn("rift offer",err); trialChoiceOpen=false; return riftStart(i,L); }
+  }
+  C.riftOffer=riftOffer;
+  function riftInteract(){
+    const H=riftHere(); if(!H||activeTrial) return false;
+    if(dist(ship.x,ship.y,H.P.x,H.P.y)>RF.useR) return false;
+    return riftOffer(H.i,H.lvl);
+  }
+  function riftPrompt(pr){
+    const H=riftHere(); if(!H||activeTrial) return pr;
+    if(dist(ship.x,ship.y,H.P.x,H.P.y)>RF.useR) return pr;
+    return "PRESS [E] \u2014 RIFT RUN LEVEL "+H.lvl+" ("+weekMods(H.lvl).map(k=>RMODS[k].name).join(", ")+")";
+  }
+  function riftBar(){
+    const R=activeTrial&&activeTrial.rift; if(!R) return false;
+    ensureBar(); bar.style.display="block";
+    barT.textContent="RIFT RUN \u00b7 LEVEL "+R.level+(R.paid?" \u00b7 CLEARED":"");
+    barF.style.width="100%"; barF.style.background="#b48cff";
+    barS.textContent=R.mods.map(k=>RMODS[k].name).join(" \u00b7 ");
+    return true;
+  }
+  C.riftState=()=>{ const R=activeTrial&&activeTrial.rift; return {inRift:!!R,level:R?R.level:0,mods:R?R.mods:weekMods(1),paid:R?R.paid:false,best:Object.assign({},rstore()),booms:booms.length}; };
+
+  /* ================= BLACK SQUARE FIX (game-wide) =================
+     Ian, Dec 23-24: a solid black square over the ship. One bad pixel (NaN or infinity) in the scene is spread by the
+     bloom blur into a solid, axis-aligned square (reproduced: ~140 px). The likely source is the shield bubble's rim
+     shader: pow(1.0-abs(dot(n,v)),4.2) goes NaN on real graphics cards when rounding makes 1-abs(dot) a hair below 0
+     (the software renderer used for tests returns 0 there, which is why it never showed here).
+     Fix: clamp the shield's rim term, and make the bloom's bright pass and final composite drop any bad pixel. */
+  function fixShader(mat,a,b){ try{ if(mat&&mat.fragmentShader&&mat.fragmentShader.indexOf(a)>=0&&mat.fragmentShader.indexOf(b)<0){ mat.fragmentShader=mat.fragmentShader.replace(a,b); mat.needsUpdate=true; return true; } }catch(e){} return false; }
+  const SAFE="if(!(c.r<6e4&&c.g<6e4&&c.b<6e4&&c.r>-6e4&&c.g>-6e4&&c.b>-6e4)) c=vec3(0.0); c=max(c,vec3(0.0));";
+  C.blackSquareFix={
+    shield:(typeof shieldMesh!=="undefined")&&fixShader(shieldMesh.material,"float f=1.0-abs(dot(normalize(vN),normalize(vV)));","float f=max(0.0,1.0-abs(dot(normalize(vN),normalize(vV))));"),
+    bright:(typeof brightMat!=="undefined")&&fixShader(brightMat,"vec3 c=texture2D(tDiffuse,vUv).rgb;","vec3 c=texture2D(tDiffuse,vUv).rgb; "+SAFE),
+    comp:(typeof compMat!=="undefined")&&fixShader(compMat,"vec3 sc=texture2D(tScene,vUv).rgb;\n    vec3 bl=texture2D(tBloom,vUv).rgb + texture2D(tBloom2,vUv).rgb*0.7;",
+      "vec3 c=texture2D(tScene,vUv).rgb; "+SAFE+" vec3 sc=c;\n    c=texture2D(tBloom,vUv).rgb + texture2D(tBloom2,vUv).rgb*0.7; "+SAFE+" vec3 bl=c;")
+  };
+
   /* ---------------- turret table under the minimap (Ian, Dec 22 9:16 PM: "a little box that explains the effect of
      the towers. a small table somewhere under the minimap that shows DPS, etc for each tower. Concise and neat.") ---------------- */
   let stats=null, statsKey="";
@@ -36768,6 +36955,12 @@ const SFC=(()=>{
   /* ---------------- how it works: a short card the first time each contract starts ---------------- */
   let howEl=null, howT=0;
   const HOW={
+    rift:["RIFT RUN \u2014 HOW IT WORKS",
+      "You are replaying this zone's arena at a higher Rift level: every level adds 15% enemy hull and 10% enemy damage.",
+      "This week's twists (top bar) change how the raiders fight. They change every Monday.",
+      "Clear every wave and the boss: normal arena pay plus a Rift bonus, and next time you face the next level.",
+      "Die or leave through the gate and nothing is lost; the level stays where it was.",
+      "Best level 3, 6 and 9 in any arena unlock the Rift Shard, Crown and Eye emblems in the Paint Bay."],
     siege:["SIEGE DEFENSE \u2014 HOW IT WORKS",
       "Raiders come in 4 waves for the citadel's heart crystal (the bar at the top). Keep it alive.",
       "Kills drop scrap. Fly under a coloured circle at a tip and press E to build or upgrade that turret.",
@@ -36820,18 +37013,27 @@ const SFC=(()=>{
   };
 
   /* ---------------- the Bastion emblem (Paint Bay, earned) ---------------- */
-  PAINT_DECALS.bastion="Bastion"; PAINT_DECALS.wanted="Wanted"; PAINT_DECALS.lifeline="Lifeline";
+  PAINT_DECALS.bastion="Bastion"; PAINT_DECALS.wanted="Wanted"; PAINT_DECALS.lifeline="Lifeline"; PAINT_DECALS.rift3="Rift Shard"; PAINT_DECALS.rift6="Rift Crown"; PAINT_DECALS.rift9="Rift Eye";
   PAINT_EARNED["dec:wanted"]="manhunt"; PAINT_EARN_TEXT.manhunt="CAPTURE "+MT.capturesForDecal+" FUGITIVES ALIVE";
-  PAINT_EARNED["dec:lifeline"]="distress"; PAINT_EARN_TEXT.distress="FINISH "+DT.lifelinesForDecal+" DISTRESS CHAINS ALL IN TIME";
+  PAINT_EARNED["dec:lifeline"]="distress"; for(const v of RF.unlock){ PAINT_EARNED["dec:rift"+v]="rift"+v; PAINT_EARN_TEXT["rift"+v]="REACH RIFT LEVEL "+v; } PAINT_EARN_TEXT.distress="FINISH "+DT.lifelinesForDecal+" DISTRESS CHAINS ALL IN TIME";
   PAINT_EARNED["dec:bastion"]="siege";
   PAINT_EARN_TEXT.siege="WIN "+TUNE.winsForDecal+" SIEGE DEFENSES";
   const pe0=paintEarned;
-  paintEarned=function(id){ if(id==="distress") return ((ship.sfc&&ship.sfc.lifelines)|0)>=DT.lifelinesForDecal; if(id==="manhunt") return ((ship.sfc&&ship.sfc.captures)|0)>=MT.capturesForDecal; if(id==="siege") return ((ship.sfc&&ship.sfc.siegeWins)|0)>=TUNE.winsForDecal; return pe0.apply(this,arguments); };
+  paintEarned=function(id){ if(/^rift\d+$/.test(id)) return riftTop()>=+id.slice(4); if(id==="distress") return ((ship.sfc&&ship.sfc.lifelines)|0)>=DT.lifelinesForDecal; if(id==="manhunt") return ((ship.sfc&&ship.sfc.captures)|0)>=MT.capturesForDecal; if(id==="siege") return ((ship.sfc&&ship.sfc.siegeWins)|0)>=TUNE.winsForDecal; return pe0.apply(this,arguments); };
   const dd0=drawDecal;
   drawDecal=function(id,col){
-    if(id!=="bastion"&&id!=="wanted"&&id!=="lifeline") return dd0.apply(this,arguments);
+    if(id!=="bastion"&&id!=="wanted"&&id!=="lifeline"&&!/^rift\d+$/.test(id)) return dd0.apply(this,arguments);
     const W=128,c=document.createElement("canvas"); c.width=c.height=W; const g=c.getContext("2d");
     g.translate(W/2,W/2); g.fillStyle=col; g.strokeStyle=col; g.lineWidth=6; g.lineJoin="round";
+    if(/^rift\d+$/.test(id)){
+      /* a cracked crystal shard; the crown adds three points above it, the eye an eye at its heart */
+      g.beginPath(); g.moveTo(0,-54); g.lineTo(26,0); g.lineTo(0,54); g.lineTo(-26,0); g.closePath(); g.fill();
+      g.globalCompositeOperation="destination-out"; g.lineWidth=5; g.beginPath(); g.moveTo(-6,-40); g.lineTo(6,-8); g.lineTo(-4,10); g.lineTo(8,40); g.stroke(); g.globalCompositeOperation="source-over";
+      g.lineWidth=5; g.beginPath(); g.arc(0,0,58,0,7); g.stroke();
+      if(id==="rift6"||id==="rift9"){ for(const x of [-34,0,34]){ g.beginPath(); g.moveTo(x-9,-60); g.lineTo(x,-78+(x?6:0)); g.lineTo(x+9,-60); g.closePath(); g.fill(); } }
+      if(id==="rift9"){ g.globalCompositeOperation="destination-out"; g.beginPath(); g.ellipse(0,0,16,9,0,0,7); g.fill(); g.globalCompositeOperation="source-over"; g.beginPath(); g.arc(0,0,5,0,7); g.fill(); }
+      return new THREE.CanvasTexture(c);
+    }
     if(id==="lifeline"){
       /* a ring with a heartbeat line through it */
       g.beginPath(); g.arc(0,0,52,0,7); g.stroke(); g.lineWidth=7;
@@ -36861,6 +37063,7 @@ const SFC=(()=>{
   return C;
 })();
 window.SFC=SFC;
+/* END SF CONTENT MISSIONS */
 /* SFSOL: Solaris Crown audit fixes v1 (daily AI pilot audit, cycle 3; all game-wide) */
 /* 1: the ambush clock (SFSAP) pauses while you're away for at most 90 s in all, then runs again; an ambush you've
    left (more than 8,000 from the site for 2 minutes) ends, so it can't block the sector's other landmark events */
@@ -37298,6 +37501,22 @@ function sfFlareDraw(){
   const _sffSync=syncScene;
   syncScene=function(){ const r=_sffSync.apply(this,arguments); try{ sfFlareDraw(); }catch(e){} return r; };
 }
+/* SFAUR: Aurora's Veil / Cinderwall Marches audit fixes v1 (cycle 4, Dec 23 2026). All game-wide.
+   1. Tier 0 arenas (the four starting zones: Aurora's Veil, Kahn Bastion, Concord Haven, Syndicate Reach) had none of the
+      tier 1 arena softening, and their bosses use tier 1 stats. Boss and guards now deal SF_T0_ARENA of their damage.
+   2. "HULL SLIMED" shows at most once every SF_SLIME_TOAST_CD seconds (game time), not on every glob that hits.
+   3. Lode and salvage landmark events place their rocks and wrecks outside the landmark's model (poiArtHalf + SF_EV_RING_PAD),
+      so you don't mine inside the art with the camera in a wall. */
+var SF_T0_ARENA=.6, SF_SLIME_TOAST_CD=6, SF_EV_RING_PAD=250, sfSlimeCd=0;
+function sfT0Arenas(sec){
+  for(const e of sec.enemies){
+    if(e.sfT0) continue;
+    if(e.passive||e.ally||!(e.dmg>0)) continue;
+    if(!(e.zcArena||(e.trialTag&&activeTrial))) continue;
+    e.sfT0=1; e.dmg*=SF_T0_ARENA; if(e.zc&&e.zc.budget) e.zc.budget*=SF_T0_ARENA;
+  }
+}
+function sfEvRing(poi){ let h=0; try{ h=poiArtHalf(poi); }catch(e){} return Math.max(poi.size*.55, h>0?h+SF_EV_RING_PAD:0); }
 
 </script>
 <script>
