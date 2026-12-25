@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.58.0 pre-alpha · build 142</title>
+<title>Stellar Frontier v5.58.1 pre-alpha · build 143</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1358,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.58.0-pre-alpha · b142</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.58.1-pre-alpha · b143</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -12534,6 +12534,20 @@ function skillOnKill(sec,e){
     sec.drops.push({x:e.x+rand(-40,40),y:e.y+rand(-40,40),kind:"comp",comp:pick(Object.keys(COMPS))});
 }
 /* called whenever the player deals damage to an enemy */
+/* SF_THREAT v1 */
+const SF_THREAT={max:8};
+const sfMe={id:"local",x:0,y:0,ref:null};   /* reused every frame: no garbage */
+function sfLocalPilot(){ sfMe.id=ship.pilotId||"local"; sfMe.x=ship.x; sfMe.y=ship.y; sfMe.ref=ship; return sfMe; }
+function sfAddThreat(e,amount,who){
+  if(!e||!(amount>0)||!isFinite(amount)) return;
+  const id=who||ship.pilotId||"local", t=e.threat||(e.threat={});
+  t[id]=(t[id]||0)+amount;
+  const ks=Object.keys(t);
+  if(ks.length>SF_THREAT.max){ ks.sort((a,b)=>t[a]-t[b]); for(let i=0;i<ks.length-SF_THREAT.max;i++) delete t[ks[i]]; }
+}
+function sfTopThreat(e){ let best=null,bv=-1; const t=e&&e.threat; if(t) for(const k in t) if(t[k]>bv){ bv=t[k]; best=k; } return best; }
+/* who an enemy chases. Single player: always the local pilot. Multiplayer: the nearby pilot with the most threat. */
+function sfTargetOf(e){ return sfLocalPilot(); }
 function onPlayerDamage(amount){
   try{ if(window.SFZ) SFZ.onDealt(amount); }catch(e){}
   if(skillActive("siphon") && amount>0){
@@ -20651,6 +20665,62 @@ function saveGame(showToast){
   try{ return saveGameCore(showToast); }
   finally{ ship.sector=keep.sector; ship.x=keep.x; ship.y=keep.y; sectors[TRIAL_SECTOR]=keep.sec; }
 }
+/* SF_SAVE v1 */
+const SF_SAVE_SCHEMA={
+  player:["v","gl","balv","savedAt","slot","v3hold","holdMax","credits","xp","hull","hullMax","shield","energy",
+    "sector","x","y","angle","registered","sortMode","race","raceStep","sagaVer","legacyRaceStep","trialsCleared",
+    "sagaUntracked","waypoint","raceQuest","sagaEscort","escort","escortHull","buffs","equip","quests","bought",
+    "playSecs","playSince","playPartial","captainName","shipName","shipTier","distress","sftMig","itemUid","pilotId",
+    "jubilee","frost","zc","sfc","paint","paintOwned","stree"],
+  discovery:["rescues","visited","navs","surveyed","vaults"],
+  world:["wrecks","husks","boss","shadow"],
+  split:{ pois:{discovery:["f"],world:["e"]} }
+};
+const SFSAVE=(()=>{
+  const G={}; for(const g of ["player","discovery","world"]) for(const k of SF_SAVE_SCHEMA[g]) G[k]=g;
+  const warned=new Set();
+  function split(data){
+    const out={player:{},discovery:{},world:{},unknown:[]};
+    for(const k of Object.keys(data||{})){
+      const sp=SF_SAVE_SCHEMA.split[k];
+      if(sp){
+        const v=data[k];
+        for(const g of ["discovery","world"]) out[g][k]=Array.isArray(v)
+          ? v.map(sec=>Array.isArray(sec)?sec.map(e=>{ const o={}; for(const f of sp[g]) if(e&&f in e) o[f]=e[f]; return o; }):sec)
+          : v;
+        continue;
+      }
+      const g=G[k]; if(g) out[g][k]=data[k]; else { out.player[k]=data[k]; out.unknown.push(k); }
+    }
+    return out;
+  }
+  function join(p){
+    const data=Object.assign({},p.player||{},p.discovery||{},p.world||{});
+    for(const k in SF_SAVE_SCHEMA.split){
+      const a=p.discovery&&p.discovery[k], b=p.world&&p.world[k];
+      if(Array.isArray(a)||Array.isArray(b)){
+        const n=Math.max((a||[]).length,(b||[]).length), m=[];
+        for(let i=0;i<n;i++){
+          const x=(a||[])[i], y=(b||[])[i];
+          if(Array.isArray(x)||Array.isArray(y)){
+            const L=Math.max((x||[]).length,(y||[]).length), r=[];
+            for(let j=0;j<L;j++) r.push(Object.assign({},(x||[])[j]||{},(y||[])[j]||{}));
+            m.push(r);
+          } else m.push(x!==undefined?x:y);
+        }
+        data[k]=m;
+      }
+    }
+    return data;
+  }
+  function check(data){
+    const u=split(data).unknown.filter(k=>!warned.has(k));
+    u.forEach(k=>{ warned.add(k); console.warn("[save] field '"+k+"' is in no save group (player, discovery or world): add it to SF_SAVE_SCHEMA"); });
+    return u;
+  }
+  return {split,join,check,schema:SF_SAVE_SCHEMA};
+})();
+window.SFSAVE=SFSAVE;
 async function saveGameCore(showToast){
   if(!started||ship.dead) return;
   const data={
@@ -20688,6 +20758,7 @@ async function saveGameCore(showToast){
   setSaveState("saving");
   data.savedAt=Date.now();
   data.slot=activeSlot;
+  try{ SFSAVE.check(data); }catch(e){}
   const ok=await SaveIO.set(slotKey(activeSlot), JSON.stringify(data));
   /* a failed autosave must not stay silent — that is how hours get lost */
   if(!ok && !saveWarned){ saveWarned=true;
@@ -21110,7 +21181,7 @@ function firePlayerWeapon(sec,dt){
       if(best){
         playerBeamTarget=best;
         skillOnFire(); const bdmg=w.dps*dt*skillDmgMul();
-        const bdm=bdmg*markMul(best); best.hull-=bdm; best.flash=.1; onPlayerDamage(bdm);
+        const bdm=bdmg*markMul(best); best.hull-=bdm; best.flash=.1; sfAddThreat(best,bdm); onPlayerDamage(bdm);
         const FXb=weaponFx();
         const jit=FXb?(FXb.jitter||0)*rand(-6,6):0;
         sec.beamFX.push({x1:ship.x,h1:0,y1:ship.y,
@@ -21672,8 +21743,9 @@ function update(dt){
       else if(dToShip>(e.huntR||2600) || playerSafe || cloakHides(dToShip)) e.state="patrol";
     }
     let tx,ty, standoff=0;
+    const sfT=sfTargetOf(e);
     if(e.state==="hunt"){
-      tx=ship.x; ty=ship.y;
+      tx=sfT.x; ty=sfT.y;
       if(e.species==="raider") standoff=320;
       if(e.species==="corsair") standoff=260;
       if(e.species==="marauder") standoff=430;
@@ -21684,7 +21756,7 @@ function update(dt){
       if(e.species==="vesper") standoff=240; if(window.SFZ&&SFZ.STANDOFF[e.species]) standoff=SFZ.STANDOFF[e.species]; if(e.sfdStandoff) standoff=e.sfdStandoff;
       /* fan out: head for this enemy's own slot on the ring, not the player's centre */
       if(e.slotA!=null && standoff>0){
-        tx=ship.x+Math.cos(e.slotA)*standoff; ty=ship.y+Math.sin(e.slotA)*standoff;
+        tx=sfT.x+Math.cos(e.slotA)*standoff; ty=sfT.y+Math.sin(e.slotA)*standoff;
       }
     } else {
       const stnP=sec.station;
@@ -21914,7 +21986,7 @@ function update(dt){
     } else {
       for(const e of sec.enemies){
         if(dist(b.x,b.y,e.x,e.y)<e.rad+4){
-          const bdmM=b.dmg*markMul(e); e.hull-=bdmM; e.flash=.15; hit=true; onPlayerDamage(bdmM);
+          const bdmM=b.dmg*markMul(e); e.hull-=bdmM; e.flash=.15; hit=true; sfAddThreat(e,bdmM); onPlayerDamage(bdmM);
           WFX.snd.hit(b); WFX.impact(sec,b.x,e.h,b.y,b);
           spawnParticles(sec,e.x,e.y,e.h,"#ff8866",5);
           if(e.hull<=0) killEnemy(sec,e);
@@ -21958,7 +22030,7 @@ function update(dt){
     } else {
       for(const e of sec.enemies){
         if(dist(m.x,m.y,e.x,e.y)<e.rad+8){
-          const mdmM=m.dmg*markMul(e); e.hull-=mdmM; e.flash=.2; boom=true; onPlayerDamage(mdmM);
+          const mdmM=m.dmg*markMul(e); e.hull-=mdmM; e.flash=.2; boom=true; sfAddThreat(e,mdmM); onPlayerDamage(mdmM);
           if(e.hull<=0) killEnemy(sec,e);
           break;
         }
@@ -27345,7 +27417,7 @@ window.SFE=SFE;
    ============================================================ */
 const SFB=(()=>{
   const B={};
-  const PULL_R=3000, TUG_TO=1600, TUG_SPD=1150, TUG_MAX=2.2, JAM_R=5000, COOLDOWN=90, ST_PAD=1500, GATE_R=2500;
+  const PULL_R=2000 /* SFEMB 4, was 3000 */, TUG_TO=1600, TUG_SPD=1150, TUG_MAX=2.2, JAM_R=5000, COOLDOWN=90, ST_PAD=1500, GATE_R=2500;
   B.cfg={PULL_R,TUG_TO,TUG_MAX,JAM_R,COOLDOWN,ST_PAD,GATE_R};
   let lastSec=-1, prevD=Infinity, jam=null, tug=null, flash=0, note=0, pulls=0;
   const cd={};
@@ -27369,6 +27441,7 @@ const SFB=(()=>{
     if(ship.escort||ship.sagaEscort) return "escort";
     const q=ship.raceQuest; if(q&&q.sector===sec.idx) return "saga";
     if(window.SFI&&SFI.state){ const s=SFI.state(); if(s.tell>0||s.act) return "interdiction"; }
+    if(sfBossAway(e)) return "away";   /* SFEMB 4 */
     return "";
   };
   let ov=null;
@@ -37420,7 +37493,7 @@ function sfFlareTick(dt,sec,playerSafe){
   const warn=left<=SF_FLARE_WARN&&left>0;
   if(warn&&!sec.haz.warned){
     sec.haz.warned=true;
-    toast("⚠ STELLAR FLARE IN "+SF_FLARE_WARN+" S — PUT THE STATION, A LANDMARK OR AN ASTEROID BETWEEN YOU AND THE "+sfFlareName(sec)+"","var(--hud-amber)",4);
+    /* SFEMB 5: the warning shows only in the line under the top bar */
   }
   if(sec.haz.t>=SF_FLARE_EVERY){ sec.haz.t=0; sec.haz.warned=false; SFFL.waveT=0; SFFL.hit=false; SND.smallBoom(); }
   /* the wave rolls from the star's side across the sector; you're hit when it passes you */
@@ -37517,6 +37590,17 @@ function sfT0Arenas(sec){
   }
 }
 function sfEvRing(poi){ let h=0; try{ h=poiArtHalf(poi); }catch(e){} return Math.max(poi.size*.55, h>0?h+SF_EV_RING_PAD:0); }
+/* SFEMB: Emberwatch Verge audit fixes v1 (Dec 24 2026). Both game-wide.
+   4. A zone boss pulls you out of warp only near its own lair: the pull ring around the boss is 2,000 (was 3,000), and it
+      pulls only while the boss is within SF_BOSS_HOME_R of its lair (its anchor) and you are within SF_BOSS_PULL_HOME of
+      that lair, so a boss can't drag you out of warp on the way to a mining field. Its fight, leash and the jam after a pull
+      (5,000) are unchanged.
+   5. Flares come every SF_FLARE_EVERY = 55 s (was 34). The 5 s warning shows only in the line under the top bar, not as a
+      toast as well. Damage, the wave and cover are unchanged. */
+var SF_BOSS_HOME_R=1500, SF_BOSS_PULL_HOME=2500;
+function sfBossAway(e){ const A=e&&e.anchor; if(!A) return false;
+  return dist(e.x,e.y,A.x,A.y)>SF_BOSS_HOME_R||dist(ship.x,ship.y,A.x,A.y)>SF_BOSS_PULL_HOME; }
+SF_FLARE_EVERY=55;
 
 </script>
 <script>
