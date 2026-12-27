@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.58.2 pre-alpha · build 144</title>
+<title>Stellar Frontier v5.59.0 pre-alpha · build 145</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1358,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.58.2-pre-alpha · b144</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.59.0-pre-alpha · b145</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -7862,6 +7862,29 @@ function makeItem(slot, tier, rarityBonus, forceWtype, rarityCap){
     stats,
     value:Math.round(90*Math.pow(t,1.7)*q*q*(1+ri*.4)),
   };
+}
+/* SF_RNG v1 */
+const SFRNG=(()=>{
+  const mb=s=>()=>{ s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  let base=0; try{ const a=new Uint32Array(1); crypto.getRandomValues(a); base=a[0]; }catch(e){ base=(Math.random()*4294967296)>>>0; }
+  const streams={};
+  function stream(name){
+    if(!streams[name]){ let h=base>>>0; for(const c of String(name)) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0; streams[name]=mb(h); }
+    return streams[name];
+  }
+  function nextSeed(name){ return (stream(name)()*4294967296)>>>0; }
+  function gen(seed){ return mb(seed>>>0); }
+  return {stream,nextSeed,gen,reseed(n){ base=n>>>0; for(const k in streams) delete streams[k]; }};
+})();
+window.SFRNG=SFRNG;
+{ const sfMakeItemRaw=makeItem;
+  /* roll an item from a known seed: the same seed and arguments give the same item */
+  window.sfRollItem=function(seed,args){
+    const prev=Math.random; Math.random=SFRNG.gen(seed);
+    try{ const it=sfMakeItemRaw.apply(null,args); if(it&&typeof it==="object"){ it.rs=seed>>>0; it.ra=args.map(v=>v===undefined?null:v); } return it; }
+    finally{ Math.random=prev; }
+  };
+  makeItem=function(){ return sfRollItem(SFRNG.nextSeed("loot"),Array.prototype.slice.call(arguments)); };
 }
 /* normalize stats of items from older saves to the 1-decimal rule */
 /* v5.46.0: Legendary band moved 1.60-1.90 -> 2.00-2.30. Gear poured before that is
@@ -35857,7 +35880,7 @@ window.SFESC=SFESC;
 
   window.SFLOCK={get:current, set:e=>lockOn(e,true), clear, cycle, candidates, pickAt, project, retarget, draw, LOCK_R, DROP_R};
 })();
-/* SF CONTENT MISSIONS v1 (Dec 22, 2026). v2 adds MANHUNT, v3 DISTRESS CHAIN, v4 RIFT RUNS (see their sections). Ian: "we are doing ALL of these ... let's get all the new quest and
+/* SF CONTENT MISSIONS v1 (Dec 22, 2026). v2 adds MANHUNT, v3 DISTRESS CHAIN, v4 RIFT RUNS, v5 SALVAGE TOW (see their sections). Ian: "we are doing ALL of these ... let's get all the new quest and
    mission types in first. Let's start with Siege Defence, followed by manhunt and distress chain".
    Part 1: SIEGE DEFENSE, a new station contract.
    - Station contacts sometimes offer it (about 1 in 5 offers, only where the sector has a station, one at a time).
@@ -36201,7 +36224,7 @@ const SFC=(()=>{
     teardown();
   }
   C.fail=fail;
-  C.onDeath=()=>{ if(S) fail("death"); if(MH) mhEnd(true); };
+  C.onDeath=()=>{ if(S) fail("death"); if(MH) mhEnd(true); try{ C.onDeathTow&&C.onDeathTow(); }catch(e){} };
   function win(){
     const q=S.q, sec=sectors[S.sec];
     S.stage="won"; S.t=6;
@@ -36321,7 +36344,7 @@ const SFC=(()=>{
     for(const p of S.pads){ const U2=p.g.userData; if(U2.ring) U2.ring.rotation.z+=dt*(p.lv?1.2:.3); if(U2.ghost&&U2.ghost.visible) U2.ghost.rotation.y+=dt*.8; if(U2.socket) U2.socket.material.opacity=p.lv?.9:.55+.35*Math.abs(Math.sin(clock*3)); }
     drawBar();
   }
-  C.tick=function(dt,sec,ps){ tick(dt,sec,ps); try{ mhTick(dt,sec); }catch(e){ console.warn("manhunt",e); } try{ dcTick(dt,sec); }catch(e){ console.warn("distress",e); } try{ riftTick(dt,sec); }catch(e){ console.warn("rift",e); } if(!S&&!riftBar()&&!mhBar()&&!dcBar()) drawBar(); tickHow(dt); drawStats(); };
+  C.tick=function(dt,sec,ps){ tick(dt,sec,ps); try{ mhTick(dt,sec); }catch(e){ console.warn("manhunt",e); } try{ dcTick(dt,sec); }catch(e){ console.warn("distress",e); } try{ riftTick(dt,sec); }catch(e){ console.warn("rift",e); } try{ twTick(dt,sec); }catch(e){ console.warn("salvage",e); } if(!S&&!riftBar()&&!mhBar()&&!twBar()&&!dcBar()) drawBar(); tickHow(dt); drawStats(); };
   function clearSiteMark(){ if(siteMark&&siteMark.parent) siteMark.parent.remove(siteMark); siteMark=null; siteMarkSec=-1; }
 
   /* ---------------- E and the prompt ---------------- */
@@ -36350,8 +36373,8 @@ const SFC=(()=>{
     }
     return false;
   }
-  C.interact=function(){ return interact()||mhInteract()||dcInteract()||riftInteract(); };
-  C.prompt=function(pr){ return riftPrompt(dcPrompt(mhPrompt(siegePrompt(pr)))); };
+  C.interact=function(){ return interact()||mhInteract()||dcInteract()||twInteract()||riftInteract(); };
+  C.prompt=function(pr){ return riftPrompt(twPrompt(dcPrompt(mhPrompt(siegePrompt(pr))))); };
   function siegePrompt(pr){
     if(!C.on||inTrial()) return pr;
     const q=siegeQ();
@@ -36393,6 +36416,7 @@ const SFC=(()=>{
     SW=null;
   }
   const pylonUp=sec=>S&&sec&&sec.idx===S.sec&&S.hull>0&&S.stage!=="won";
+  const towUp=sec=>!!(TO&&TO.q&&sec&&sec.idx===TO.q.origin&&sec.idx===ship.sector&&TO.q.cond>0);
   R.swap=function(sec,e){
     if(SW) myUnswap(sec);
     if(swap0) swap0.call(R,sec,e);
@@ -36401,6 +36425,7 @@ const SFC=(()=>{
     let pt=null;
     if(e.sgCore&&S&&e.sgTag===S.id&&pylonUp(sec)) pt={x:S.x,y:S.y,o:S.CO,kind:"siege"};
     else if(e.mhLure&&!e.mhFight&&sec.idx===ship.sector) pt={x:e.mhLure.x,y:e.mhLure.y,o:e.mhLure,kind:"lure"};
+    else if(e.twCore&&TO&&TO.q&&e.twTag===TO.q.id&&sec.idx===ship.sector) pt={x:TO.x,y:TO.y,o:TO.CO,kind:"tow"};
     if(!pt) return;
     SW={x:ship.x,y:ship.y,ifr:ship.iframes,nm:sec.missiles.length,o:pt.o,kind:pt.kind};
     ship.x=pt.x; ship.y=pt.y; ship.iframes=0;
@@ -36408,9 +36433,10 @@ const SFC=(()=>{
   };
   R.unswap=function(sec){ if(SW) myUnswap(sec); if(unswap0) unswap0.call(R,sec); };
   R.swapped=function(){ return !!SW||(swapped0?!!swapped0.call(R):false); };
-  R.vDamage=function(d,src){ if(SW){ if(SW.kind==="siege") hurt(d); return; } if(vDamage0) vDamage0.call(R,d,src); };
+  R.vDamage=function(d,src){ if(SW){ if(SW.kind==="siege") hurt(d); else if(SW.kind==="tow") twHurt(d); return; } if(vDamage0) vDamage0.call(R,d,src); };
   R.hitBullet=function(sec,b){
     if(hitB0&&hitB0.call(R,sec,b)) return true;
+    if(towUp(sec)&&dist(b.x,b.y,TO.x,TO.y)<TW.rad+(b.goop?(b.size||14)*.6:4)){ twHurt(b.dmg); try{ spawnParticles(sec,b.x,b.y,0,"#ffb84d",3); }catch(e){} return true; }
     if(!pylonUp(sec)) return false;
     if(dist(b.x,b.y,S.x,S.y)>S.CO.rad+(b.goop?(b.size||14)*.6:4)) return false;
     hurt(b.dmg); try{ spawnParticles(sec,b.x,b.y,0,"#7be0ff",4); }catch(e){}
@@ -36418,6 +36444,7 @@ const SFC=(()=>{
   };
   R.hitMissile=function(sec,m){
     if(hitM0&&hitM0.call(R,sec,m)) return true;
+    if(towUp(sec)&&dist(m.x,m.y,TO.x,TO.y)<TW.rad+10){ twHurt(m.dmg); return true; }
     if(!pylonUp(sec)) return false;
     if(dist(m.x,m.y,S.x,S.y)>S.CO.rad+10) return false;
     hurt(m.dmg); return true;
@@ -36445,11 +36472,15 @@ const SFC=(()=>{
     disabled:MH.disT>0,decoys:sectors[MH.sec].enemies.filter(e=>e.mhDecoy&&live(sectors[MH.sec],e)).length}:null;
   function hideSpot(sec,awayX,awayY){
     const SZ=typeof SEC_SIZE!=="undefined"?SEC_SIZE:34000, st=sec.station; let best=null,bs=-1;
-    for(let k=0;k<40;k++){
+    let ZS=null; try{ if(window.SFZ&&SFZ.zone&&SFZ.zone(sec.idx)){ const z=SFZ.sites(sec.idx); if(z&&z.lair&&z.arena&&z.race) ZS=z; } }catch(e){}
+    for(let k=0;k<(ZS?80:40);k++){
       const x=rand(2500,SZ-2500), y=rand(2500,SZ-2500);
       let m=awayX==null?3000:dist(x,y,awayX,awayY)-6000;
       if(st) m=Math.min(m,dist(x,y,st.x,st.y)-STATION_SHIELD_R-2500);
       for(const g of (sec.gates||[])) m=Math.min(m,dist(x,y,g.x,g.y)-3000);
+      /* Ian, Dec 26: "the tier 6 spawns right where maw born is" -> keep clear of the zone boss's lair, the arena gate
+         and the race gate */
+      if(ZS){ m=Math.min(m,dist(x,y,ZS.lair.x,ZS.lair.y)-7000,dist(x,y,ZS.arena.x,ZS.arena.y)-3000,dist(x,y,ZS.race.x,ZS.race.y)-3000); }
       if(m>bs){ bs=m; best={x:Math.round(x),y:Math.round(y)}; }
       if(m>0&&k>=6) break;
     }
@@ -36989,6 +37020,246 @@ const SFC=(()=>{
       "vec3 c=texture2D(tScene,vUv).rgb; "+SAFE+" vec3 sc=c;\n    c=texture2D(tBloom,vUv).rgb + texture2D(tBloom2,vUv).rgb*0.7; "+SAFE+" vec3 bl=c;")
   };
 
+  /* ================= SALVAGE TOW (v5) + TOW TETHER =================
+     A station contact posts a salvage contract: a dead hauler drifts somewhere in the station's own sector. Fly to it and
+     press E to hook it on your Tow Tether. While it's hooked your ship is heavier (top speed x0.65), the tether glows and the
+     hulk swings behind you on a spring. Drag it into the station's dock ring to deliver it.
+     - Condition starts at 100%. Scraping rocks and enemy fire wear it down; at 0% it breaks apart and the contract fails.
+     - Pull too far (rocks snag it) or go to warp and the tether snaps: fly back and press E to hook it again.
+     - A few seconds after you hook it, claim jumpers show up. Some of them shoot the hulk, not you.
+     - Pay = contract pay x condition. 90% or better is PRISTINE: +25%.
+     - 25 deliveries unlock the Salvager's Stripe paint pattern in the Paint Bay.
+     The tether is built to be reused (Saga A, The Long Promise, tows lifeboats with it). */
+  const TW={offer:.14, useR:340, len:360, snapLen:1250, pull:6, damp:.55, speedK:.65, deliverR:1500, jumpAt:8, hp:100,
+    hitPct:1.5, rockK:.035, rockMin:60, rockMax:12, hangH:-60, dipR:320, dipH:-210, scale:.6, releaseR:200, pristine:90, pristineK:.25, minPay:.2, towsForPaint:25, minDist:5000, rad:90};
+  C.TW=TW;
+  let TO=null, twMesh=null, twLine=null, twRockT=0;
+  const twQ=()=>(ship.quests||[]).find(q=>q&&q.type==="salvage")||null;
+  const HAULERS=["Brass Lantern","Mule of Kessa","Old Meridian","Saint Ambrose","Ninth Harvest","Copper Wren","Low Tide","Patience","Quiet Ox","Hollow Bell"];
+  function makeSalvage(originIdx){
+    const sec=sectors[originIdx]; if(!sec||!sec.station||!okSec(originIdx)) return null;
+    const d=Math.max(1,(sec.tier!==undefined?sec.tier:sec.danger)+1), st=sec.station;
+    let p=null; for(let k=0;k<10&&!p;k++){ const c=hideSpot(sec); if(c&&dist(c.x,c.y,st.x,st.y)>TW.minDist) p=c; }
+    if(!p) p=hideSpot(sec);
+    const hauler=pick(HAULERS);
+    const q={id:questUid++, type:"salvage", have:0, need:1, origin:originIdx, x:p.x, y:p.y, hauler, cond:TW.hp};
+    q.rewardCr=Math.round(500+d*420);
+    q.rewardXp={track:"trade",amt:100+d*70};
+    q.desc=`Tow the wrecked hauler ${hauler} back to the station`;
+    q.flavor=`The ${hauler} lost power out past the rocks in this sector. Hook it on your tow tether and drag it into our dock ring. The yard pays by what's left of it, so mind the rocks and keep the claim jumpers off it.`;
+    try{ ndBackstory(q,sec); }catch(e){}
+    return q;
+  }
+  C.makeSalvage=makeSalvage;
+  { const mq3=makeQuest;
+    makeQuest=function(originIdx){
+      if(C.on&&sectors[originIdx]&&sectors[originIdx].station&&!twQ()&&Math.random()<TW.offer){ const q=makeSalvage(originIdx); if(q) return q; }
+      return mq3.apply(this,arguments);
+    }; }
+  ND_KIND.salvage="SALVAGE TOW"; TRACK_TITLES.salvage="SALVAGE TOW";
+  { const n3=ndContractOffer; ndContractOffer=function(q){ const o=n3.apply(this,arguments); if(q&&q.type==="salvage") o.location=SECTOR_NAMES[q.origin]+", out past the rocks (tow it back here)"; return o; }; }
+  { const p3=questProgressText; questProgressText=function(q){
+      if(!q||q.type!=="salvage") return p3.apply(this,arguments);
+      const on=TO&&TO.q===q&&TO.hooked;
+      return `${q.desc} — <b>${on?"towing, drag it into the station's dock ring":"find the hulk and press E to hook it"} · condition ${Math.ceil(q.cond)}%</b>`;
+    }; }
+  { const m3=mtQuest; mtQuest=function(q,ci){
+      const m=m3.apply(this,arguments);
+      if(q&&q.type==="salvage"){
+        const on=TO&&TO.q===q&&TO.hooked; m.steps=2; m.step=on?2:1;
+        m.title="SALVAGE \u00b7 "+q.hauler.toUpperCase();
+        if(on){ try{ Object.assign(m,mtStationAt(q.origin)); }catch(e){} } else { m.sector=q.origin; m.x=q.x; m.y=q.y; }
+        m.obj=mtPlain(questProgressText(q));
+      }
+      return m;
+    }; }
+  /* the heavier ship: the tow pulls the top speed down */
+  if(window.SFSHIP&&SFSHIP.speedMul){ const sm0=SFSHIP.speedMul; SFSHIP.speedMul=function(){ const v=sm0.apply(this,arguments); return TO&&TO.hooked?v*TW.speedK:v; }; }
+  function buildHauler(q){
+    const g=new THREE.Group();
+    const hull=stdM(0x6b6f78,{metalness:.65,roughness:.55}), dark=stdM(0x2b2a2c,{metalness:.3,roughness:.9}), rust=stdM(0x8a4a2a,{metalness:.2,roughness:.95});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(250,60,96),hull); g.add(body);
+    const bridge=new THREE.Mesh(new THREE.BoxGeometry(60,44,70),dark); bridge.position.set(-110,40,0); g.add(bridge);
+    for(let k=0;k<3;k++){ const pod=new THREE.Mesh(new THREE.CylinderGeometry(24,24,70,10),k===1?rust:hull); pod.rotation.x=Math.PI/2; pod.position.set(-40+k*60,-36,0); g.add(pod); }
+    const torn=new THREE.Mesh(new THREE.BoxGeometry(70,10,90),rust); torn.position.set(120,20,10); torn.rotation.set(.4,.2,.7); g.add(torn);
+    const hook=new THREE.Mesh(new THREE.TorusGeometry(18,5,6,16),new THREE.MeshBasicMaterial({color:0xffb84d})); hook.position.set(0,44,0); hook.rotation.x=Math.PI/2; g.add(hook);
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(12,10,8),new THREE.MeshBasicMaterial({color:0xffb84d})); beacon.position.y=70; g.add(beacon);
+    const glow=citGlow(0xffb84d); glow.scale.set(200,200,1); glow.position.y=70; g.add(glow);
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(8,22,1200,8,1,true),addM(0xffb84d,.14)); sh.position.y=600; g.add(sh);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(TW.useR-20,4,4,48),addM(0xffb84d,.35)); ring.rotation.x=Math.PI/2; ring.position.y=-40; g.add(ring);
+    g.userData={glow,sh,ring,h:null}; label(g,"\u2693 SALVAGE \u00b7 "+q.hauler.toUpperCase(),"#ffb84d",180);
+    return g;
+  }
+  function clearTowArt(){ for(const o of [twMesh,twLine]) if(o&&o.parent) o.parent.remove(o); twMesh=null; twLine=null; }
+  function ensureTowArt(sec,q){
+    if(!sec.group) return;
+    if(!twMesh||!twMesh.parent||twMesh.userData.q!==q.id){ clearTowArt(); twMesh=buildHauler(q); twMesh.scale.setScalar(TW.scale); twMesh.userData.q=q.id; sec.group.add(twMesh); }
+    if(!twLine||!twLine.parent){
+      const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute([0,0,0,0,0,0],3));
+      twLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffb84d,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+      twLine.frustumCulled=false; sec.group.add(twLine);
+    }
+  }
+  function twSnap(why){
+    if(!TO||!TO.hooked) return;
+    TO.hooked=false; TO.q.cond=Math.max(0,TO.q.cond-3);
+    toast(why==="warp"?"THE TETHER SNAPPED WHEN YOU WENT TO WARP \u2014 FLY BACK AND PRESS E TO HOOK THE HULK AGAIN"
+      :why==="jump"?"YOU LEFT THE HULK BEHIND \u2014 IT'S STILL WHERE THE TETHER SNAPPED"
+      :"THE TETHER SNAPPED \u2014 THE HULK CAUGHT ON SOMETHING. FLY BACK AND PRESS E TO HOOK IT AGAIN","var(--hud-red)",5);
+    try{ SND.alarm(); }catch(e){}
+    renderQuestHud();
+  }
+  /* Ian, Dec 26: "tier 6 hull seems too brittle". Enemy damage grows a lot with tier, so a hit now costs condition
+     relative to what this contract's claim jumpers hit for: about 1.5% for an average hit at every tier (close to what tier 1 already felt like). */
+  function twHurt(d){
+    const q=TO&&TO.q; if(!q) return;
+    q.cond=Math.max(0,q.cond-d/(q.dmgRef||10)*TW.hitPct);
+    if(twMesh) twMesh.userData.hit=.25;
+  }
+  C.twHurt=twHurt;
+  function twJumpers(sec,q){
+    const T=T0(), mix=speciesMixFor(Math.max(1,sec.danger),sec), n=2+(T>=3?1:0);
+    const cls=T<=1?ENEMY_CLASSES[0]:ENEMY_CLASSES[1], ref=[];
+    for(let i=0;i<n;i++){ const a=rand(0,TAU);
+      let er=rollEnemyRarity(); if(T<=1) er=Math.min(er,0); else if(T<=3) er=Math.min(er,1);
+      const e=spawnEventEnemy(sec,pick(mix),T,er,TO.x+Math.cos(a)*1700,TO.y+Math.sin(a)*1700,{cls});
+      if(e){ e.twTag=q.id; e.twCore=i%2===0; e.state="hunt"; ref.push(e.dmg||10); } }
+    if(ref.length) q.dmgRef=Math.max(1,ref.reduce((a,b)=>a+b,0)/ref.length);
+    toast("CLAIM JUMPERS \u2014 THEY WANT THE "+q.hauler.toUpperCase()+". SOME WILL SHOOT THE HULK","var(--hud-amber)",5);
+  }
+  function twFail(q){
+    toast("THE "+q.hauler.toUpperCase()+" BROKE APART \u2014 THE SALVAGE CONTRACT IS LOST","var(--hud-red)",6);
+    try{ spawnParticles(sectors[ship.sector],TO.x,TO.y,0,"#ffb84d",24); SND.alarm(); }catch(e){}
+    const ix=ship.quests.indexOf(q); if(ix>=0) ship.quests.splice(ix,1);
+    TO=null; clearTowArt(); renderQuestHud(); try{ saveGame(false); }catch(e){}
+  }
+  /* Ian, Dec 26: "what's the reward? I couldn't tell when I did it" -> pay shown live on the bar and itemized on delivery */
+  function twPay(q){ const c=Math.ceil(q.cond); return Math.round(q.rewardCr*Math.max(TW.minPay,c/100)*(c>=TW.pristine?1+TW.pristineK:1)); }
+  C.twPay=()=>{ const q=twQ(); return q?twPay(q):0; };
+  function twDeliver(q){
+    const c=Math.ceil(q.cond), pristine=c>=TW.pristine, base=q.rewardCr;
+    q.rewardCr=twPay(q);
+    const st=store(); st.tows=(st.tows|0)+1;
+    try{ spawnParticles(sectors[ship.sector],TO.x,TO.y,0,"#ffd166",18); }catch(e){}
+    TO=null; clearTowArt();
+    completeQuest(q,true);
+    toast("SALVAGE DELIVERED \u2014 \u232C"+q.rewardCr.toLocaleString()+" WIRED ("+"\u232C"+base.toLocaleString()+" x "+c+"% CONDITION"+(pristine?" + 25% PRISTINE":"")+") \u00b7 TOWS: "+((store().tows|0))+"/"+TW.towsForPaint+" FOR THE SALVAGER'S STRIPE","var(--hud-green)",8,true);
+    if(st.tows===TW.towsForPaint){ C.lastUnlock="salvage"; toast("SALVAGER'S STRIPE PAINT EARNED \u2014 FIND IT IN THE PAINT BAY","#ffd166",7,true); }
+    try{ saveGame(false); }catch(e){}
+  }
+  function twTick(dt,sec){
+    const q=twQ();
+    if(!q){ if(TO||twMesh) { TO=null; clearTowArt(); } return; }
+    if(ship.sector!==q.origin||inTrial()){ if(TO&&TO.hooked) twSnap("jump"); if(twMesh) clearTowArt(); return; }
+    if(!TO||TO.q!==q) TO={q,x:q.x,y:q.y,vx:0,vy:0,hooked:false,jumped:false,t:0,CO:{x:q.x,y:q.y,rad:TW.rad,sfVictim:true}};
+    ensureTowArt(sec,q);
+    if(TO.hooked){
+      if(ship.warping) twSnap("warp");
+      const d=dist(ship.x,ship.y,TO.x,TO.y);
+      if(d>TW.snapLen) twSnap("far");
+      else if(d>TW.len){ const ux=(ship.x-TO.x)/d, uy=(ship.y-TO.y)/d, f=(d-TW.len)*TW.pull; TO.vx+=ux*f*dt; TO.vy+=uy*f*dt; }
+      TO.t+=dt;
+      if(!TO.jumped&&TO.t>TW.jumpAt){ TO.jumped=true; twJumpers(sec,q); }
+    }
+    const dk=Math.pow(TO.hooked?TW.damp:.25,dt); TO.vx*=dk; TO.vy*=dk;
+    const SZ=typeof SEC_SIZE!=="undefined"?SEC_SIZE:34000;
+    TO.x=clamp(TO.x+TO.vx*dt,0,SZ); TO.y=clamp(TO.y+TO.vy*dt,0,SZ);
+    /* rocks: the hulk can't pass through them; hard scrapes cost condition */
+    twRockT-=dt;
+    /* a scrape costs condition once per new contact (sliding along a rock it's pressed against costs nothing more) */
+    const touching=new Set();
+    for(const a of (sec.asteroids||[])){
+      if(a.dead) continue; const rr=(a.r||40)+TW.rad*.7, dx=TO.x-a.x, dy=TO.y-a.y, dd=Math.hypot(dx,dy);
+      if(dd>=rr||dd<1) continue;
+      touching.add(a);
+      const nx=dx/dd, ny=dy/dd, vin=-(TO.vx*nx+TO.vy*ny);
+      TO.x=a.x+nx*rr; TO.y=a.y+ny*rr;
+      if(vin>0){ TO.vx+=nx*vin*1.2; TO.vy+=ny*vin*1.2; }
+      if(vin>TW.rockMin&&!(TO.rocks&&TO.rocks.has(a))){ q.cond=Math.max(0,q.cond-Math.min(TW.rockMax,vin*TW.rockK)); if(twRockT<=0){ twRockT=1.2; toast("THE HULK SCRAPED A ROCK \u2014 CONDITION "+Math.ceil(q.cond)+"%","var(--hud-amber)",2); try{ spawnParticles(sec,TO.x-nx*TW.rad*.6,TO.y-ny*TW.rad*.6,0,"#ffb84d",6); }catch(e){} } }
+    }
+    TO.rocks=touching;
+    q.x=Math.round(TO.x); q.y=Math.round(TO.y); TO.CO.x=TO.x; TO.CO.y=TO.y;
+    if(twMesh){
+      /* Ian, Dec 22: things between the camera and the ship get in the way. Ian, Dec 26: "the transparent look is a bit odd".
+         So the towed hulk stays solid, trails on a longer line (past the camera when you fly straight), and dips lower when
+         it would come close to the camera instead of fading */
+      { const u0=twMesh.userData, flat=w2s(TO.x,TO.y,0), cd=camera.position.distanceTo(flat);
+        const want=TO.hooked?(cd<TW.dipR?TW.dipH:TW.hangH):0;
+        u0.h=(u0.h==null?want:u0.h)+(want-u0.h)*Math.min(1,dt*4);
+        twMesh.position.copy(w2s(TO.x,TO.y,u0.h)); if(u0.lb) u0.lb.visible=!TO.hooked; }
+      const sp=Math.hypot(TO.vx,TO.vy); if(sp>5) twMesh.rotation.y=-Math.atan2(TO.vy,TO.vx);
+      const u=twMesh.userData; u.sh.visible=!TO.hooked; u.ring.visible=!TO.hooked;
+      u.glow.visible=!TO.hooked; u.glow.material.opacity=.55+.35*Math.abs(Math.sin(clock*3));
+      if(u.hit>0){ u.hit-=dt; u.glow.material.color.setHex(0xff5040); } else u.glow.material.color.setHex(0xffb84d);
+    }
+    if(twLine){
+      twLine.visible=TO.hooked;
+      if(TO.hooked){ const a=w2s(ship.x,ship.y,0), b=w2s(TO.x,TO.y,(twMesh&&twMesh.userData.h!=null?twMesh.userData.h:TW.hangH)+44*TW.scale), P=twLine.geometry.attributes.position;
+        P.setXYZ(0,a.x,a.y,a.z); P.setXYZ(1,b.x,b.y,b.z); P.needsUpdate=true;
+        const tension=clamp((dist(ship.x,ship.y,TO.x,TO.y)-TW.len)/(TW.snapLen-TW.len),0,1);
+        twLine.material.color.setRGB(1,.72-.5*tension,.3-.25*tension); }
+    }
+    if(q.cond<=0){ twFail(q); return; }
+    const st=sec.station;
+    if(TO.hooked&&st&&dist(TO.x,TO.y,st.x,st.y)<TW.deliverR){ twDeliver(q); return; }
+  }
+  function twNear(){ const q=twQ(); return q&&TO&&TO.q===q&&ship.sector===q.origin&&!inTrial()&&dist(ship.x,ship.y,TO.x,TO.y)<(TO.hooked?TW.releaseR:TW.useR); }
+  function twInteract(){
+    if(!twNear()) return false;
+    if(TO.hooked){ TO.hooked=false; toast("TETHER RELEASED \u2014 PRESS E BY THE HULK TO HOOK IT AGAIN","var(--hud-amber)",3); }
+    else { TO.hooked=true; howTo("salvage",TO.q);
+      if(!TO.q.dmgRef){ const S0=sectors[ship.sector], es=(S0&&S0.enemies||[]).filter(e=>e&&e.dmg>0); TO.q.dmgRef=es.length?es.reduce((a,e)=>a+e.dmg,0)/es.length:10*Math.max(1,T0()); } toast("HOOKED \u2014 DRAG THE "+TO.q.hauler.toUpperCase()+" INTO THE STATION'S DOCK RING","var(--hud-green)",4); try{ SND.click(); }catch(e){} }
+    renderQuestHud(); return true;
+  }
+  function twPrompt(pr){
+    if(!twNear()) return pr;
+    return TO.hooked?"PRESS [E] \u2014 RELEASE THE TETHER":"PRESS [E] \u2014 HOOK THE "+TO.q.hauler.toUpperCase()+" ON YOUR TOW TETHER";
+  }
+  function twBar(){
+    const q=twQ(); if(!q||S||MH||ship.sector!==q.origin||inTrial()) return false;
+    ensureBar(); bar.style.display="block";
+    const c=Math.ceil(q.cond), st=sectors[q.origin].station;
+    barT.textContent="SALVAGE TOW \u00b7 "+q.hauler.toUpperCase()+" \u00b7 CONDITION "+c+"% \u00b7 PAY \u232C"+twPay(q).toLocaleString();
+    barF.style.width=c+"%"; barF.style.background=c>=TW.pristine?"#7be07b":c>40?"#ffb84d":"#ff5a5a";
+    barS.textContent=TO&&TO.hooked?("TOWING \u00b7 "+(st?((Math.max(0,dist(TO.x,TO.y,st.x,st.y)-TW.deliverR)/1000).toFixed(1)+" KM TO THE DOCK RING"):"")+(c>=TW.pristine?" \u00b7 PRISTINE":""))
+      :"FLY TO THE HULK AND PRESS E TO HOOK IT";
+    return true;
+  }
+  C.twState=()=>{ const q=twQ(); return q?{hooked:!!(TO&&TO.hooked),cond:q.cond,x:TO?TO.x:q.x,y:TO?TO.y:q.y,jumped:!!(TO&&TO.jumped),
+    foes:sectors[ship.sector].enemies.filter(e=>e.twTag===q.id&&live(sectors[ship.sector],e)).length}:null; };
+  C.twReset=()=>{ TO=null; clearTowArt(); };
+  C.onDeathTow=()=>{ if(TO&&TO.hooked) TO.hooked=false; };
+  /* Salvager's Stripe: an earned paint pattern (hazard stripes) */
+  PAINT_PATTERNS.salvage="Salvager's Stripe";
+  PAINT_EARNED["pat:salvage"]="salvage"; PAINT_EARN_TEXT.salvage="DELIVER "+TW.towsForPaint+" SALVAGE TOWS";
+  { const dp0=drawPattern;
+    drawPattern=function(g,W,pat,col){
+      if(pat!=="salvage") return dp0.apply(this,arguments);
+      g.fillStyle=col;
+      for(let k=-W;k<W*2;k+=W*.22){ g.beginPath(); g.moveTo(k,0); g.lineTo(k+W*.11,0); g.lineTo(k+W*.11-W,W); g.lineTo(k-W,W); g.closePath(); g.fill(); }
+    }; }
+
+  /* ================= PAINT PATTERN FIX (game-wide) =================
+     Ian, Dec 26: "the patterns in the paint shop are not showing up ... the schemes and emblem seem to work fine".
+     A pattern was only drawn when a hull colour was picked: with the factory hull (and factory armour, whose colour the
+     pattern is drawn in) nothing happened. Now an unpicked hull or armour colour falls back to the ship's own stock colour,
+     so a pattern always shows. Nothing changes for paint jobs that already set both colours, and prices are untouched. */
+  { const asp0=applyShipPaint;
+    const shade=h=>{ const r=h>>16&255, g=h>>8&255, b=h&255, l=(.2126*r+.7152*g+.0722*b)/255, k=l>.45?.45:1.9;
+      const c=v=>Math.max(0,Math.min(255,Math.round(l>.45?v*k:v*k+40))); return (c(r)<<16)|(c(g)<<8)|c(b); };
+    applyShipPaint=function(grp,paint){
+      if(grp&&paint&&paint.pat&&paint.pat!=="none"&&(paint.p==null||paint.s==null)){
+        try{ const S=paintSetup(grp), stock=grp.userData.paintStock||[];
+          const sc=m=>{ const st=stock.find(x=>x.m===m); return st?st.c:(m&&m.color?m.color.getHex():null); };
+          const P=Object.assign({},paint);
+          if(P.p==null) P.p=(S.p&&S.p.length&&sc(S.p[0])!=null)?sc(S.p[0]):0x8a8f99;
+          if(P.s==null){ const s0=S.s&&S.s.length?sc(S.s[0]):null; P.s=(s0!=null&&s0!==P.p)?s0:shade(P.p); }
+          paint=P; C.patternFix=(C.patternFix|0)+1;
+        }catch(e){ console.warn("pattern fix",e); }
+      }
+      return asp0.apply(this,[grp,paint].concat([].slice.call(arguments,2)));
+    }; }
+
   /* ---------------- turret table under the minimap (Ian, Dec 22 9:16 PM: "a little box that explains the effect of
      the towers. a small table somewhere under the minimap that shows DPS, etc for each tower. Concise and neat.") ---------------- */
   let stats=null, statsKey="";
@@ -37028,6 +37299,12 @@ const SFC=(()=>{
   /* ---------------- how it works: a short card the first time each contract starts ---------------- */
   let howEl=null, howT=0;
   const HOW={
+    salvage:["SALVAGE TOW \u2014 HOW IT WORKS",
+      "The hulk is on your tow tether. Your ship is heavier while it's hooked.",
+      "Drag it into the station's dock ring (the arrow points there) to deliver it.",
+      "Rocks and enemy fire wear its condition down (top bar). Pay follows condition; 90%+ is PRISTINE, +25%.",
+      "Pull too far or go to warp and the tether snaps: fly back and press E to hook it again.",
+      "Claim jumpers come for it soon. Some shoot the hulk, so keep them busy."],
     rift:["RIFT RUN \u2014 HOW IT WORKS",
       "You are replaying this zone's arena at a higher Rift level: every level adds 15% enemy hull and 10% enemy damage.",
       "This week's twists (top bar) change how the raiders fight. They change every Monday.",
@@ -37082,6 +37359,8 @@ const SFC=(()=>{
     }
     const d=dcQ();
     if(d&&d.idx<d.leads.length&&d.leads[d.idx].sec===sec.idx) return {x:d.leads[d.idx].x,y:d.leads[d.idx].y,label:"MAYDAY"};
+    const tq=twQ();
+    if(tq&&tq.origin===sec.idx){ if(TO&&TO.hooked&&sec.station) return {x:sec.station.x,y:sec.station.y,label:"DOCK RING"}; return {x:tq.x,y:tq.y,label:"SALVAGE"}; }
     return null;
   };
 
@@ -37092,7 +37371,7 @@ const SFC=(()=>{
   PAINT_EARNED["dec:bastion"]="siege";
   PAINT_EARN_TEXT.siege="WIN "+TUNE.winsForDecal+" SIEGE DEFENSES";
   const pe0=paintEarned;
-  paintEarned=function(id){ if(/^rift\d+$/.test(id)) return riftTop()>=+id.slice(4); if(id==="distress") return ((ship.sfc&&ship.sfc.lifelines)|0)>=DT.lifelinesForDecal; if(id==="manhunt") return ((ship.sfc&&ship.sfc.captures)|0)>=MT.capturesForDecal; if(id==="siege") return ((ship.sfc&&ship.sfc.siegeWins)|0)>=TUNE.winsForDecal; return pe0.apply(this,arguments); };
+  paintEarned=function(id){ if(id==="salvage") return ((ship.sfc&&ship.sfc.tows)|0)>=TW.towsForPaint; if(/^rift\d+$/.test(id)) return riftTop()>=+id.slice(4); if(id==="distress") return ((ship.sfc&&ship.sfc.lifelines)|0)>=DT.lifelinesForDecal; if(id==="manhunt") return ((ship.sfc&&ship.sfc.captures)|0)>=MT.capturesForDecal; if(id==="siege") return ((ship.sfc&&ship.sfc.siegeWins)|0)>=TUNE.winsForDecal; return pe0.apply(this,arguments); };
   const dd0=drawDecal;
   drawDecal=function(id,col){
     if(id!=="bastion"&&id!=="wanted"&&id!=="lifeline"&&!/^rift\d+$/.test(id)) return dd0.apply(this,arguments);

@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.58.2 pre-alpha, build 144**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.59.0 pre-alpha, build 145**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.59.0 pre-alpha, build 145:
+
+- Salvage Tow: hook a dead hauler on your new tow tether and drag it home past rocks and claim jumpers, paid by its condition, with the Salvager's Stripe paint at 25 tows; fixes paint patterns not showing on the factory hull colour; mission spots now keep clear of boss lairs; groundwork for multiplayer (loot seeds), no visible change
 
 v5.58.2 pre-alpha, build 144:
 
