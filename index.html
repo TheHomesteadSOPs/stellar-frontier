@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Stellar Frontier v5.59.0 pre-alpha · build 145</title>
+<title>Stellar Frontier v5.60.0 pre-alpha · build 146</title>
 <meta name="claude:search" content="Stellar Frontier, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1358,7 +1358,7 @@ body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!imp
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.59.0-pre-alpha · b145</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="sffoot"><span style="color:#3d525a">BUILD v5.60.0-pre-alpha · b146</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
   </div></div>
 </div>
 
@@ -38691,5 +38691,559 @@ body.touch #ttop .tbtn.sflocker svg{width:66%;height:66%}
   setInterval(function(){ try{ tick(); }catch(e){} },200);
 })();
 </script>
+<!-- SF HUD MESSAGES v1 -->
+<style id="sfhud-css">
+/* ---------- HUD messages v1: one place for on-screen text, new mission cards ----------
+   Everything that used to sit at its own fixed spot now lives in one of four columns
+   (top, left, right, bottom). A column stacks its items, so they cannot cover each other,
+   and hud_messages.js keeps the columns clear of each other on every screen size. */
+:root{--sfh-f:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --sfh-bg:#07131a;--sfh-edge:#24545f;--sfh-ink:#eaf7fa;--sfh-dim:#93b6c0;
+  --sfh-cut:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.sfh-col{position:fixed;display:flex;flex-direction:column;pointer-events:none;z-index:6;box-sizing:border-box}
+#sfh-top{align-items:center;gap:8px;left:50%;top:12px;width:560px}
+#sfh-left{align-items:flex-start;gap:8px;left:12px;top:72px;width:268px;overflow:hidden;z-index:5}
+#sfh-right{align-items:flex-end;gap:8px;right:12px;top:196px;width:262px;z-index:5}
+#sfh-bottom{align-items:center;gap:8px;left:50%;bottom:20%;width:560px;justify-content:flex-end}
+.sfh-col>*{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  transform:none!important;margin:0!important;max-width:100%!important;box-sizing:border-box;flex:0 0 auto}
+.sfh-hide,.sfh-nofit{display:none!important}
+#toast{display:none!important}
+
+/* the shared card: dark glass, cut corners, a coloured edge on the left */
+.sfh-card,#sfh-top>#target,#sfh-top>#bossbar,#sfh-top>#sfvicbar,#sfh-top>#sfescbar,#sfh-top>#sfzrace,#sfh-top>#sfjrun,
+#sfh-top>#sfxslalom,#sfh-top>#sfflare,#sfh-top>#tutorial,#sfh-bottom>#prompt,.sfh-how,.sfh-stats{
+  --ac:#5fd8e8;position:relative!important;isolation:isolate;font-family:var(--sfh-f)!important;text-shadow:none!important;
+  background:color-mix(in srgb,var(--ac) 42%,#0c2028)!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;clip-path:var(--sfh-cut);opacity:.95;color:var(--sfh-ink)}
+.sfh-card::before,#sfh-top>#target::before,#sfh-top>#bossbar::before,#sfh-top>#sfvicbar::before,#sfh-top>#sfescbar::before,#sfh-top>#sfzrace::before,
+#sfh-top>#sfjrun::before,#sfh-top>#sfxslalom::before,#sfh-top>#sfflare::before,#sfh-top>#tutorial::before,#sfh-bottom>#prompt::before,.sfh-how::before,.sfh-stats::before{
+  content:"";position:absolute;inset:1px 1px 1px 3px;z-index:-1;clip-path:var(--sfh-cut);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--ac) 20%,var(--sfh-bg)) 0,var(--sfh-bg) 46%)}
+
+/* ---- top column: target, boss, protect bars, mission, races, warnings, tutorial, cards, messages ---- */
+#sfh-top>#target{order:1;--ac:#ff6b5e;padding:5px 16px 7px;min-width:230px;width:auto!important;font-size:12px;letter-spacing:.8px;color:#ffc2ba;text-align:center}
+#sfh-top>#target .tbar,#sfh-top>#bossbar>div:last-child,#sfh-top>#sfvicbar>div:last-child,#sfh-top>#sfescbar>div>div:last-child{
+  height:6px!important;margin-top:5px!important;border:0!important;border-radius:0;background:#ffffff1c!important;overflow:hidden;box-shadow:none}
+#sfh-top>#target .tbar i{border-radius:0;box-shadow:none}
+#sfh-top>#bossbar{top:auto!important;order:2;--ac:#ff4a3a;width:min(420px,100%)!important;padding:7px 16px 9px}
+#sfh-top>#bossbar #bossname{font-family:inherit!important;font-size:15px!important;font-weight:600;letter-spacing:1.6px!important;color:#ffd9d2!important;text-shadow:none!important}
+#sfh-top>#bossbar>div:last-child{height:9px!important}
+#sfh-top>#bossbar #bosshp{background:linear-gradient(90deg,#ff3a2a,#ff8a5e)}
+#sfh-top>#bossbar>div:last-child{position:relative}
+#sfh-top>#bossbar>div:last-child::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1.5px),#07131a calc(10% - 1.5px) 10%)}
+#sfh-top>#sfvicbar,#sfh-top>#sfescbar{order:3;--ac:#4ee08a;width:min(420px,100%)!important;padding:6px 16px 8px}
+#sfh-top>#sfvicbar>div:first-child,#sfh-top>#sfescbar>div>div:first-child{font-size:13px!important;letter-spacing:.8px!important;text-shadow:none!important}
+#sfh-top>#sfescbar>div:first-child{margin-top:0!important}
+#sfh-top>.sfh-obj{order:4}
+#sfh-top>#sfzrace,#sfh-top>#sfjrun,#sfh-top>#sfxslalom{order:5;padding:7px 18px!important;font-size:14px!important;letter-spacing:.6px!important;font-weight:600;white-space:normal;text-align:center}
+#sfh-top>#sfzrace{--ac:#dfeaf0}#sfh-top>#sfjrun{--ac:#ffd166}#sfh-top>#sfxslalom{--ac:#9fe8ff}
+#sfh-top>#sfjrun>div:first-child,#sfh-top>#sfxslalom>div:first-child{letter-spacing:1.6px!important}
+#sfh-top>#sfflare{order:6;--ac:currentColor;padding:7px 18px!important;font:600 14px var(--sfh-f)!important;letter-spacing:.8px!important}
+#sfh-top>#tutorial{order:7;padding:10px 20px 11px;width:min(520px,100%);text-align:center}
+#sfh-top>#tutorial .ttitle{font-size:11px;letter-spacing:1.8px;color:#7fd6e4}
+#sfh-top>#tutorial .tbody{font-size:14px;line-height:1.45;color:var(--sfh-ink)}
+#sfh-top>#tutorial .tprog{font-size:11px;letter-spacing:.8px;color:var(--sfh-dim)}
+#sfh-top>#sfesccard,#sfh-top>.sfh-menu{order:8;pointer-events:auto}
+#sfh-top>#sfzwin,#sfh-top>#sfvwin{order:9;font-family:var(--sfh-f)!important;font-size:clamp(30px,6vw,62px)!important;letter-spacing:.12em!important;
+  line-height:1.05;white-space:normal!important;text-align:center;padding:10px 0;transition:opacity .4s!important}
+#sfh-top>#sfh-msgs{order:10}
+#sfh-top>.sfh-how{order:8;width:min(480px,100%)!important;scrollbar-width:none}
+
+/* a module's own big notice (Smuggler Run's WRIT SERVED): keeps its colours and flash, takes its place under the mission bar */
+#sfh-top>.sfh-alert{order:4;width:min(520px,100%)!important;padding:12px 22px!important;border-radius:0!important;font-family:var(--sfh-f)!important;letter-spacing:.8px!important;text-align:center}
+#sfh-top>.sfh-alert>div{line-height:1.25}
+#sfh-top>.sfh-alert>div:nth-child(2){letter-spacing:.14em;font-size:32px!important;margin:2px 0 4px!important}
+
+/* mission bar: kind and value on one line, the name large, the facts under the bar */
+.sfh-obj{--ac:#ffd166;width:min(460px,100%);padding:8px 18px 10px 16px}
+.sfh-obj .oh{display:flex;align-items:baseline;gap:10px}
+.sfh-obj .ok{flex:0 0 auto;font-size:11px;font-weight:600;letter-spacing:1.6px;color:var(--ac)}
+.sfh-obj .on{flex:1 1 auto;min-width:0;font-size:15px;font-weight:600;letter-spacing:.5px;overflow-wrap:anywhere}
+.sfh-obj .ov{flex:0 0 auto;font-size:14px;font-weight:600;letter-spacing:.4px;color:var(--bar);font-variant-numeric:tabular-nums}
+.sfh-obj .ob{height:7px;margin:6px 0 6px;background:#ffffff1c;overflow:hidden}
+.sfh-obj .ob i{display:block;height:100%;background:var(--bar);transition:width .15s linear}
+.sfh-obj .os{overflow:hidden;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;letter-spacing:.3px;color:#cfe3e9;font-variant-numeric:tabular-nums}
+.sfh-obj .os span{white-space:normal}
+.sfh-obj .os span+span{position:relative}
+.sfh-obj .os span+span::before{content:"";position:absolute;left:-9px;top:.5em;width:3px;height:3px;border-radius:50%;background:#6f939e}
+
+/* messages */
+#sfh-msgs{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.sfh-msg{display:flex;align-items:center;gap:12px;padding:8px 20px 8px 14px;max-width:100%;box-sizing:border-box;
+  animation:sfh-in .22s cubic-bezier(.2,.8,.2,1)}
+.sfh-msg.out{animation:sfh-out .22s ease-in forwards}
+@keyframes sfh-in{from{opacity:0;translate:0 -8px}}
+@keyframes sfh-out{to{opacity:0;translate:0 -6px}}
+.sfh-msg svg{flex:0 0 20px;width:20px;height:20px;color:var(--ac)}
+.sfh-msg .mt{font-size:14px;font-weight:600;letter-spacing:.6px;line-height:1.25;color:var(--sfh-ink);overflow-wrap:anywhere}
+.sfh-msg .md{font-size:12.5px;letter-spacing:.35px;line-height:1.3;color:#c3dae1;margin-top:1px;overflow-wrap:anywhere}
+.sfh-msg .mn{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--ac)}
+.sfh-msg.big{padding:11px 26px 11px 18px;gap:15px}
+.sfh-msg.big svg{flex-basis:28px;width:28px;height:28px}
+.sfh-msg.big .mt{font-size:20px;letter-spacing:.8px}
+.sfh-msg.big .md{font-size:14px}
+/* over a window (station, log, maps) or the title screen: one line in a strip that windows leave free */
+#sfh-over{position:fixed;left:0;right:0;bottom:9px;z-index:95;display:flex;justify-content:center;pointer-events:none;padding:0 10px}
+#sfh-over.top{bottom:auto;top:max(10px,env(safe-area-inset-top))}
+#sfh-over.map{bottom:auto;top:64px}
+#sfh-over #sfh-msgs{width:auto;max-width:100%}
+#sfh-over .sfh-msg{opacity:1;padding:7px 20px 7px 12px;min-height:38px}
+#sfh-over .sfh-msg .mt{font-size:13px}#sfh-over .sfh-msg .md{font-size:11.5px}
+#sfh-over .sfh-msg.big svg{flex-basis:20px;width:20px;height:20px}
+.overlay:not(#gmap):not(#npcchat){box-sizing:border-box;padding-bottom:56px}
+.overlay:not(#gmap):not(#npcchat)>.window{max-height:min(90vh,calc(100vh - 66px))}
+
+/* ---- left column: missions, how-to card ---- */
+#sfh-left>#mtrack{order:1;width:100%!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important;font-family:var(--sfh-f)}
+.sfm-h{display:flex;align-items:center;gap:8px;margin:0 0 6px 2px;font-size:11px;font-weight:600;letter-spacing:1.6px;color:#9fd9e4;text-shadow:0 1px 3px #000}
+.sfm-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#2a6f7a,transparent)}
+.sfm-h b{font-weight:600;color:var(--sfh-ink)}
+.sfm-c{--ac:var(--mc);display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:9px;padding:7px 12px 8px 11px;margin-bottom:6px}
+.sfm-c svg.k{width:24px;height:24px;color:var(--mc);margin-top:1px}
+.sfm-t{display:flex;align-items:baseline;gap:8px}
+.sfm-t b{flex:1 1 auto;min-width:0;font-size:11px;font-weight:600;letter-spacing:.9px;color:var(--mc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfm-t em{flex:0 0 auto;font-style:normal;font-size:12px;font-weight:600;color:var(--sfh-ink);font-variant-numeric:tabular-nums}
+.sfm-o{font-size:13px;line-height:1.28;color:var(--sfh-ink);margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sfm-p{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;color:var(--sfh-dim);font-variant-numeric:tabular-nums}
+.sfm-p .pb{flex:1;height:4px;background:#ffffff1c}.sfm-p .pb i{display:block;height:100%;background:var(--mc)}
+.sfm-p .ps{flex:1;display:flex;gap:3px}.sfm-p .ps i{flex:1;height:4px;background:#ffffff1c}
+.sfm-p .ps i.d{background:var(--mc)}.sfm-p .ps i.n{background:color-mix(in srgb,var(--mc) 48%,transparent)}
+.sfh-how{order:2;flex:0 1 auto;min-height:0;--ac:#ffd166;width:100%!important;padding:10px 14px 11px!important;font:13px/1.4 var(--sfh-f)!important;pointer-events:auto;overflow:auto}
+.sfh-how>div:first-child{font-weight:600;letter-spacing:.8px!important}
+
+/* ---- right column: under the minimap ---- */
+#sfh-right>#sfjchip{order:1;font-family:var(--sfh-f)!important;letter-spacing:.5px!important;pointer-events:auto}
+#sfh-right>#sfboons{order:2}
+#sfh-right>.sfh-stats{order:3;--ac:#ffd166;width:100%!important;padding:9px 12px!important;font:11.5px/1.35 var(--sfh-f)!important;letter-spacing:.2px!important}
+#sfh-right>#saveind{order:4;font-family:var(--sfh-f);font-size:11px;letter-spacing:.6px}
+
+body.touch>#saveind{top:10px!important;bottom:auto!important;right:calc(var(--radar) + var(--edge) + 10px)!important;font-family:var(--sfh-f);font-size:10px;letter-spacing:.3px}
+@media (orientation:portrait){body.touch>#saveind{max-width:78px}}
+
+@media (orientation:portrait) and (max-width:540px){body.touch #toolbar #row-top{max-width:calc(100vw - var(--radar) - var(--edge) * 2 - 10px)}
+  body.touch #toolbar #row-top #sectorname,body.touch #toolbar #row-top #sectortier,body.touch #toolbar #row-top #sectortier span{letter-spacing:.6px}
+  body.touch #toolbar #row-top .hpsep{margin:0 5px}}
+
+/* the smallest phones: a slightly smaller minimap and icons, so the corners don't run into each other */
+@media (orientation:portrait) and (max-width:379px){body.touch{--radar:94px;--tb:34px}body.touch>#saveind{max-width:62px;font-size:9px}}
+@media (orientation:landscape) and (max-height:376px){body.touch{--radar:98px;--g:30px}}
+@media (orientation:landscape) and (max-width:700px){body.touch>#saveind{max-width:104px}}
+
+/* ---- bottom column: mining, prompt ---- */
+#sfh-bottom>#minefeed{order:1;font-family:var(--sfh-f)}
+#minefeed .mf{animation-name:sfh-mf}
+@keyframes sfh-mf{0%{opacity:0;translate:0 6px}12%{opacity:1;translate:0 0}75%{opacity:1}100%{opacity:0}}
+#sfh-bottom>#minewrap{order:2;width:180px;height:6px;border:0;background:#ffffff24}
+#sfh-bottom>#prompt{order:3;--ac:#ffb84d;padding:9px 22px;font-size:15px;font-weight:600;letter-spacing:.5px;line-height:1.3;color:#ffe2b0;white-space:normal;text-align:center}
+#prompt kbd{display:inline-block;min-width:22px;margin:0 3px;padding:1px 6px;font:inherit;text-align:center;color:#1a1204;background:#ffb84d;border-radius:3px}
+#objptr,#wpptr{font-family:var(--sfh-f)}
+#objptr #objdist,#wpptr .wpdist{font-size:12px;font-weight:600;letter-spacing:.6px}
+#objptr.sfh-bare #objdist,#wpptr.sfh-bare .wpdist{display:none}
+
+/* ---- fitting steps: used only when the top column would run too low ---- */
+#sfh-top.f2>#target{display:none!important}
+#sfh-top.f3 .sfh-obj .os span:nth-child(n+3){display:none}
+#sfh-top.f3>#tutorial .ttitle{display:none}
+#sfh-top.f4 .sfh-obj .os{display:none}
+
+/* ---- small screens (phones) ---- */
+body.sfh-small #sfh-top,body.sfh-small #sfh-left{gap:5px}
+body.sfh-small #sfh-top>#bossbar{padding:4px 14px 6px}body.sfh-small #sfh-top>#bossbar #bossname{font-size:12.5px!important;letter-spacing:.8px!important}
+body.sfh-small #sfh-top>#bossbar>div:last-child{height:6px!important;margin-top:3px!important}
+body.sfh-small #sfh-top>#target{padding:3px 12px 5px;font-size:11px;min-width:190px}
+body.sfh-small #sfh-top>#sfvicbar,body.sfh-small #sfh-top>#sfescbar{padding:4px 14px 6px}
+body.sfh-small #sfh-top>#sfvicbar>div:first-child,body.sfh-small #sfh-top>#sfescbar>div>div:first-child{font-size:11.5px!important}
+body.sfh-small #sfh-top>.sfh-alert{padding:6px 14px!important}body.sfh-small #sfh-top>.sfh-alert>div{font-size:11px!important;margin-top:2px!important}
+body.sfh-small #sfh-top>.sfh-alert>div:nth-child(2){font-size:22px!important;margin:0!important}
+body.sfh-small .sfh-obj{padding:5px 14px 6px 12px}body.sfh-small .sfh-obj .on{font-size:13px}body.sfh-small .sfh-obj .ok{font-size:10px;letter-spacing:1px}
+body.sfh-small .sfh-obj .ov{font-size:12px}body.sfh-small .sfh-obj .ob{height:5px;margin:4px 0}body.sfh-small .sfh-obj .os{font-size:11px}
+body.sfh-small #sfh-top>#sfzrace,body.sfh-small #sfh-top>#sfjrun,body.sfh-small #sfh-top>#sfxslalom,body.sfh-small #sfh-top>#sfflare{padding:5px 14px!important;font-size:12px!important}
+body.sfh-small #sfh-top>#tutorial{padding:7px 14px}body.sfh-small #sfh-top>#tutorial .tbody{font-size:12.5px;line-height:1.35}
+body.sfh-small .sfh-msg{padding:5px 16px 5px 10px;gap:9px}body.sfh-small .sfh-msg svg{flex-basis:16px;width:16px;height:16px}
+body.sfh-small .sfh-msg .mt{font-size:12.5px;letter-spacing:.3px}body.sfh-small .sfh-msg .md{font-size:11.5px;letter-spacing:.1px}
+body.sfh-small .sfh-msg.big .mt{font-size:15px}
+body.sfh-small .sfm-h{display:none}
+body.sfh-small .sfm-c{grid-template-columns:18px minmax(0,1fr);column-gap:7px;padding:4px 11px 5px 8px;margin-bottom:4px}
+body.sfh-small .sfm-c svg.k{width:18px;height:18px}
+body.sfh-small .sfm-o{font-size:12px}body.sfh-small .sfm-t b{font-size:10px;letter-spacing:.5px}body.sfh-small .sfm-t em{font-size:11px}
+body.sfh-small .sfm-p{margin-top:3px;font-size:10px}body.sfh-small .sfm-c~.sfm-c~.sfm-c{display:none}
+#mtrack.tight .sfm-o{-webkit-line-clamp:1}body.sfh-small #mtrack.tight .sfm-p{display:none}
+body.sfh-small #sfh-right{gap:4px}body.sfh-small #sfh-right>#sfjchip{padding:4px 10px!important;font-size:11px!important}
+body.sfh-small #sfh-right>#sfboons{max-width:100%;gap:5px}
+#sfh-right>#saveind{text-align:right;justify-content:flex-end}
+body.sfh-small #sfh-bottom>#prompt{padding:6px 16px;font-size:13px}
+body.sfh-small .sfh-how{font-size:11.5px!important}
+
+/* ---- mission log (L) and the station's MISSIONS desk ---- */
+#mlogbody,#svc-missions{font-family:var(--sfh-f)}
+#mlogbody .mrow,#svc-missions .trow{--ac:var(--mc,#ffb84d);position:relative;border:0;border-left:3px solid var(--ac);border-radius:0;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--ac) 13%,#07161d) 0,#07161d 50%);padding:12px 14px;margin-bottom:8px}
+#mlogbody .mrow.mtrow{padding-right:128px}
+#mlogbody .mrow.sfm-ic{padding-left:54px}
+#mlogbody .mrow>svg.k{position:absolute;left:14px;top:12px;width:28px;height:28px;color:var(--ac)}
+#mlogbody .mtitle{font-size:14px;font-weight:600;letter-spacing:.9px;color:var(--ac)!important}
+#mlogbody .mdesc{font-size:14px;line-height:1.45;color:var(--sfh-ink)}
+#mlogbody .mmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;font-size:11.5px;letter-spacing:.4px;color:#bcd5dc}
+#mlogbody .mmeta span{padding:3px 9px;background:#ffffff10}
+#mlogbody .mmeta span.r{color:#ffd166;background:#ffd1661c}
+#mlogbody .mtrk{top:12px;right:12px;font:600 11.5px var(--sfh-f);letter-spacing:.6px;padding:7px 11px;border-radius:0;color:#a9c8d1}
+#mlogbody .mnone{font-size:14px;line-height:1.5;color:var(--sfh-dim)}
+#svc-missions .trow{gap:14px;border-bottom:0}
+#svc-missions .npcface{width:42px;height:42px;font-size:15px;font-weight:600}
+#svc-missions .trow .nm{font-size:14px;font-weight:600;letter-spacing:.5px}
+#svc-missions .trow .desc{font-size:12.5px;font-weight:400;letter-spacing:.1px;line-height:1.45;color:#b4ced6;margin-top:2px}
+#svc-missions .trow button{font:600 12px var(--sfh-f);letter-spacing:.8px;padding:9px 16px}
+@media (max-width:560px){#mlogbody .mrow.mtrow{padding-right:14px;padding-bottom:46px}#mlogbody .mtrk{top:auto;bottom:10px}}
+@media (prefers-reduced-motion:reduce){.sfh-msg,.sfh-msg.out{animation:none}}
+</style>
+<script>
+/* SF HUD MESSAGES v1: one layout for all on-screen text, stacked messages, new mission cards.
+   Runs after the game script. It changes no game rule: it moves the game's own HUD elements into four
+   columns, shows toast() calls as stacked cards, and redraws the tracker. SFHUD.off() puts it all back. */
+(function(){
+  "use strict";
+  var D=document, W=window, $id=function(i){ return D.getElementById(i); };
+  var H={on:false, v:1};
+  W.SFHUD=H;
+
+  /* ---------- the four columns ---------- */
+  var cols={}, msgs, over, watch0=[];
+  function mk(tag,id,cls,par){ var e=D.createElement(tag); if(id) e.id=id; if(cls) e.className=cls; if(par) par.appendChild(e); return e; }
+  ["top","left","right","bottom"].forEach(function(k){ cols[k]=mk("div","sfh-"+k,"sfh-col",D.body); });
+  msgs=mk("div","sfh-msgs","",cols.top); msgs.setAttribute("role","status"); msgs.setAttribute("aria-live","polite");
+  watch0.push(msgs); over=mk("div","sfh-over","",D.documentElement);   /* outside body: the title screen hides body's children */
+
+  var ZONE={target:"top",bossbar:"top",sfvicbar:"top",sfescbar:"top",sfzrace:"top",sfjrun:"top",sfxslalom:"top",sfflare:"top",tutorial:"top",
+    sfesccard:"top",sfzwin:"top",sfvwin:"top",mtrack:"left",sfjchip:"right",sfboons:"right",saveind:"right",minefeed:"bottom",minewrap:"bottom",prompt:"bottom"};
+  var moved=[], srcBars=[];
+  /* anything that appears, goes or changes size is laid out again before the next paint, not a tick later */
+  var ro=W.ResizeObserver?new ResizeObserver(function(){ if(H.on) safe(function(){ place(); }); }):null;
+  function watch(e){ if(ro&&e) ro.observe(e); return e; }
+  function put(el,zone,cls){
+    if(!el||el._sfh) return el;
+    el._sfh=zone; moved.push({el:el,par:el.parentNode,next:el.nextSibling,cls:cls});
+    if(cls) el.classList.add(cls);
+    watch(el); cols[zone].appendChild(el); if(zone==="top") cols.top.appendChild(msgs);
+    return el;
+  }
+  /* other modules: SFHUD.adopt(el,{zone:"top"|"left"|"right"|"bottom"}) */
+  H.adopt=function(el,o){ put(el,(o&&o.zone)||"top",(o&&o.cls)||""); place(true); return el; };
+  function claim(el){
+    if(!H.on||!el||el.nodeType!==1||el._sfh||el.parentNode!==D.body) return;
+    if(el.id&&ZONE[el.id]){ if(el.id==="saveind"&&touch()) return; put(el,ZONE[el.id]); return; }
+    if(el.id||el.classList.contains("sfh-col")) return;
+    var s=el.style, p=s.position; if(p!=="fixed"&&p!=="absolute") return;
+    /* the missions module's own three: its top bar, turret table and how-to card */
+    if(s.left==="50%"&&s.top==="118px"&&el.children.length===3){ put(el,"top","sfh-hide"); srcBars.push(objective(el)); return; }
+    if(s.right==="12px"&&s.top==="196px"){ put(el,"right","sfh-stats"); return; }
+    if(s.left==="14px"&&s.top==="38%"){ put(el,"left","sfh-how"); return; }
+    /* anything else a module pins to the top centre joins the stack */
+    if(s.left==="50%"&&s.top){ var t=/%$/.test(s.top)?parseFloat(s.top)/100*innerHeight:parseFloat(s.top);
+      if(t<innerHeight*.6&&/-50%, ?-50%/.test(s.transform)&&s.pointerEvents==="none"){ put(el,"top","sfh-alert"); return; }   /* a big mid-screen notice, like WRIT SERVED */
+      if(t<innerHeight*.4) put(el,"top",s.pointerEvents==="none"?"sfh-card":"sfh-menu"); }
+  }
+  var mo=new MutationObserver(function(rec){ for(var i=0;i<rec.length;i++) for(var j=0;j<rec[i].addedNodes.length;j++) claim(rec[i].addedNodes[j]); });
+
+  /* ---------- the mission bar: SFHUD.bar(key,{kind,name,value,pct,color,facts:[]}) or SFHUD.bar(key,null) ---------- */
+  var bars={};
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  H.bar=function(key,b){
+    var e=bars[key];
+    if(!b){ if(e&&e.style.display!=="none") e.style.display="none"; return; }
+    if(!e){ e=bars[key]=watch(mk("div","","sfh-card sfh-obj",cols.top)); cols.top.appendChild(msgs);
+      e.innerHTML='<div class="oh"><span class="ok"></span><span class="on"></span><span class="ov"></span></div><div class="ob"><i></i></div><div class="os"></div>'; }
+    if(e.style.display!=="") e.style.display="";
+    var k=[b.kind,b.name,b.value,(b.facts||[]).join("|")].join("\u0001");
+    if(e._k!==k){ e._k=k; e.querySelector(".ok").textContent=b.kind||""; e.querySelector(".on").textContent=b.name||""; e.querySelector(".ov").textContent=b.value||"";
+      e.querySelector(".os").innerHTML=(b.facts||[]).map(function(f){ return "<span>"+esc(f)+"</span>"; }).join(""); }
+    var f=e.querySelector(".ob i"), w=Math.max(0,Math.min(100,b.pct||0)).toFixed(1)+"%";
+    if(f.style.width!==w) f.style.width=w;
+    if(e._c!==b.color){ e._c=b.color; e.style.setProperty("--bar",b.color||"#ffd166"); }
+  };
+  var nBar=0;
+  function objective(src){
+    var key="src"+(nBar++);
+    return function(){
+      if(src.style.display==="none"||!H.on){ H.bar(key,null); return; }
+      var a=src.children[0].textContent.split(" \u00b7 "), v="", fill=src.children[1].firstElementChild;
+      var kind=a.shift()||"";
+      if(a.length>1&&/\d/.test(a[a.length-1])||a.length>1&&/^(FLAGGED|CLEARED|WRIT SERVED)$/.test(a[a.length-1])) v=a.pop();
+      H.bar(key,{kind:kind,name:a.join(" \u00b7 "),value:v,pct:parseFloat(fill.style.width)||0,color:fill.style.backgroundColor||"#ffd166",
+        facts:src.children[2].textContent.split(" \u00b7 ").filter(Boolean)});
+    };
+  }
+
+  /* ---------- messages ---------- */
+  var IC={
+    warn:'<path d="M12 3.5l9.5 16.5h-19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5M12 17v.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    note:'<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.6v5.4M12 16v.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    good:'<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 12.2l2.8 2.8 5.2-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    info:'<path d="M5 16a9 9 0 0 1 14 0M8.2 18.2a5 5 0 0 1 7.6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13V4M9 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    star:'<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="currentColor"/>',
+    up:'<path d="M12 3l8 8h-5v4H9v-4H4z" fill="currentColor"/><path d="M8.5 19h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    rift:'<path d="M12 2.5l6 9.5-6 9.5-6-9.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8l2.4 4L12 16l-2.4-4z" fill="currentColor"/>'
+  };
+  function svg(p,c){ return '<svg viewBox="0 0 24 24" aria-hidden="true"'+(c?' class="'+c+'"':'')+'>'+p+'</svg>'; }
+  var colCache={};
+  function rgb(c){
+    c=String(c||"var(--hud-cyan)"); if(colCache[c]) return colCache[c];
+    var t=mk("i","","",D.documentElement); t.style.color=c; var m=getComputedStyle(t).color.match(/[\d.]+/g)||[95,216,232]; t.remove();
+    return colCache[c]=[+m[0],+m[1],+m[2]];
+  }
+  function kindOf(c){
+    var r=c[0]/255,g=c[1]/255,b=c[2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn; if(d<.12) return "info";
+    var h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4; h*=60;
+    if(mn>.45&&(h<65||h>290)) return "star";   /* pastel reds and golds are the festive ones */
+    return h<20||h>335?"warn":h<65?"note":h<165?"good":h<250?"info":"rift";
+  }
+  var live=[], wait=[], base=null;
+  function parse(t,o){
+    var s=String(t==null?"":t).trim(), icon="", m;
+    if(m=s.match(/^([\u26a0\u2b06\u2726\u2605\u2744\u25c8\u2691])\ufe0f?\s*/)){ s=s.slice(m[0].length); icon={"\u26a0":"warn","\u2b06":"up","\u2726":"star","\u2605":"star","\u2744":"star"}[m[1]]||""; }
+    s=s.replace(/\s*[\u2726\u2605\u2744]$/,"");
+    var a=s, b="", i=s.indexOf(" \u2014 ");
+    if(i<0){ i=s.search(/[:.] /); if(i>=0&&(i>34||/\d$/.test(s.slice(0,i)))) i=-1; if(i>0){ a=s.slice(0,i); b=s.slice(i+2); } }
+    else if(i<=52){ a=s.slice(0,i); b=s.slice(i+3); }
+    return {t:a,d:b,icon:icon};
+  }
+  function paint(M){
+    var e=M.el||(M.el=mk("div","","sfh-card sfh-msg"));
+    e.className="sfh-card sfh-msg"+(M.big?" big":""); e.style.setProperty("--ac","rgb("+M.c.join(",")+")");
+    e.innerHTML=svg(IC[M.icon])+'<div><div class="mt">'+esc(M.t)+'</div>'+(M.d?'<div class="md">'+esc(M.d)+'</div>':'')+'</div>'+(M.n>1?'<span class="mn">\u00d7'+M.n+'</span>':'');
+  }
+  var room=3;
+  function show(M){ M.end=performance.now()+M.life; paint(M); live.push(M); msgs.insertBefore(M.el,msgs.firstChild); }
+  function drop(M,now){
+    var i=live.indexOf(M); if(i>=0) live.splice(i,1);
+    if(now){ M.el.remove(); return; }
+    M.el.classList.add("out"); setTimeout(function(){ M.el.remove(); place(true); },220);
+  }
+  H.push=function(text,color,secs,big){
+    var raw=String(text==null?"":text); if(!raw.trim()) return;
+    var P=parse(raw), c=rgb(color), key=raw.replace(/[\d.,]+/g,"#"), k=kindOf(c);
+    var M=null; live.concat(wait).forEach(function(x){ if(x.key===key) M=x; });
+    var life=Math.max(1.3,secs||2.6)*1000;
+    if(M){ M.n=(M.raw===raw&&M.el&&performance.now()-M.at>250)?M.n+1:M.n; M.raw=raw; M.at=performance.now(); M.t=P.t; M.d=P.d; M.life=life; M.end=M.at+life; M.c=c;
+      if(M.el) paint(M); return; }
+    M={key:key,raw:raw,at:performance.now(),t:P.t,d:P.d,icon:P.icon||k,c:c,big:!!big,life:life,n:1,urgent:k==="warn"||!!big};
+    if(live.length>=room){
+      if(M.urgent||performance.now()-live[0].at>1200){ var v=live[0]; for(var i=0;i<live.length;i++) if(!live[i].urgent){ v=live[i]; break; } drop(v,true); }
+      else { wait.push(M); if(wait.length>3) wait.shift(); return; }
+    }
+    show(M); place(true);
+  };
+  H.toast=function(text,o){ o=o||{}; W.toast(text,o.color,o.secs,o.big); };
+  function tickMsgs(){
+    var t=performance.now(), ch=false;
+    live.slice().forEach(function(M){ if(t>=M.end){ drop(M); ch=true; } });
+    while(live.length>room){ drop(live[0],true); ch=true; }
+    while(wait.length&&live.length<room){ var M=wait.shift(); if(t-M.at<7000){ show(M); ch=true; } }
+    if(ch) place(true);
+  }
+
+  /* ---------- where the messages live: in flight, over a window, on the title screen ---------- */
+  function touch(){ return D.body.classList.contains("touch"); }
+  function seen(e){ return !!e&&e.offsetWidth>0&&e.offsetHeight>0; }
+  var mode="";
+  function setMode(){
+    var play=D.body.classList.contains("sf-play"), m="fly";
+    try{ if(!play) m="title"; else if(gmapOpen) m="map"; else if(paused()&&!npcChatOpen) m="win"; }catch(e){ m=play?"fly":"title"; }
+    if(m===mode) return; mode=m;
+    if(m==="fly") cols.top.appendChild(msgs); else over.appendChild(msgs);
+    over.className=m==="title"?"top":m==="map"?"map":"";
+    room=0; roomFor(0); sig="";
+  }
+  function roomFor(f){ room=mode!=="fly"?1:f>=1?1:small?2:3; }
+
+  /* ---------- keep the columns clear of each other ---------- */
+  var small=false, sig="", box={};
+  function R(e){ return seen(e)?e.getBoundingClientRect():null; }
+  function kids(c){ return union(c.children); }
+  function union(l){ var b=null; for(var i=0;i<l.length;i++){ var r=R(l[i]); if(r) b=b?{left:Math.min(b.left,r.left),right:Math.max(b.right,r.right),top:Math.min(b.top,r.top),bottom:Math.max(b.bottom,r.bottom)}:{left:r.left,right:r.right,top:r.top,bottom:r.bottom}; } return b; }
+  function px(e,o){ for(var k in o){ var v=typeof o[k]==="number"?Math.round(o[k])+"px":o[k]; if(e.style[k]!==v) e.style[k]=v; } }
+  function place(force){
+    if(!H.on||mode==="title") return;
+    var w=innerWidth, h=innerHeight, t=touch(), sm=Math.min(w,h)<=540, i;
+    if(sm!==small){ small=sm; D.body.classList.toggle("sfh-small",sm); }
+    var radar=R($id("radarwrap"))||{left:w-184,right:w-12,top:12,bottom:184};
+    var tb=R($id("toolbar")), tt=t?R($id("ttop")):null, stick=t?R($id("tstick")):null, cruise=t?R($id("tcruise")):null, sk=t?(R($id("tskills"))||R($id("tbtns"))):null, bt=t?union(D.querySelectorAll("#tbtns .tbtn")):null;
+    var topBar=t?Math.max(tb&&tb.top<h/2?tb.bottom:0,tt?tt.bottom:0):0;
+    var floor=t?h-8:(tb?tb.top:h)-10;
+    /* left: missions */
+    var lt=t?topBar+8:72, lw=sm?Math.min(300,w>h?w*.34:w*.62):Math.min(280,w*.3);
+    var lf=Math.min(floor,cruise?cruise.top-8:floor,stick?stick.top-8:floor);
+    px(cols.left,{left:t?0:12,top:lt,width:lw,maxHeight:Math.max(40,lf-lt)}); fitCards(Math.max(40,lf-lt));
+    /* right: under the minimap */
+    var rt=radar.bottom+8, rf=Math.min(floor,sk?sk.top-8:floor);
+    px(cols.right,{right:w-radar.right,top:rt,width:sm?Math.max(150,radar.right-radar.left):Math.min(262,w*.5)});
+    Array.prototype.forEach.call(cols.right.querySelectorAll(".sfh-stats"),function(st){ var used=0,i; st.classList.remove("sfh-nofit"); for(i=0;i<cols.right.children.length;i++) if(cols.right.children[i]!==st) used+=cols.right.children[i].offsetHeight+8;
+      if(sm||st.offsetHeight>rf-rt-used) st.classList.add("sfh-nofit"); });
+    /* the how-to card: under the missions, or in the middle column on a phone */
+    Array.prototype.forEach.call(D.querySelectorAll(".sfh-how"),function(e){ var to=sm?cols.top:cols.left; if(e.parentNode!==to){ to.appendChild(e); cols.top.appendChild(msgs); } });
+    /* top: between the two if there is room, else under them */
+    var L=kids(cols.left), Rr=kids(cols.right), l=L?L.right+12:12, rl=Math.min(radar.left,Rr&&Rr.left||radar.left)-12;
+    if(!L&&t) l=10;
+    var y=t?topBar+8:12, want=Math.min(560,w-24), half=Math.min(w/2-l,rl-w/2), gap=rl-l, cw, cx;
+    if(2*half>=Math.min(want,420)){ cw=Math.min(want,2*half); cx=w/2; }
+    else if(gap>=(w>h?220:300)){ cw=Math.min(want,gap); cx=l+gap/2; }
+    else { cw=want; cx=w/2; y=Math.max(L?L.bottom:0,radar.bottom,Rr?Rr.bottom:0,topBar)+8; }
+    px(cols.top,{left:cx-cw/2,top:y,width:cw});
+    /* bottom: mining and the prompt, between the thumbs or above them */
+    var bl=stick?stick.right+10:12, br=bt?Math.min(bt.left,sk?sk.left:w)-10:w-12, bb;
+    if(br-bl>=280){ bb=t?h*.1:h-(tb?tb.top:h)+18; px(cols.bottom,{left:bl,width:br-bl,bottom:bb}); }
+    else { bb=h-Math.min(cruise?cruise.top:h,stick?stick.top:h,sk?sk.top:h,bt?bt.top:h)+10; px(cols.bottom,{left:12,width:w-24,bottom:bb}); }
+    /* does the top column run too low? tighten it step by step */
+    var s=[w,h,mode,live.length]; for(i=0;i<cols.top.children.length;i++) if(seen(cols.top.children[i])) s.push(cols.top.children[i].id||"o"+i);
+    if(seen($id("prompt"))) s.push("p"); if(seen($id("minewrap"))) s.push("m");
+    if(cols.top._f>=2) s.push("t"+($id("target")&&$id("target").style.display));
+    s=s.join();
+    if(force||s!==sig){
+      sig=s; var lim=y+(w>h?h*(sm?.5:.42):h*.36), f=0, bt0=kids(cols.bottom); if(bt0) lim=Math.min(lim,bt0.top-8);
+      for(;;){ cols.top.className="sfh-col"+(f>=2?" f2":"")+(f>=3?" f3":"")+(f>=4?" f4":""); cols.top._f=f;
+        var k=kids(cols.top); if(!k||k.bottom<=lim||f>=4) break;
+        f++; if(f===1&&mode==="fly"&&live.length>1){ roomFor(1); while(live.length>1){ var dm=live[0]; for(i=0;i<live.length-1;i++) if(!live[i].urgent){ dm=live[i]; break; } drop(dm,true); } } }
+      roomFor(f);
+      var hw=cols.top.querySelectorAll(".sfh-how");
+      for(i=0;i<hw.length;i++){ hw[i].style.maxHeight=""; hw[i].classList.remove("sfh-nofit"); var hr=R(hw[i]); if(hr){ var ov=kids(cols.top).bottom-((bt0?bt0.top:h-60)-8); if(ov>0){ if(hr.height-ov<96) hw[i].classList.add("sfh-nofit"); else hw[i].style.maxHeight=Math.round(hr.height-ov)+"px"; } } }
+    }
+    obs=[radar]; if(!t&&tb) obs.push(tb);
+    ["top","left","right","bottom"].forEach(function(k){ var c=cols[k].children; for(var i=0;i<c.length;i++){ var q=c[i]===msgs?null:R(c[i]); if(q) obs.push(q); } });
+    for(i=0;i<live.length;i++){ var lr=R(live[i].el); if(lr) obs.push(lr); }
+    if(t){ [stick,cruise,tt].forEach(function(q){ if(q) obs.push(q); }); Array.prototype.forEach.call(D.querySelectorAll("#tbtns .tbtn,#tskills .tsk,#sfvit,#row-top,#saveind,#fpsind"),function(e){ var q=R(e); if(q) obs.push(q); }); }
+    ["objptr","wpptr"].forEach(function(id){ var e=$id(id); if(seen(e)&&!e.classList.contains("sfh-bare")) size[id]=[e.offsetWidth,e.offsetHeight]; });
+    box={top:kids(cols.top),left:L,right:Rr,bottom:kids(cols.bottom),radar:radar,bar:tb};
+  }
+  H.boxes=function(){ place(true); return box; };
+
+  /* ---------- the arrows around the ship slide toward the ship until they are clear of all text;
+     if the whole way in is taken, they go to the nearest free spot. The arrow itself still points at the target. */
+  /* returns the box it ended up in ---------- */
+  var obs=[], size={objptr:[138,43],wpptr:[120,39]};
+  function hits(x,y,hw,hh,l){ for(var i=0;i<l.length;i++){ var r=l[i]; if(x+hw>r.left-4&&x-hw<r.right+4&&y+hh>r.top-4&&y-hh<r.bottom+4) return true; } return false; }
+  function slide(id,l){
+    var e=$id(id); if(!e||e.style.display!=="block") return null;
+    var x=parseFloat(e.style.left), y=parseFloat(e.style.top); if(!isFinite(x)||!isFinite(y)) return null;
+    var cx=innerWidth/2, cy=innerHeight/2, s=size[id], hw=s[0]/2, hh=s[1]/2, k, X=x, Y=y, bare=false, ok=false;
+    var keep=Math.min(innerWidth,innerHeight)*.42, rr, n, q, W0=innerWidth-6, H0=innerHeight-6;
+    for(var pass=0;pass<2&&!ok;pass++){ bare=pass===1; if(bare){ hw=14; hh=14; }
+      for(k=1;k>.45&&!ok;k-=.04){ X=cx+(x-cx)*k; Y=cy+(y-cy)*k; if(X-hw>6&&X+hw<W0&&!hits(X,Y,hw,hh,l)) ok=true; }
+      for(rr=16;rr<(bare?1200:keep)&&!ok;rr+=14) for(n=0;n<20;n++){ q=n*Math.PI/10; X=x+Math.cos(q)*rr; Y=y+Math.sin(q)*rr;
+        if(X-hw>6&&X+hw<W0&&Y-hh>6&&Y+hh<H0&&!hits(X,Y,hw,hh,l)){ ok=true; break; } } }
+    if(!ok){ X=x; Y=y; }
+    e.style.visibility=ok?"":"hidden"; if(e.classList.contains("sfh-bare")!==bare) e.classList.toggle("sfh-bare",bare);
+    var tr=X===x&&Y===y?"":Math.round(X-x)+"px "+Math.round(Y-y)+"px"; if(e.style.translate!==tr) e.style.translate=tr;
+    return ok?{left:X-hw,right:X+hw,top:Y-hh,bottom:Y+hh}:null;
+  }
+  function frame(){
+    if(!H.on) return;
+    try{ var a=slide("objptr",obs); slide("wpptr",a?obs.concat([a]):obs); }catch(e){}
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- the mission tracker ---------- */
+  var KI={
+    saga:IC.star,
+    bounty:'<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+    supply:'<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    survey:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8l-2.4 5.6L8 16l2.4-5.6z" fill="currentColor"/>',
+    courier:'<path d="M3 5.5h18v13H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3.5 6.5L12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    rescue:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.7 5.7l3.7 3.7M14.6 14.6l3.7 3.7M18.3 5.7l-3.7 3.7M9.4 14.6l-3.7 3.7" stroke="currentColor" stroke-width="2"/>',
+    distress:'<circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7.4 16.6a6.5 6.5 0 0 1 0-9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2M4.6 19.4a10.5 10.5 0 0 1 0-14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    siege:'<path d="M12 2.8l8 3v6c0 5-3.4 8.200-8 9.600-4.600-1.400-8-4.600-8-9.600v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.500l3 5h-6z" fill="currentColor"/>',
+    manhunt:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="8.500" cy="9" r="1.500" fill="currentColor"/>',
+    salvage:'<circle cx="12" cy="4.800" r="2.300" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v13M5 12c0 5 3 8 7 8s7-3 7-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    smuggle:'<path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+    other:IC.rift
+  };
+  H.icons=KI;   /* a new mission type can add its own: SFHUD.icons.mykind = '<path .../>' */
+  function icon(k){ return svg(KI[k]||KI.other,"k"); }
+  function where(m){
+    if(m.sector==null) return "";
+    if(m.sector===ship.sector){ if(m.x==null) return ""; var d=Math.hypot(m.x-ship.x,m.y-ship.y); return d>=1000?(d/1000).toFixed(1)+" km":Math.round(d/10)*10+" m"; }
+    var j=mtDist(ship.sector,m.sector); return j>0?j+(j===1?" jump":" jumps"):"";
+  }
+  function card(m){
+    var o=String(m.obj||""), have=null, need=0, q=o.match(/\s*\((\d+)\s*\/\s*(\d+)( aboard)?\)/);
+    if(q){ have=+q[1]; need=+q[2]; o=o.replace(q[0],""); }
+    var p="", s=m.step||1, n=m.steps||1, i, w=where(m);
+    if(need>0) p='<span class="pb"><i style="width:'+Math.min(100,have/need*100).toFixed(0)+'%"></i></span><span>'+have+' / '+need+'</span>';
+    else if(n>1){ if(n<=10){ p='<span class="ps">'; for(i=1;i<=n;i++) p+='<i'+(i<s?' class="d"':i===s?' class="n"':'')+'></i>'; p+='</span>'; }
+      else p='<span class="pb"><i style="width:'+((s-1)/n*100).toFixed(0)+'%"></i></span>'; p+='<span>Step '+s+' of '+n+'</span>'; }
+    return '<div class="sfh-card sfm-c" style="--mc:'+esc(m.col)+'">'+icon(m.kind)+'<div><div class="sfm-t"><b>'+esc(m.title)+'</b>'+(w?'<em>'+w+'</em>':'')+'</div>'+
+      '<div class="sfm-o">'+esc(o)+'</div>'+(p?'<div class="sfm-p">'+p+'</div>':'')+'</div></div>';
+  }
+  var tKey="", tAt=0, baseTrack=null, baseLog=null;
+  function track(force){
+    var el=$id("mtrack"); if(!el) return; var now=performance.now(); if(!force&&now-tAt<300) return; tAt=now;
+    var list=(started&&!ship.dead)?trackedMissions(force):[];
+    if(!list.length){ if(el.style.display!=="none") el.style.display="none"; tKey=""; return; }
+    var h='<div class="sfm-h">MISSIONS <b>'+list.length+'</b></div>'+list.map(card).join("");
+    if(el.style.display!=="block") el.style.display="block";
+    if(h!==tKey){ tKey=h; el.innerHTML=h; fitCards(); }
+  }
+  /* only whole cards: first shorten the text to one line, then leave out the last ones */
+  var fKey="", fH=0;
+  function fitCards(h){
+    var el=$id("mtrack"), hk=cols.left.querySelector(".sfh-how"), how=hk&&seen(hk)?1:0; if(h!=null) fH=h; if(!el||!fH||el.style.display==="none") return;
+    var k=tKey+"|"+fH+"|"+small+"|"+how; if(k===fKey) return; fKey=k;
+    var c=el.querySelectorAll(".sfm-c"), i, lim=how?Math.max(fH*.45,fH-300):fH;
+    el.classList.remove("tight"); for(i=0;i<c.length;i++) c[i].classList.remove("sfh-nofit");
+    if(el.offsetHeight<=lim) return;
+    el.classList.add("tight");
+    for(i=c.length-1;i>0&&el.offsetHeight>lim;i--) c[i].classList.add("sfh-nofit");
+  }
+  /* mission log: icon, colour, and the small facts as chips */
+  function dressLog(){
+    var rows=D.querySelectorAll("#mlogbody .mrow"), list=trackList(true).slice(), saga=list.filter(function(m){ return m.key==="saga"; })[0],
+      rest=list.filter(function(m){ return m.key!=="saga"; }), i=0;
+    rows.forEach(function(r,n){
+      var m=null; if(ship.race&&n===0) m=saga||{kind:"saga",col:"#ffd166"}; else m=rest[i++];
+      if(m){ r.style.setProperty("--mc",m.col); r.classList.add("sfm-ic"); r.insertAdjacentHTML("afterbegin",icon(m.kind)); }
+      var t=r.querySelector(".mtitle"); if(t){ var x=t.textContent.replace(/^[\u2605\u25b8\u26a0]\s*/,""); t.textContent=(m&&m.kind!=="saga"&&m.title&&r.querySelectorAll(".mtitle").length===1)?m.title:x; }
+      var e=r.querySelector(".mmeta"); if(e) e.innerHTML=e.textContent.split(" \u00b7 ").filter(function(s){ return s.trim(); }).map(function(s){ return '<span'+(/REWARD|\u232c/.test(s)?' class="r"':'')+'>'+esc(s)+'</span>'; }).join("");
+    });
+  }
+  /* the prompt: the key itself is drawn as a key */
+  function dressPrompt(){
+    var p=$id("prompt"); if(!p||p.style.display!=="block") return; var t=p.textContent; if(p._t===t&&p.firstElementChild) return;
+    if(p.firstElementChild&&p._s===t) return;
+    p._t=t; var h=esc(t).replace(/\[\s*([A-Z0-9]{1,7})\s*\]/g,"<kbd>$1</kbd>").replace(/ \u2014 /," ");
+    if(h!==esc(t)){ p.innerHTML=h; p._s=p.textContent; }
+  }
+
+  /* ---------- on, off, and the clock ---------- */
+  var css=$id("sfhud-css"), timer=0;
+  function safe(f){ try{ f(); }catch(e){ if(!H.err){ H.err=e; console.warn("hud messages",e); } } }
+  H.start=function(){
+    if(H.on) return; H.on=true; if(css) css.disabled=false;
+    Object.keys(ZONE).forEach(function(id){ claim($id(id)); });
+    Array.prototype.slice.call(D.body.children).forEach(claim);
+    mo.observe(D.body,{childList:true});
+    if(!base){ base=W.toast; W.toast=function(msg,color,secs,big){ var r=base.apply(this,arguments); if(H.on) safe(function(){ H.push(sfKeys(msg),color,secs,big); }); return r; };
+      baseTrack=W.renderTracker; W.renderTracker=function(f){ if(!H.on) return baseTrack.apply(this,arguments); safe(function(){ track(f); }); };
+      baseLog=W.renderMlog; W.renderMlog=function(){ var r=baseLog.apply(this,arguments); if(H.on) safe(dressLog); return r; }; }
+    watch0.forEach(watch); tKey=""; mode=""; sig=""; safe(function(){ setMode(); track(true); place(true); });
+    timer=setInterval(function(){ safe(setMode); srcBars.forEach(safe); safe(tickMsgs); safe(place); },100);
+    requestAnimationFrame(frame);
+  };
+  H.off=function(){
+    if(!H.on) return; H.on=false; clearInterval(timer); mo.disconnect(); if(css) css.disabled=true;
+    live.slice().forEach(function(M){ drop(M,true); }); wait.length=0;
+    for(var k in bars) bars[k].style.display="none"; srcBars.length=0; nBar=0;
+    moved.reverse().forEach(function(m){ var e=m.el; e._sfh=null; if(m.cls) e.classList.remove(m.cls); e.style.translate=""; if(e.parentNode) D.body.insertBefore(e,m.next&&m.next.parentNode===D.body?m.next:null); });
+    moved=[]; ["objptr","wpptr"].forEach(function(i){ var e=$id(i); if(e){ e.style.translate=""; e.style.visibility=""; e.classList.remove("sfh-bare"); } });
+    D.body.classList.remove("sfh-small"); small=false; try{ mtKey=""; baseTrack(true); }catch(e){}
+  };
+  /* the prompt text is set every frame by the game: dress it right after, before the browser paints */
+  var pm=new MutationObserver(function(){ if(H.on) safe(dressPrompt); });
+  if($id("prompt")) pm.observe($id("prompt"),{childList:true});
+  addEventListener("resize",function(){ safe(function(){ place(true); }); });
+  H.start();
+})();
+/* END SF HUD MESSAGES */
+</script>
+<!-- END SF HUD MESSAGES -->
 </body>
 </html>
