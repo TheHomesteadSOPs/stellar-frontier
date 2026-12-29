@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.60.0 pre-alpha, build 146**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.61.0 pre-alpha, build 147**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.61.0 pre-alpha, build 147:
+
+- Captains Phase 1: pick your captain from 20 (three races) in the new captain creator; new fight HUD (danger warnings, damage direction, enemy tags with level, minimap zoom, XP rings) - abilities are now on keys 1 2 3 4 only, Q R T V do nothing; Smuggler Run mission with the Lantern Writ police; AI pilot ideas: landmark events, livelier home sectors, part drops by tier, new Stellar Nursery look, Clanhall flicker fix
 
 v5.60.0 pre-alpha, build 146:
 
