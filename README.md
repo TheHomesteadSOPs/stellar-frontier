@@ -1,14 +1,18 @@
-# Stellar Frontier (play test)
+# Deep Cosmos (play test)
 
 A space trading and combat game that runs right in your web browser. Nothing to install.
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.61.0 pre-alpha, build 147**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.62.0 pre-alpha, build 148**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.62.0 pre-alpha, build 148:
+
+- Renamed to Deep Cosmos (same play link, saves kept); a home planet for each race in the starter sectors (Volkarr, Valdoro, Ilyssar) with races, arenas and events; all 43 weapons reworked with new names, guns you can see on your ship, their own shots, rhythms and tricks, plus six epic weapons forged from trophies; new minimap that marks tracked missions with their mission log icons
 
 v5.61.0 pre-alpha, build 147:
 
