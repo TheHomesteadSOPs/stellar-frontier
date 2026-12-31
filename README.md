@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.62.0 pre-alpha, build 148**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.63.0 pre-alpha, build 149**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.63.0 pre-alpha, build 149:
+
+- New Deep Cosmos welcome screen with the logo and a new app icon; Continue takes you back to your latest captain in one press; walk your captain on the station deck (a room for each race, shopkeepers with faces, leave by the airlock); the Rift Sanctum arena is now a crystal cathedral; the last enemy of an ambush is marked (1 LEFT); the saga arrow leads all the way and the maps show mission log icons; 27 reworked shields
 
 v5.62.0 pre-alpha, build 148:
 

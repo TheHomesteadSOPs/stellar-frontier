@@ -239,6 +239,7 @@ img.em{pointer-events:none;display:block;max-width:100%;max-height:100%}
 @media (max-width:900px){#raceSplit{grid-column:1;grid-row:2/4;grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}.rcol .art{height:220px}}
 .sq.lk{opacity:.35;position:relative;cursor:not-allowed}.sq.lk::after{content:"🔒";position:absolute;right:-5px;bottom:-5px;font-size:11px}.sq .none{font-size:10px;color:var(--dim)}
 html.ingame #enterTop{font-weight:600}
+html.deckmode #app{display:none}html.deckmode #dockmsg{display:none!important}
 </style>
 <style id="sideways-phone">/* captain creator on a sideways phone, v1 */
 @media (max-width:900px) and (max-height:500px) and (orientation:landscape){
@@ -370,7 +371,7 @@ S.cmode="palette";fitColours();
 /* ---------- in the game (captains/index.html?embed=1): the game page says who this captain is ----------
    mode "new": a new pilot, every step; "meet": a pilot from before captains, race locked; "edit": change the look at a station.
    Emblems and paint follow what the pilot owns in the Paint Bay; nothing here is saved by this page, the game saves it. */
-const GAME=(()=>{try{return new URLSearchParams(location.search).has("embed")&&parent!==window&&parent.SFCAPTAIN?parent.SFCAPTAIN:null}catch(e){return null}})();
+const GAME=(()=>{try{const q=new URLSearchParams(location.search);if(!q.has("embed")||parent===window)return null;return (q.get("m")==="deck"?parent.SFDECK:parent.SFCAPTAIN)||null}catch(e){return null}})(); /* the deck talks to the game's SFDECK, the creator to SFCAPTAIN */
 const CTX=GAME?GAME.ctx():null,EMODE=CTX?CTX.mode:null;
 const owns=k=>!CTX||k==="none"||CTX.owned("dec:"+k);
 const okEmb=k=>owns(k)?k:"star";
@@ -380,7 +381,7 @@ if(CTX){const prev=CTX.prev||{};for(const k of Object.keys(S))delete S[k];Object
  S.emblem=EMODE==="new"?okEmb({kahn:"bolt",veil:"eye",meridian:"star"}[S.race]):(CTX.emblem||"none");
  S.name=CTX.name||"";S.ship=CTX.ship||"";S.paint="stock";
  if(!MODELS.some(m=>m.id===S.model&&m.race===S.race))S.model=(MODELS.find(m=>m.race===S.race&&/Default/.test(m.note||""))||MODELS.find(m=>m.race===S.race)||MODELS[0]).id;
- S.step=EMODE==="new"?ST.race:ST.cap;fitColours();document.documentElement.classList.add("ingame")}
+ S.step=EMODE==="new"?ST.race:ST.cap;if(EMODE==="deck")S.docked=true;fitColours();document.documentElement.classList.add("ingame");if(EMODE==="deck")document.documentElement.classList.add("deckmode")}
 if(CTX&&EMODE!=="new")STEPS[ST.launch]=["Done","Review and save"];
 const SKIP=i=>!!CTX&&EMODE!=="new"&&(i===ST.race||i===ST.ship);
 const VIS=()=>STEPS.map((s,i)=>i).filter(i=>!SKIP(i));
@@ -442,7 +443,7 @@ async function loadCaptain(first){
  const old=cp;cp=p;scene.add(cp.root);
  if(old){disposePerson(old);if(old.mk!==cp.mk&&!DECK?.usesModel?.(old.mk))dropModel(old.mk);DECK?.clearPeople?.()}
  delete PORTRAITS.tile;fitColours();for(const [k,v] of Object.entries(m.cfg?.defaults||{}))if(!S[k]||S[k]==="orig")S[k]=v;if(m.cfg?.hairOnly&&!m.cfg.hairOnly.includes(S.hair))S.hair=m.cfg.hairOnly[0];applyLook();
- setTimeout(()=>{if(!THUMB[cp.mk])THUMB[cp.mk]=portrait("tile");$("#load").style.display="none";render();if(first&&S.docked&&(S.name||"").trim().length>=2)enterStation()},150);
+ setTimeout(()=>{if(!THUMB[cp.mk])THUMB[cp.mk]=portrait("tile");$("#load").style.display="none";render();if(first&&S.docked&&(S.name||"").trim().length>=2)(EMODE==="deck"?enterDeck:enterStation)()},150);
 }
 const mats=(re,who=cp)=>{const out=[];who.vrm.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(re.test(m.name))out.push(m)});return out};
 function colourise(orig,hex,mode){
@@ -776,24 +777,30 @@ async function enterStation(){
  $("#log").innerHTML="";for(let i=0;i<3;i++)npcSays();clearInterval(chatTimer);chatTimer=setInterval(npcSays,9000);
  if(WALK&&deckOK)goWalk(true);else goMenu();
  $("#dockmsg").classList.remove("show");window.scrollTo(0,0)}
+/* the room's look: a race's stations look like that race's art; stations outside every race's space get one of two neutral looks */
+const DECK_THEMES=["default","kahn","veil","meridian","outpost","glass"],THEME_Q=new URLSearchParams(location.search).get("theme");
+function deckTheme(){if(DECK_THEMES.includes(THEME_Q))return THEME_Q;if(EMODE!=="deck")return "default";const st=CTX.station||{};
+ return {kahn:"kahn",veil:"veil",meridian:"meridian"}[st.race]||["outpost","glass"][(st.seed|0)%2]}
 async function buildDeck(){
  const pickMk=staffModels();
- const staff=Object.entries(STAFF).map(([k,v])=>({spot:k,look:v.look,mk:pickMk(v.look.race,"f")}));
+ const staff=Object.entries(STAFF).map(([k,v],i)=>({spot:k,look:v.look,mk:pickMk(v.look.race,EMODE==="deck"&&i%2?"m":"f")})); /* in the game a station's crew is one race, so mix men and women */
  const walkers=WALKERS.map(w=>({a:w.a,dir:w.dir,look:CAPS[w.c].look,name:CAPS[w.c].name,mk:pickMk(CAPS[w.c].look.race)}));
  if(!DECK){const {createDeck}=await import("./deck.js");
- DECK=createDeck({THREE,V,host:$("#deckwrap"),phone:isPhone,staff,walkers,
+ DECK=createDeck({THREE,V,host:$("#deckwrap"),phone:isPhone,staff,walkers,theme:deckTheme(),
   spawn:spawnPerson,dispose:p=>disposePerson(p),setExpr:(who,x)=>setExpr(x,who),playerExpr:()=>S.expr,
-  onOpen:id=>id==="airlock"?toast("In the game, the airlock undocks you back to space"):openBooth(id)})}
- else DECK.setPeople(staff,walkers);
+  onOpen:id=>EMODE==="deck"?(id==="airlock"?GAME.undock():(DECK.setBusy(true),GAME.stall(id))):id==="airlock"?toast("In the game, the airlock undocks you back to space"):openBooth(id)})}
+ else{DECK.setTheme(deckTheme());DECK.setPeople(staff,walkers)}
  document.body.classList.add("walk");DECK.resize();
  const n=Object.keys(STAFF).length+WALKERS.length;
- await DECK.build((i)=>{$("#dockt").textContent=`Staffing the stalls… ${Math.min(i,n)} of ${n}`});
+ await DECK.build((i)=>{$("#dockt").textContent=`Staffing the stalls… ${Math.min(i,n)} of ${n}`;if(EMODE==="deck")GAME.progress?.(i,n)}); /* in the game, the docking fly-in shows this */
  $("#dockt").textContent="Docking…"}
 /* which models the deck's people wear: on a computer up to 4 different ones (yours plus one per race), on a phone only yours */
 function staffModels(){const light=m=>(m.cfg?.tris||0)<=60000&&!m.noCrowd,max=isPhone?1:4,crowd=new Set();if(light(modelOf(cp.mk)))crowd.add(cp.mk);
  /* the crowd only wears light models (robots and the heaviest outfits stay for captains), and a phone shares one between them all */
  const lightest=()=>MODELS.filter(light).sort((a,b)=>a.cfg.tris-b.cfg.tris)[0];
- return (race,sex)=>{const c=raceModels(race).filter(light);const fits=x=>!sex||x.sex===sex||x.anySex;let m=c.find(x=>crowd.has(x.id)&&fits(x));
+ return (race,sex)=>{const c=raceModels(race).filter(light);const fits=x=>!sex||x.sex===sex||x.anySex;
+  if(EMODE==="deck"&&crowd.size<max){const n=c.find(x=>!crowd.has(x.id)&&fits(x));if(n){crowd.add(n.id);return n.id}} /* one race on the deck: use the room for different faces */
+  let m=c.find(x=>crowd.has(x.id)&&fits(x));
   if(!m&&crowd.size>=max)m=c.find(x=>crowd.has(x.id));
   if(!m&&crowd.size<max){m=c.find(x=>x.sex===sex&&/Default/.test(x.note||""))||c.find(x=>x.sex===sex)||c.find(x=>x.anySex)||c[0];if(m)crowd.add(m.id)}
   if(!m){const id=[...crowd][0];m=id?modelOf(id):lightest();if(m)crowd.add(m.id)}
@@ -805,7 +812,7 @@ function portraitOf(p,L,restore){if(p===cp){applyLook(L);return portrait("bust")
  const u=portrait("bust");cp=was;CUR=wasL;was.root.visible=true;
  if(par)par.add(p.root);else scene.remove(p.root);p.root.position.copy(pos);p.root.rotation.y=rot;p.noOutline=no;lookOn(p,restore?p.look||L:L);return u}
 function goWalk(fresh){if(!DECK)return;WALK=true;MODE="deck";closeBooth();applyLook(S);scene.remove(cp.root);
- cp.gait={...cp.gait,walk:1.3*1.6,run:3.4*1.3};document.body.classList.add("walk");$("#viewBtn").textContent="Station menu";
+ cp.gait={...cp.gait,walk:1.2,run:2.9}; /* the pace the walking and jogging motions were made for, so the steps aren't hurried */document.body.classList.add("walk");$("#viewBtn").textContent="Station menu";
  cp.noOutline=isPhone||(modelOf(cp.mk).cfg?.tris||0)>60000;lookOn(cp,S); /* heavy captains drop the ink outline on the deck */
  DECK.show(cp,RACES[S.race].col2,fresh);window.__deck=DECK}
 function giveBack(){if(DECK&&MODE==="deck"){DECK.hide();cp.noOutline=false;lookOn(cp,S);cp.gait={...cp.gait,walk:1.3,run:3.4};scene.add(cp.root);cp.root.position.set(0,0,0)}}
@@ -860,6 +867,43 @@ async function finish(){if(!GAME||finishing)return;if(!cp?.vrm||loadingModel){to
 if(CTX){$("#enterTop").textContent=EMODE==="new"?"Back to title":EMODE==="meet"?"Later":"Cancel";$("#enterTop").classList.remove("primary");$("#enterTop").onclick=()=>GAME.cancel();
  document.querySelector("header .sub").textContent=EMODE==="new"?"Create your captain":EMODE==="meet"?"Meet your captain":"Change your captain's look";
  window.__finish=finish}
+/* ---------- in the game, docked (m=deck): only the deck, staffed by the station's own race ----------
+   The game hands in the station (name, sector, race or none, a seed) and your credits and hull; the stalls open the game's own panels. */
+const STAFF_NAMES={kahn:["Varka","Khela","Torva","Brakka","Ruun","Dagny","Hesk","Oska"],veil:["Sereth","Ilyaneth","Ithrae","Vaelis","Saelen","Elunei","Lys","Neve"],meridian:["Nyla","Tamsin","Juno","Imari","Cass","Petra","Rhys","Vela"]};
+const ROLE_TITLE={shipyard:"Quartermaster",arms:"Armsmaster",drives:"Engineer",mining:"Prospector",ore:"Broker",refinery:"Refiner",forge:"Forgemaster",missions:"Envoy"};
+const STAFF0=Object.fromEntries(Object.entries(STAFF).map(([k,v])=>[k,{name:v.name,look:v.look}]));
+function staffFor(st){let i=0;for(const k in STAFF){const v=STAFF[k],r=RACES[st.race]?st.race:null;
+ if(!r){v.name=STAFF0[k].name;v.look=STAFF0[k].look}
+ else{const set=SETS[r][(i+st.seed)%SETS[r].length][1];v.look=L(r,set.skin,set.hair,set.eyes,set.suit,set.vest,set.boots,true,"relaxed");v.name=ROLE_TITLE[k]+" "+STAFF_NAMES[r][(i*3+st.seed)%STAFF_NAMES[r].length]}i++}}
+function deckLabels(){const st=CTX.station||{};$("#stName").textContent=st.name||"Station";$("#stWhere").textContent="Docked · "+(st.sector||"");
+ const pills=document.querySelectorAll("#station .top .pill");if(pills[0])pills[0].textContent="⬡ "+fmt(Math.round(CTX.credits?.()||0));if(pills[1])pills[1].textContent="Hull "+Math.round(CTX.hull?.()??100)+"%"}
+/* the keeper of a stall, for the game's station panel: name, role, race, a greeting and a portrait (drawn once per station) */
+const KEEP_SAY={shipyard:"Need repairs, a refit or a fresh coat of paint? You're in the right place.",arms:"Every weapon on this rack has seen a real fight. Find one that suits you.",
+ drives:"A faster drive gets you home before the pirates notice.",mining:"Better lasers mean bigger hauls. What are you digging for today?",
+ ore:"Prices change from station to station. Sell where the demand is high.",refinery:"Raw ore is only a promise. Bring it here and I'll make it worth something.",
+ forge:"Bring me trophies and materials and I'll forge something worth showing off.",missions:"There's always work for a good captain. Take your pick."};
+const RACE_HELLO={kahn:"Strength and honour, Captain {n}.",veil:"The stars told us you were coming, Captain {n}.",meridian:"Good trading, Captain {n}."};
+let KEEPPIC={};
+window.__keeper=id=>{const st=STAFF[id];if(!st)return null;
+ if(!(id in KEEPPIC)){let u="";try{const p=DECK?.staffAt(id);if(p)u=DECK.snap(p)}catch(e){console.warn("keeper",e)}if(u)KEEPPIC[id]=u}
+ const r=RACES[st.look.race]||{},race=(CTX.station||{}).race,n=(S.name||"").trim();
+ return {id,name:st.name,role:st.role,race:r.name||"",col:r.col||"#5fd8e8",pic:KEEPPIC[id],say:((RACE_HELLO[race]||"Welcome aboard, Captain {n}.")+" "+(KEEP_SAY[id]||"")).replace("{n}",n).replace(" ,",",").replace("Captain .","Captain.")}};
+let deckBusy=false;
+async function enterDeck(again){if(deckBusy)return;deckBusy=true;const st=CTX.station||{};staffFor({race:st.race||null,seed:st.seed||0});
+ $("#dockt").textContent="Docking at "+(st.name||"the station")+"…";$("#dockmsg").classList.add("show");MODE="station";applyLook(S);
+ document.body.classList.add("docked");deckLabels();
+ if(again&&DECK)DECK.clearPeople(); /* another station: new crew colours, even when they wear the same models */
+ KEEPPIC={};
+ try{await buildDeck()}catch(e){console.warn("deck",e);$("#dockmsg").classList.remove("show");deckBusy=false;GAME.deckFailed?.();return}
+ goWalk(true);$("#dockmsg").classList.remove("show");deckBusy=false;GAME.deckReady?.()}
+if(EMODE==="deck"){
+ $("#dockt").textContent="Docking at "+((CTX.station||{}).name||"the station")+"…";$("#dockmsg").classList.add("show");
+ $("#viewBtn").textContent="Station menu";$("#viewBtn").onclick=()=>GAME.menu();$("#undock").style.display="none"; /* Ian, Dec 29: undock only at the airlock */
+ /* the game calls these: dock again (another station or the same one), come back from a panel, leave */
+ window.__deckAgain=()=>{Object.assign(CTX,GAME.ctx());giveBack();enterDeck(true)};
+ window.__deckShow=()=>{deckLabels();if(DECK&&MODE!=="deck")goWalk(false);DECK?.setBusy(false);DECK?.rest?.()};
+ window.__deckHide=()=>{DECK?.setBusy(true)}; /* a panel is open over the deck: the deck stops taking keys */
+ window.__deckLeave=()=>{giveBack();closeBooth();MODE="station"}}
 pickModelFor(S.race);const THUMB={};raceLight();render();loadCaptain(true);
 </script>
 </body>

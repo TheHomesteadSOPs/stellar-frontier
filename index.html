@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Deep Cosmos v5.62.0 pre-alpha · build 148</title>
+<title>Deep Cosmos v5.63.0 pre-alpha · build 149</title>
 <meta name="claude:search" content="Deep Cosmos, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1009,8 +1009,8 @@
       <div class="gmkey" id="gmkey">
         <span><svg width="16" height="20" viewBox="0 0 16 20"><polygon points="8,8 3,1 6,1 6,-3 10,-3 10,1 13,1" transform="translate(0,3)" fill="#fff"/><circle cx="8" cy="15" r="4" fill="none" stroke="#fff" stroke-width="1.8"/></svg> YOU ARE HERE</span>
         <span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="#79e0b8"/></svg> STATION</span>
-        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#5fd8e8" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#5fd8e8">!</text></svg> TRACKED MISSION</span>
-        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#ffd166" stroke-width="1.4"/><text x="8" y="12" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffd166">!</text></svg> RACIAL SAGA</span>
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#5fd8e8" stroke-width="1.4"/><svg x="3" y="3" width="10" height="10" viewBox="0 0 24 24" color="#5fd8e8"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="currentColor" stroke-width="2.6"/></svg></svg> TRACKED MISSION</span>
+        <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#061016" stroke="#ffd166" stroke-width="1.4"/><svg x="3" y="3" width="10" height="10" viewBox="0 0 24 24" color="#ffd166"><path d="M12 1.500l3.100 7 7.600.700-5.700 5 1.700 7.400L12 17.700l-6.700 3.900L7 14.200l-5.700-5 7.600-.700z" fill="currentColor"/></svg></svg> RACIAL SAGA</span>
         <span><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#061219" stroke="#8fe36a" stroke-width="1.4" stroke-dasharray="2.5 2.5"/><text x="8" y="11.5" text-anchor="middle" font-size="9" fill="#8fe36a">?</text></svg> UNCHARTED SECTOR</span>
         <span><svg width="26" height="8" viewBox="0 0 26 8"><defs><linearGradient id="gmkeyl"><stop offset="0" stop-color="#5fe0b0"/><stop offset="1" stop-color="#ffb24a"/></linearGradient></defs><line x1="1" y1="4" x2="25" y2="4" stroke="url(#gmkeyl)" stroke-width="2"/></svg> ROUTE, COLOUR = TIER</span>
         <span><svg width="26" height="8" viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#4d8090" stroke-width="1.4" stroke-dasharray="3 4"/></svg> UNCHARTED ROUTE</span>
@@ -1031,7 +1031,7 @@
     <div class="sub" id="smapsub"></div>
     <div id="smapsvg"></div>
     <div id="smaptip"></div>
-    <div class="sub" style="margin-top:8px">▲ YOU &nbsp;·&nbsp; ■ STATION &nbsp;·&nbsp; ◆ GATE &nbsp;·&nbsp; ◈ POI &nbsp;·&nbsp; ● ORE FIELD &nbsp;·&nbsp; ☁ GAS FIELD &nbsp;·&nbsp; FAINT = UNDISCOVERED NAV POINT &nbsp;·&nbsp; ! ON A GATE = TRACKED MISSIONS THAT WAY (HOVER OR TAP) &nbsp;·&nbsp; <span style="color:#ff4fd8">◎ WAYPOINT</span>: CLICK OR TAP THE MAP TO SET ONE, TAP IT AGAIN TO CLEAR</div>
+    <div class="sub" style="margin-top:8px">▲ YOU &nbsp;·&nbsp; ■ STATION &nbsp;·&nbsp; ◆ GATE &nbsp;·&nbsp; ◈ POI &nbsp;·&nbsp; ● ORE FIELD &nbsp;·&nbsp; ☁ GAS FIELD &nbsp;·&nbsp; FAINT = UNDISCOVERED NAV POINT &nbsp;·&nbsp; MISSION BADGE ON A GATE = TRACKED MISSIONS THAT WAY (HOVER OR TAP) &nbsp;·&nbsp; <span style="color:#ff4fd8">◎ WAYPOINT</span>: CLICK OR TAP THE MAP TO SET ONE, TAP IT AGAIN TO CLEAR</div>
     <button class="bigbtn wpclr" id="smapwpclr" style="display:none">CLEAR WAYPOINT</button>
     <button class="bigbtn" id="closesmap">CLOSE [ M ]</button>
   </div>
@@ -1095,272 +1095,260 @@
 
 <!-- title screen redesign (v5.45.0) -->
 <style>
-/* ---------- title / loading screen redesign (v5.45.0) ----------
-   One light screen in two layouts: computer (keys table) and touch (button table,
-   landscape and portrait). The backdrop is pure CSS: tiled star layers that drift on
-   the GPU (transform only), a nebula, a planet rim and a ship that glides past.
-   The ship HUD and the flight buttons stay hidden until the ship is in space. */
+@font-face{font-family:"DC Logo";font-weight:800;font-display:block;src:url(data:font/woff2;base64,d09GMgABAAAAAAWUABAAAAAACuAAAAU3AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgn4cMAZgP1NUQVQqAFwRCAqHZIYAATYCJANACyIABCAFhC4HIAwHG8AIAJ4DbvvwOFBc6oRBtUSGxC9nEVHDVs9ezA6yo1DRx6SQGIEWaHBBmUe/MfvzeNrr+qdkRia1gzJ3RjohKXwZDiKnHMXD8/vN87jgiRjEQlVJlmASqkmqi239b2mZ/geAfXyyprqAqlW1yMJWuDp3JXxQBZTIQxJmmXAVbpIAhZ9mWWcnhJ1OG4Vm6lMEKMLO3F9cMAQUEWMR9O2Jxe9n5peDza4/qwKbU1ObBmwgqP8FOTKsBowQRFNPV3RFQVfxBwj/eWYw0qVU63c3vAr8UwbUiR54ElC/pn7yk+N6dR4r9YOXAfVFQO2r2+v7I/WzHr+rpn1zrces1D8eehtr/+WuN5zsJn+D9M/Us0ykk+V8kkfgl4tMsK9X9HQ0DNAC0dfW1TTk8ZqKINGWN2XbWjpfwHCfgORGc0Ng62buaxCgT3nSqwRwb/OyhPA0UDjhmJ46hQDfQCiPlxWn+Rs34PUoDT0O2JqU0GWzfD7W6N1LZW08BBSB1PgEAAoaWOJXXQ65Aca6irYtIplyFCu//idGSGPlK/3l659jjjrsoANlemfwPBMwBdgCViB1gHwB0ITZ3EVTgpRrDs2yJ26KTJCh7NnCxMLC3h4JERLzzOFtjylwGaYceGutjU24c4c3/O5dfOLt2xXYkht3gpBAYVgAkLh7012ZARiZBSb6dZTpxAPoUAKB+cWtYJYqKilzGM+qDcaoRvsCZiOE6TfguBKlscLAUDJKhili7AVN67AGbbk+jkwUYkGaelu6+KgG1hH6dXfwTsfV5biyTLUTagKIKc8vNmWeQXz+4cnbeMMPUNTGmAuOVMCwr4yK20Wmjd+pEkeYwhIsfsYc0DvQLCnq/Wk+Ltli3I/CDMh6Mt7Czj1UNmDU6Sb11o6OJ9joqAGxu2Ln4HTXgvwygkypCQmjEhLCKmoEKWSZW8FC+O0de6FWt5bto1sna48dwb0Zp5A7JFb6C/MiIoW5NprogLXh6rlVIauWlAg8qun4A2djOrT/xIFofw+w/cfrpFcUdzJIpZjTyUFKdr9tJwRkY2VS4dWtHOSeOe7JvFtmM96ZT7s99zEn/cYOvrC+r041pV5w3jMqRKb0cy4EXlmMvdCk29rRscAeP9ZvHHMlrTE4opQkARifhjmht7d5kiino6Q4p6/8C5pF+8KDcV9/42A3mXxZJwfP1xsEG/r6Ggb7yZQ7OrkL4pGJOerc7BzNyARxQEs1n1ePw+5/D7kmxyY8I9/dw/5QChqJLcentbWU1KnWxrCaDYm0DuX2RKWkWQqTsl3d7DbOmoYrDUeFx1OpxQ39NqW29d0pYjog4KFzfKdtr+1VWwAI8t3+f+8GNpgnfDXi898B/iVPGQX4q/Uq+bfr35+WHD0C2goI/3O09cqg/zWcAXjUetOgQRTX6//4gN1Y5+t6QXCYwmlScBGc5t8y4i7vAs8gCQ2dVwXekQg2PgHBVBEDLwx6rNEU9LzjS97O8gFEMbdFVIx9ixpOXBE17SQkanlNvs52jjzIyIkM0xK8TxzmaQOc09LpjyUnJdOGEC5UuHCEcjIMQgWNZlrtNGgMGqEYS0uB0aINQaRdGxktViuCP5k2bXRaxRESkpKzFmvXTKCFljrT6VpaUioMCS2NNq2E2vtOFTDL/koxpNqpNGGFEYgRakvHKyRSOFTdJCHXUCx9RIjC7Mwtn3Ei0QtAkJj24VSxLlMjlABJIFwsARqjQ5QgUvmo4UgxSLS66WJizLdZLEM/bVhNUvv9Oo0P1EUdAKr0M/9HH00GAAAA) format("woff2")}
+@font-face{font-family:"DC UI";font-weight:700;font-display:block;src:url(data:font/woff2;base64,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) format("woff2")}
+/* ---------- welcome screen (Deep Cosmos) ----------
+   A painted world, the race's flagship and one big button. The art is the captain creator's own
+   (captains/race/), so opening the creator next costs nothing extra. The HUD and flight buttons
+   stay hidden until the ship is in space. */
 body:not(.sf-play)>:not(.screen):not(.overlay):not(#game):not(#vignette):not(#toast):not(#sfwarp):not(script):not(style):not(link):not(meta){
   visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-#title{z-index:15;padding:0;display:flex;background:#02050a;overflow:hidden;font-family:inherit}
-#title .sfbg{position:absolute;inset:0;overflow:hidden;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 38%,#082633 0%,#030b12 55%,#010306 100%)}
-#title .sfbg i{position:absolute;display:block}
-#title .sfneb{inset:-10%;background:
-  radial-gradient(38% 30% at 22% 30%,#12506a66,transparent 70%),
-  radial-gradient(34% 28% at 80% 24%,#4a237055,transparent 70%),
-  radial-gradient(30% 26% at 70% 62%,#0d4a5a44,transparent 70%);
-  animation:sfneb 26s ease-in-out infinite alternate}
-@keyframes sfneb{to{transform:scale(1.08) translate(-2%,1%);opacity:.75}}
-#title .sfst{left:0;top:0;width:calc(100% + var(--t));height:100%;background-image:var(--g);
-  background-size:var(--t) var(--t);animation:sfdrift var(--d) linear infinite}
-@keyframes sfdrift{to{transform:translateX(calc(-1 * var(--t)))}}
-#title .sfst3{animation:sfdrift var(--d) linear infinite,sftw 4.5s ease-in-out infinite alternate}
-@keyframes sftw{from{opacity:.55}to{opacity:1}}
-#title .sfplanet{width:240vw;height:240vw;left:calc(50% - 120vw);bottom:calc(19vh - 240vw);border-radius:50%;
-  background:radial-gradient(circle at 42% 0%,#1f7f96 0%,#0c3a4a 7%,#051820 22%,#02080c 48%);
-  box-shadow:0 -1px 0 #9ff3ffaa,0 -6px 30px #5fd8e8aa,0 -30px 140px #2a8fa855,inset 0 18px 60px #5fd8e855}
-#title .sfship{position:absolute;left:0;top:0;width:58px;height:22px;opacity:0;
-  filter:drop-shadow(0 0 6px #5fd8e8);animation:sfship 19s linear 2.5s infinite}
-@keyframes sfship{0%{opacity:0;transform:translate(-80px,70vh) rotate(-9deg)}
-  3%{opacity:1}34%{opacity:1}37%{opacity:0;transform:translate(calc(100vw + 40px),48vh) rotate(-9deg)}
-  100%{opacity:0;transform:translate(calc(100vw + 40px),48vh) rotate(-9deg)}}
-#title .sfflame{fill:#ffb84d;animation:sffl .12s steps(2) infinite}
-@keyframes sffl{50%{opacity:.45}}
+#title{--ac:#8df0dd;--ink:#0b0a1c;--sh:10,8,30;--ui:"DC UI",Bahnschrift,"Segoe UI",system-ui,sans-serif;
+  z-index:15;padding:0;display:flex;background:#0b0920;overflow:hidden;font-family:var(--ui);font-weight:700;letter-spacing:0;color:#f4f1ff}
+#title[data-w=kahn]{--ac:#ff9a5c;--ink:#1f0703;--sh:22,4,2}
+#title[data-w=meridian]{--ac:#ffd36b;--ink:#1c1202;--sh:5,8,20}
+#title .sfbg{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(#140f33,#3a2b6e 62%,#140f33 70%,#0b0920)}
+#title[data-w=kahn] .sfbg{background:linear-gradient(#1a0505,#6b1a0c 58%,#1a0705 66%,#0d0302)}
+#title[data-w=meridian] .sfbg{background:linear-gradient(#0a0f22,#4a3410 52%,#0a1022 60%,#05070f)}
+#title .wcw{position:absolute;inset:0;opacity:0;transition:opacity 1.4s}
+#title .wcw.on{opacity:1}
+#title .wcw .bg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);object-fit:cover;object-position:50% 40%}
+#title .wcw .bob{position:absolute;left:50%;top:51%;width:min(50vw,78vh,760px);transform:translate(-50%,-50%)}
+#title .wcw .ship{display:block;width:100%;animation:wcbob 7s ease-in-out infinite;filter:drop-shadow(0 0 26px rgba(var(--sh),.75))}
+#title .wcw .bob:after{content:"";position:absolute;left:16%;right:12%;top:104%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--sh),.8),transparent)}
+@keyframes wcbob{50%{transform:translateY(-12px)}}
+#title .wcshade{position:absolute;inset:0;background:linear-gradient(rgba(var(--sh),.72),transparent 34%,transparent 54%,rgba(var(--sh),.86) 88%)}
 
-#title .sfwrap{position:relative;z-index:1;flex:1;height:100%;overflow-y:auto;display:flex;
-  -webkit-overflow-scrolling:touch;padding:max(16px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom))}
-#title .sfin{margin:auto;width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:18px;
-  animation:sfin .9s cubic-bezier(.2,.8,.2,1) both}
-@keyframes sfin{from{opacity:0;transform:translateY(14px)}}
-#title h1#sflogo{margin:0;font-weight:normal;font-size:clamp(28px,5.2vw,60px);letter-spacing:.24em;margin-right:-.24em;
-  line-height:1.05;text-shadow:none;color:#9ff3ff;
-  background:linear-gradient(100deg,#3fb6cc 0%,#9ff3ff 38%,#ffffff 48%,#9ff3ff 58%,#3fb6cc 100%);background-size:260% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 22px #5fd8e855);animation:sfshine 7s ease-in-out infinite}
+#title .sfwrap{position:relative;z-index:1;flex:1;align-self:stretch;width:100%;height:100%;overflow-y:auto;display:flex;-webkit-overflow-scrolling:touch;
+  padding:max(26px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#title .sfin{margin:0 auto;width:100%;max-width:1180px;min-height:100%;height:max-content;display:flex;flex-direction:column;align-items:center;text-align:center}
+#title .sfhead{padding-top:3.2vh}
+#title h1#sflogo{margin:0;color:#fff;font:800 clamp(34px,6.7vw,98px)/1 "DC Logo",var(--ui);letter-spacing:-.01em;text-shadow:0 3px 34px rgba(var(--sh),.85),0 1px 3px rgba(var(--sh),.7)}
 #title h1#sflogo span{white-space:nowrap}
-@keyframes sfshine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
-#title .sftag{font-size:10px;letter-spacing:3px;color:#5d9aa8;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px}
-#title .sftag:before,#title .sftag:after{content:"";height:1px;width:46px;background:linear-gradient(90deg,transparent,#2a6f7a)}
-#title .sftag:after{transform:scaleX(-1)}
-#title .sftag b{color:var(--hud-amber);font-weight:normal}
+#title .wclogo{display:none;width:auto;max-width:86vw;height:clamp(150px,36vh,380px);object-fit:contain;filter:drop-shadow(0 4px 26px rgba(var(--sh),.8))}
+#title.haslogo .wclogo{display:block;margin:0 auto}
+#title.haslogo .sfhead{padding-top:0}#title.haslogo .sftag{margin-top:6px}
+#title.haslogo .wcw .bob{top:58.5%;width:min(40vw,56vh,620px)}
+#title.haslogo h1#sflogo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#title .sftag{margin-top:14px;text-wrap:balance;font-size:clamp(15px,1.45vw,20px);line-height:1.35;color:#fff;text-shadow:0 1px 10px rgba(var(--sh),1)}
+#title #sfxhol{margin-top:6px!important;font:700 14px/1.4 var(--ui)!important;letter-spacing:0!important;color:#d9f6ff!important;text-shadow:0 1px 8px rgba(var(--sh),1)!important}
 
-#title .sfmain{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
-#title .sfact{display:flex;flex-direction:column;align-items:center;gap:10px}
-#title .sfbtns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-#title .sfbtns button{position:relative;font-family:inherit;font-size:14px;letter-spacing:6px;padding:14px 46px 14px 52px;
-  border-radius:3px;cursor:pointer;color:#dffaff;border:1px solid #5fd8e8;
-  background:linear-gradient(180deg,#145466,#0a2c37);box-shadow:0 0 0 1px #0a2c37,0 0 24px #5fd8e855,inset 0 1px 0 #9ff3ff55;
-  transition:transform .15s,box-shadow .2s,background .2s,opacity .3s}
-#title .sfbtns button:hover{transform:translateY(-1px);box-shadow:0 0 0 1px #0a2c37,0 0 34px #5fd8e899,inset 0 1px 0 #9ff3ff88;
-  background:linear-gradient(180deg,#1a6a80,#0d3744)}
-#title .sfbtns button:active{transform:translateY(1px)}
-#title #launch{animation:sfpulse 2.6s ease-in-out infinite}
-@keyframes sfpulse{50%{box-shadow:0 0 0 1px #0a2c37,0 0 38px #5fd8e8aa,inset 0 1px 0 #9ff3ff66}}
-#title #continue{background:#06161dcc;border-color:#2a6f7a;color:var(--hud-cyan);box-shadow:none;animation:none}
-#title #continue:hover{border-color:#5fd8e8;background:#0a2632}
-body:not(.sf-ready) #title .sfbtns button{opacity:.35;pointer-events:none;animation:none}
-#title .sfload{display:flex;align-items:center;gap:10px;font-size:9px;letter-spacing:3px;color:#5d9aa8}
-#title .sfload i{width:90px;height:2px;background:#0c2a33;position:relative;overflow:hidden}
-#title .sfload i:after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#5fd8e8,transparent);
-  animation:sfbar 1.1s ease-in-out infinite}
-@keyframes sfbar{from{left:-40%}to{left:100%}}
-body.sf-ready #title .sfload{display:none}
-#title .sffs{margin:0;font-size:11px;letter-spacing:3px;padding:8px 18px;color:#9fd6e0;background:#06161daa;border-color:#2a6f7a;max-width:90vw}
+#title .sfmain{margin-top:auto;width:100%;padding-top:20px}
+#title .sfact{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:760px;margin:0 auto}
+#title .sfbtns{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:4px}
+#title .sfact button{margin:0;font-family:var(--ui);font-weight:700;letter-spacing:0;cursor:pointer;border-radius:14px;transition:transform .12s,background-color .3s,color .3s,box-shadow .2s}
+#title .sfact button:active{transform:translateY(2px)}
+#title button:focus-visible,#title [role=button]:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#title .sfbtns .go{min-height:72px;min-width:300px;padding:10px 34px;font-size:30px;line-height:1.1;color:var(--ink);background:var(--ac);border:0;
+  box-shadow:0 6px 0 color-mix(in srgb,var(--ac) 55%,var(--ink)),0 14px 40px rgba(var(--sh),.7)}
+#title .sfbtns .go:hover{background:color-mix(in srgb,var(--ac) 82%,#fff)}
+#title .sfbtns .go:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 55%,var(--ink))}
+#title .sfbtns .go.who{display:inline-flex!important;align-items:center;gap:16px;text-align:left;padding:9px 30px 9px 10px}
+#title .sfbtns #continue.go.off{display:none!important}
+#title .go .pic{flex:none;width:50px;height:58px;border-radius:9px;object-fit:cover;object-position:50% 12%;background:color-mix(in srgb,var(--ac) 45%,var(--ink));display:grid;place-items:center;color:#fff;font-size:26px}
+#title .go small{display:block;margin-top:4px;font-size:15px;line-height:1.2;opacity:.82}
+#title .sfact .lo{min-height:44px;padding:9px 18px;font-size:16px;line-height:1.2;color:#fff;background:rgba(var(--sh),.62);border:1.5px solid rgba(255,255,255,.34)}
+#title .sfact .lo:hover{background:rgba(var(--sh),.85);border-color:#fff}
+#title .sfbtns .lo{min-height:72px;font-size:19px;padding:9px 24px}
+#title .sfact .sffs,#title .sfact .acbtn{min-height:44px;max-width:none;padding:9px 18px;font-size:16px;line-height:1.2;color:#fff;background:rgba(var(--sh),.62);border:1.5px solid rgba(255,255,255,.34);text-transform:lowercase}
+#title .sffs:first-letter,#title .acbtn:first-letter{text-transform:uppercase}
+#title .sfload{display:none}
+body:not(.sf-ready) #title .sfbtns .go{background-image:linear-gradient(100deg,transparent 35%,#ffffff8c 50%,transparent 65%);background-size:280% 100%;animation:wcload 1.5s linear infinite}
+@keyframes wcload{from{background-position:140% 0}to{background-position:-40% 0}}
 
-#title .sfcard{position:relative;width:100%;max-width:720px;padding:14px 18px 12px;border:1px solid #1d4a5599;border-radius:4px;
-  background:linear-gradient(180deg,#061a22c4,#030d13d8);box-shadow:0 10px 40px #000a,inset 0 0 30px #0e2a3144}
-#title .sfcard:before,#title .sfcard:after{content:"";position:absolute;width:14px;height:14px;border:solid #5fd8e8;opacity:.8}
-#title .sfcard:before{left:-1px;top:-1px;border-width:2px 0 0 2px}
-#title .sfcard:after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
-#title .sfcap{font-size:9px;letter-spacing:4px;color:#5d9aa8;margin-bottom:8px;text-align:left}
-#title .sfcols{display:flex;gap:26px}
-#title .sfcols.sftouch{display:none}
-body.touch #title .sfcols.sftouch{display:flex}
-body.touch #title .sfcols.sfkb{display:none}
-#title .sfkeys{flex:1;border-collapse:collapse;font-size:11px;text-align:left}
-#title .sfkeys td{padding:3px 0;border-bottom:1px solid #0f2a3266;vertical-align:middle;color:#cfeef4}
-#title .sfkeys tr:last-child td{border-bottom:0}
-#title .sfkeys td:first-child{white-space:nowrap;width:1%;padding-right:12px}
-#title kbd{display:inline-block;min-width:20px;margin-right:4px;padding:2px 6px;font:inherit;font-size:10px;letter-spacing:1px;
-  text-align:center;color:var(--hud-amber);background:#1a1406;border:1px solid #5a4318;border-bottom-width:2px;border-radius:3px}
-#title .sfwpn{margin-top:10px;padding-top:8px;border-top:1px solid #0f2a3299;font-size:9px;letter-spacing:3px;color:#5d9aa8;
-  display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
-#title .sfwpn span{letter-spacing:2px}
-#title .sfwpn span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:currentColor;box-shadow:0 0 8px currentColor}
-#title .w1{color:#7be0ff}#title .w2{color:#7be07b}#title .w3{color:#ffb84d}
-#title .sftip{font-size:10px;letter-spacing:1px;color:#8fb9c4;min-height:14px;max-width:640px;transition:opacity .5s}
-#title .sftip.off{opacity:0}
-#title .sffoot{font-size:9px;letter-spacing:2px;color:#3d5f6a}
-#title .sffoot b{color:#2a6f7a;font-weight:normal}
+#title .wcfoot{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-top:18px}
+#title .sffoot{flex:1;text-align:left;font-size:13px;line-height:1.4;color:#d8d3ea;text-shadow:0 1px 6px rgba(var(--sh),1)}
 #title .sffoot span{color:inherit!important}
+#title #capcredbtn{color:#fff!important}
+#title .worlds{display:flex;gap:4px}
+#title .worlds button{margin:0;min-height:44px;padding:6px 12px;font:700 15px/1.2 var(--ui);letter-spacing:0;text-align:left;color:#ddd8ee;background:none;border:0;border-bottom:3px solid rgba(255,255,255,.28);border-radius:0;cursor:pointer;text-shadow:0 1px 6px rgba(var(--sh),1)}
+#title .worlds i{font-style:normal}#title .worlds button small{display:block;font-size:13px;opacity:.9}
+#title .worlds button:hover,#title .worlds button[aria-pressed=true]{color:#fff;background:none}
+#title .worlds button[aria-pressed=true]{border-color:var(--ac)}
+#title #sftmus{min-height:44px;padding:9px 16px!important;font:700 15px/1.2 var(--ui)!important;letter-spacing:0!important;color:#fff!important;background:rgba(var(--sh),.62)!important;border:1.5px solid rgba(255,255,255,.34)!important;border-radius:14px!important;text-transform:lowercase}
 
-/* slot and race pickers: hide the controls and shrink the logo */
-#title.sf-sub .sfcard,#title.sf-sub .sftip,#title.sf-sub .sfload{display:none!important}
-#title.sf-sub h1#sflogo{font-size:clamp(24px,4vw,40px)}
-#title #slotpick,#title #racepick{margin-top:0!important;width:100%}
-#title #slotlist .srow{background:#061a22cc}
-#title #slotback{max-width:520px}
+/* saved captains, and the simple allegiance cards (used if the captain creator can't load) */
+#title.sf-sub .sfmain,#title.sf-sub .worlds,#title.sf-sub .sftag,#title.sf-sub #sfxhol{display:none!important}
+#title.sf-sub .bob{opacity:0}#title .bob{transition:opacity .3s}
+#title.sf-sub .wcshade{background:rgba(var(--sh),.62)}
+#title.sf-sub .sfhead{padding-top:0}
+#title.sf-sub h1#sflogo{font-size:clamp(24px,3.4vw,44px)}
+#title.sf-sub .wclogo{height:clamp(56px,16vh,150px)}
+#title #slotpick,#title #racepick{margin:auto 0!important;padding:16px 0;width:100%}
+#title .sfin .sub{font-size:20px;line-height:1.3;color:#fff;letter-spacing:0;margin:0 0 14px!important}
+#title #sfacline{font-size:14px!important;letter-spacing:0!important;color:#ddd8ee!important}
+#title #slotlist{max-width:620px;gap:9px}
+#title #slotlist .srow{min-height:72px;padding:8px 14px 8px 10px;gap:14px;border:1.5px solid rgba(255,255,255,.26);border-radius:14px;background:rgba(var(--sh),.78)}
+#title #slotlist .srow:hover,#title #slotlist .srow:focus-visible{border-color:var(--ac);background:rgba(var(--sh),.95)}
+#title #slotlist .snum{flex:0 0 46px;height:54px;border:0;border-radius:9px;font-size:20px;color:#fff;background:rgba(255,255,255,.13) center 12%/cover no-repeat}
+#title #slotlist .stitle{font-size:17px;line-height:1.25;letter-spacing:0;font-style:normal}
+#title #slotlist .sempty{color:#fff}
+#title #slotlist .smeta{font-size:14px;line-height:1.35;color:#d3cde6;margin-top:3px}
+#title #slotlist .sdel{margin:0;min-height:44px;padding:6px 12px;font:700 13px/1 var(--ui);letter-spacing:0;color:#ffc2b8;border:1.5px solid #b9655a;border-radius:10px}
+#title #slotback{width:auto;min-width:160px;min-height:48px;margin-top:14px!important;font:700 17px/1 var(--ui);letter-spacing:0;color:#fff;background:rgba(var(--sh),.7);border:1.5px solid rgba(255,255,255,.4);border-radius:14px}
+body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:10px!important}
+body:not(.touch) #title #racecards{zoom:1.3}
 
-/* computer: roomy screens get a little more air */
-@media (min-height:760px){ body:not(.touch) #title .sfin{gap:24px} body:not(.touch) #title .sfkeys{font-size:12px} }
+/* how to play */
+#title .wchow{position:absolute;inset:0;z-index:6;display:none;overflow-y:auto;padding:20px;background:rgba(var(--sh),.72)}
+#title .wchow.on{display:flex}
+#title .sfcard{position:relative;margin:auto;width:100%;max-width:860px;padding:26px 28px 24px;text-align:left;border-radius:20px;background:#15122e;border:1.5px solid rgba(255,255,255,.22);box-shadow:0 24px 80px #000a}
+#title[data-w=kahn] .sfcard{background:#260c08}#title[data-w=meridian] .sfcard{background:#10162a}
+#title .sfcard h2{margin:0 60px 4px 0;font:700 30px/1.1 var(--ui);letter-spacing:0;color:#fff;text-shadow:none}
+#title .sfcard h3{margin:20px 0 6px;font:700 16px/1.2 var(--ui);letter-spacing:0;color:var(--ac);text-shadow:none}
+#title .wcx{position:absolute;right:14px;top:14px;width:48px;height:48px;margin:0;padding:0;font:700 28px/1 var(--ui);letter-spacing:0;color:#fff;background:none;border:0;border-radius:12px;cursor:pointer}
+#title .sfcols.sftouch{display:none}body.touch #title .sfcols.sftouch{display:block}body.touch #title .sfcols.sfkb{display:none}
+#title .core{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+#title .core div{padding:16px 14px;border-radius:14px;background:rgba(255,255,255,.08);font-size:18px;line-height:1.25;color:#fff}
+#title .core p{margin:0 0 10px;min-height:40px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#title kbd{display:inline-block;min-width:30px;padding:5px 9px;font:700 15px/1.25 var(--ui);text-align:center;color:var(--ink);background:#fff;border:0;border-radius:7px;box-shadow:0 3px 0 #ffffff66}
+#title .core kbd{font-size:18px;padding:6px 11px}
+#title .more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+#title .more div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.3;color:#ece8f8}
+#title .more span{display:flex;gap:5px;flex:none}
+#title .more kbd{font-size:13px;padding:3px 8px;min-width:26px}
+#title .sftip{margin-top:18px;font-size:16px;line-height:1.4;color:#d3cde6;min-height:22px;transition:opacity .5s}
+#title .sftip.off{opacity:0}
 
-/* touch, landscape phone: logo and buttons on the left, controls table on the right */
+/* phone, upright */
+@media (orientation:portrait) and (max-width:700px){
+  #title .sfhead{padding-top:clamp(34px,8vh,74px)}
+  #title h1#sflogo{font-size:clamp(44px,16.4vw,92px);line-height:.94}
+  #title h1#sflogo span{display:block}
+  #title.sf-sub h1#sflogo span{display:inline}
+  #title .sftag{font-size:17px}
+  #title .wcw .bob{width:min(94vw,54vh);top:51.5%}
+  #title .wcw .bg{object-position:53% 40%}
+  #title[data-w] .wcw.meridian .bg{object-position:74% 40%}#title[data-w] .wcw.kahn .bg{object-position:36% 40%}
+  #title.haslogo .sfhead{padding-top:clamp(26px,5.4vh,48px)}#title .wclogo{height:min(57vw,32vh)}
+  #title.haslogo .wcw .bob{width:min(84vw,46vh);top:57%}
+  #title .sfbtns{display:contents}
+  #title .sfbtns .go{flex:none;width:100%;min-width:0;min-height:76px;margin-bottom:6px}
+  #title .sfbtns .go.who{justify-content:flex-start}
+  #title .sfact .lo,#title .sfact .sffs,#title .sfact .acbtn{flex:1 1 28%;min-height:50px;padding:9px 8px;font-size:15px}
+  #title .sfact:has(.acbtn) .lo,#title .sfact:has(.acbtn) .sffs,#title .sfact .acbtn{flex-basis:40%}
+  #title.sf-sub .sfhead{align-self:flex-start;padding:6px 0 0}#title.sf-sub h1#sflogo{font-size:22px}#title.sf-sub .wclogo{height:60px;max-width:52vw}
+  #title .wcfoot{flex-direction:column-reverse;align-items:center;gap:10px;margin-top:12px}
+  #title .sffoot{text-align:center;font-size:12px}
+  #title .worlds button{min-width:92px;padding:4px 8px;font-size:15px;text-align:center}#title .worlds button small,#title .worlds i{display:none}
+  #title .core{grid-template-columns:repeat(2,minmax(0,1fr))}#title .core div{padding:12px;font-size:16px}#title .core kbd{font-size:15px;padding:5px 9px}
+  #title .more{grid-template-columns:minmax(0,1fr)}
+  #title .wchow{padding:10px}#title .sfcard{padding:20px 16px}
+  body.touch #title #racecards>div{width:100%!important;max-width:340px}
+}
+/* short, wide windows: the logo on the left, the ship on the right */
+@media (orientation:landscape) and (max-height:760px){
+  #title.haslogo:not(.sf-sub) .wclogo{height:44vh}
+  #title.haslogo:not(.sf-sub) .sfhead{align-self:flex-start;width:min(48%,560px)}
+  #title.haslogo .wcw .bob{left:70%;top:46%;width:min(44vw,76vh)}
+}
+/* phone, sideways */
 @media (orientation:landscape) and (max-height:540px){
-  body.touch #title .sfin{gap:10px;max-width:900px}
-  body.touch #title h1#sflogo{font-size:clamp(22px,4.4vw,40px)}
-  body.touch #title .sftag{font-size:8px;letter-spacing:2px;margin-top:6px}
-  body.touch #title .sftag:before,body.touch #title .sftag:after{width:24px}
-  body.touch #title .sfmain{flex-direction:row;align-items:center;justify-content:center;gap:18px}
-  body.touch #title .sfact{flex:0 0 auto}
-  body.touch #title .sfbtns{flex-direction:column;gap:8px}
-  body.touch #title .sfbtns button{padding:11px 30px 11px 36px;font-size:13px;min-width:190px}
-  body.touch #title .sfcard{flex:1 1 auto;max-width:520px;padding:9px 12px 8px}
-  body.touch #title .sfcap{display:none}
-  body.touch #title .sfcols{gap:14px}
-  body.touch #title .sfkeys{font-size:10px}
-  body.touch #title .sfkeys td{padding:2px 0}
-  body.touch #title .sfwpn{margin-top:6px;padding-top:5px}
-  body.touch #title .sftip{display:none}
-  body.touch #title .sfplanet{bottom:calc(14vh - 240vw)}
-  body.touch #title.sf-sub .sftag{display:none}
+  #title .sfwrap{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #title .sfhead{padding-top:0}
+  #title h1#sflogo{font-size:clamp(28px,11.5vh,54px)}
+  #title.haslogo:not(.sf-sub) .wclogo{height:46vh}
+  #title.haslogo:not(.sf-sub) .sfhead{width:min(46%,420px)}#title.haslogo .sftag{margin-top:2px}
+  #title .sftag{margin-top:6px;font-size:14px}
+  #title #sfxhol{font-size:12px!important;margin-top:2px!important}
+  #title .wcw .bob{width:min(44vw,82vh);top:49%}
+  #title.haslogo .wcw .bob{left:70%;top:47%;width:min(46vw,88vh)}
+  #title .sfmain{padding-top:8px}
+  #title .sfact{max-width:none;gap:8px;align-items:center}
+  #title .sfbtns{flex:0 0 auto;margin:0;gap:8px;flex-wrap:nowrap}
+  #title .sfbtns .go{min-height:56px;min-width:190px;font-size:24px;padding:6px 26px}
+  #title .sfbtns .go.who{padding:5px 20px 5px 7px;gap:12px}#title .go .pic{width:40px;height:46px}#title .go small{font-size:13px;margin-top:2px}
+  #title .sfbtns .lo{min-height:48px;font-size:16px;padding:8px 14px}
+  #title .sfact .lo,#title .sfact .sffs,#title .sfact .acbtn{padding:8px 13px;font-size:15px}
+  #title .wcfoot{margin-top:6px;align-items:center}#title .sffoot{font-size:12px}
+  #title .worlds button{padding:2px 10px;font-size:14px;text-align:center}#title .worlds button small,#title .worlds i{display:none}
+  #title.sf-sub .sfhead{display:none}
+  #title #slotpick{padding:4px 0}#title .sfin .sub{font-size:16px;margin-bottom:8px!important}
+  #title #slotlist{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #title .sfcard{padding:16px 18px}#title .wchow{padding:10px}
 }
-/* touch, portrait phone: one column, compact table */
-@media (orientation:portrait) and (max-width:600px){
-  body.touch #title .sfin{gap:14px}
-  body.touch #title h1#sflogo{font-size:clamp(26px,9vw,44px);letter-spacing:.2em;margin-right:-.2em}
-  body.touch #title h1#sflogo span{display:block}
-  body.touch #title .sftag{font-size:8px;letter-spacing:2px;flex-wrap:wrap}
-  body.touch #title .sftag:before,body.touch #title .sftag:after{display:none}
-  body.touch #title .sfbtns{flex-direction:column;width:100%;max-width:300px}
-  body.touch #title .sfbtns button{width:100%}
-  body.touch #title .sfact{width:100%}
-  body.touch #title .sfcols{flex-direction:column;gap:0}
-  body.touch #title .sfkeys tr:last-child td{border-bottom:1px solid #0f2a3266}
-  body.touch #title .sfcols .sfkeys:last-child tr:last-child td{border-bottom:0}
-  body.touch #title .sfkeys{font-size:11px}
-}
-/* race cards fit a phone */
-body.touch #title #racecards{gap:8px!important}
-body.touch #title #racecards>div{width:min(240px,31vw)!important;padding:9px!important}
-@media (orientation:portrait) and (max-width:600px){ body.touch #title #racecards>div{width:100%!important;max-width:340px} }
-
 /* warp flash when the ship launches */
 #sfwarp{position:fixed;inset:0;z-index:90;pointer-events:none;display:none;
   background:radial-gradient(circle,#ffffffee 0%,#9ff3ff88 12%,transparent 46%),
     repeating-conic-gradient(from 0deg,#9ff3ff00 0deg 5deg,#9ff3ff55 5.5deg 6deg,#9ff3ff00 6.5deg 11deg)}
 #sfwarp.go{display:block;animation:sfwarp .85s ease-out forwards}
 @keyframes sfwarp{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(2.6)}}
-
+@keyframes sfpulse{50%{box-shadow:0 0 0 1px #0a2c37,0 0 38px #5fd8e8aa,inset 0 1px 0 #9ff3ff66}}
 @media (prefers-reduced-motion:reduce){
-  #title .sfbg *,#title h1#sflogo,#title #launch,#title .sfin{animation:none!important}
-  #title .sfship{display:none}
-  #sfwarp.go{display:none}
+  #title .wcw,#title .bob{transition:none}#title .ship,#title .sfbtns .go{animation:none!important}#sfwarp.go{display:none}
 }
-#title .sfst1{--t:220px;--d:150s;--g:radial-gradient(1.2px 1.2px at 122px 38px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 147px 209px,#ffffff99 45%,transparent),radial-gradient(1.2px 1.2px at 192px 12px,#ffffff99 45%,transparent),radial-gradient(1.0px 1.0px at 81px 155px,#ffffff99 45%,transparent),radial-gradient(0.9px 0.9px at 88px 142px,#ffffff99 45%,transparent),radial-gradient(0.9px 0.9px at 179px 38px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 183px 81px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 202px 135px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 121px 112px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 114px 128px,#ffffff99 45%,transparent),radial-gradient(1.1px 1.1px at 99px 51px,#ffffff99 45%,transparent),radial-gradient(1.2px 1.2px at 40px 67px,#ffffff99 45%,transparent),radial-gradient(1.1px 1.1px at 88px 83px,#ffffff99 45%,transparent),radial-gradient(1.3px 1.3px at 127px 66px,#ffffff99 45%,transparent),radial-gradient(1.2px 1.2px at 136px 58px,#ffffff99 45%,transparent),radial-gradient(1.1px 1.1px at 161px 74px,#ffffff99 45%,transparent)}
-#title .sfst2{--t:340px;--d:90s;--g:radial-gradient(1.3px 1.3px at 180px 202px,#ffffffcc 45%,transparent),radial-gradient(1.5px 1.5px at 296px 19px,#bfefff 45%,transparent),radial-gradient(1.5px 1.5px at 201px 29px,#ffffffcc 45%,transparent),radial-gradient(1.6px 1.6px at 298px 111px,#ffffffcc 45%,transparent),radial-gradient(1.4px 1.4px at 149px 6px,#ffffffcc 45%,transparent),radial-gradient(1.3px 1.3px at 291px 38px,#ffffffcc 45%,transparent),radial-gradient(1.5px 1.5px at 101px 244px,#bfefff 45%,transparent),radial-gradient(1.3px 1.3px at 278px 27px,#ffffffcc 45%,transparent),radial-gradient(1.7px 1.7px at 115px 168px,#ffffffcc 45%,transparent),radial-gradient(1.3px 1.3px at 124px 284px,#ffffffcc 45%,transparent),radial-gradient(1.6px 1.6px at 337px 325px,#ffffffcc 45%,transparent),radial-gradient(1.7px 1.7px at 227px 270px,#ffffffcc 45%,transparent)}
-#title .sfst3{--t:520px;--d:55s;--g:radial-gradient(1.9px 1.9px at 373px 409px,#ffffff 45%,transparent),radial-gradient(2.0px 2.0px at 326px 448px,#ffffff 45%,transparent),radial-gradient(1.8px 1.8px at 420px 165px,#ffe6b8 45%,transparent),radial-gradient(1.7px 1.7px at 321px 444px,#ffffff 45%,transparent),radial-gradient(1.6px 1.6px at 178px 517px,#ffffff 45%,transparent),radial-gradient(1.7px 1.7px at 223px 382px,#ffffff 45%,transparent),radial-gradient(2.0px 2.0px at 75px 15px,#ffffff 45%,transparent),radial-gradient(1.8px 1.8px at 311px 283px,#ffffff 45%,transparent),radial-gradient(1.7px 1.7px at 501px 286px,#ffffff 45%,transparent)}
 </style>
-<script>
-/* title screen (v5.45.0): pick the touch layout before the game script loads, so a phone
-   never shows the keyboard table first. Same test the game uses for IS_TOUCH. */
-(function(){ try{ var b=document.body;
-  if(b&&(("ontouchstart" in window)||(navigator.maxTouchPoints||0)>0)) b.classList.add("touch"); }catch(e){} })();
-</script>
-<div class="screen" id="title">
+<div class="screen haslogo" id="title" data-w="veil">
   <div class="sfbg" aria-hidden="true">
-    <i class="sfneb"></i><i class="sfst sfst1"></i><i class="sfst sfst2"></i><i class="sfst sfst3"></i>
-    <i class="sfplanet"></i>
-    <svg class="sfship" viewBox="0 0 64 24"><path class="sfflame" d="M14 9 L0 12 L14 15 Z"/><path d="M14 6 L40 9 L62 12 L40 15 L14 18 L18 12 Z" fill="#0b2a35" stroke="#5fd8e8" stroke-width="1"/><path d="M30 10 L44 12 L30 14 Z" fill="#9ff3ff"/></svg>
+    <div class="wcw veil"></div><div class="wcw kahn"></div><div class="wcw meridian"></div><div class="wcshade"></div>
   </div>
   <div class="sfwrap"><div class="sfin">
     <header class="sfhead">
-      <!-- game name: change it in GAME_NAME in loading_screen_patch.py -->
+      <!-- the logo picture goes in LOGO (welcome_patch.py --logo); until then the name shows as lettering -->
+      <img class="wclogo" src="logo.webp" alt="" fetchpriority="high" onerror="document.getElementById('title').classList.remove('haslogo');this.remove()">
       <h1 id="sflogo"><span>DEEP</span> <span>COSMOS</span></h1>
-      <div class="sftag">3D EDITION <b>·</b> AN ORIGINAL TRIBUTE TO THE CLASSIC SPACE MMOs OF 2002</div>
+      <div class="sftag">Make a captain. Fly your ship. Explore the stars.</div>
     </header>
     <div class="sfmain">
       <div class="sfact">
         <div class="sfbtns">
-          <button id="launch">PLAY</button>
-          <button id="continue" style="display:none">CONTINUE</button>
+          <button id="continue" class="go off" type="button" style="display:none">Continue</button>
+          <button id="launch" class="go" type="button">Play</button>
         </div>
-        <div class="sfload"><i></i><span>PREPARING YOUR SECTOR</span></div>
+        <button class="lo" id="wchowbtn" type="button">How to play</button>
         <button class="sffs" id="fsbtn" type="button">FULL SCREEN</button>
       </div>
-      <div class="sfcard">
-        <div class="sfcap">FLIGHT CONTROLS</div>
-        <div class="sfcols sfkb sfkbm">
-          <table class="sfkeys">
-            <tr><td><kbd>RIGHT-DRAG</kbd></td><td>Aim, turn and fire</td></tr>
-            <tr><td><kbd>SPACE</kbd><kbd>F</kbd></td><td>Fire · mining beam</td></tr>
-            <tr><td><kbd>W</kbd><kbd>S</kbd></td><td>Thrust · brake</td></tr>
-            <tr><td><kbd>SHIFT</kbd></td><td>Warp</td></tr>
-            <tr><td><kbd>1-4</kbd></td><td>Abilities</td></tr>
-            <tr><td><kbd>E</kbd></td><td>Dock · jump · hail</td></tr>
-            <tr><td><kbd>LEFT-DRAG</kbd><kbd>WHEEL</kbd></td><td>Look around · zoom</td></tr>
-          </table>
-          <table class="sfkeys">
-            <tr><td><kbd>ESC</kbd></td><td>Ship terminal</td></tr>
-            <tr><td><kbd>I</kbd></td><td>Fittings · inventory</td></tr>
-            <tr><td><kbd>G</kbd><kbd>M</kbd></td><td>Galaxy · sector map</td></tr>
-            <tr><td><kbd>L</kbd></td><td>Mission log</td></tr>
-            <tr><td><kbd>O</kbd></td><td>Settings · classic keys</td></tr>
-            <tr><td><kbd>C</kbd><kbd>U</kbd></td><td>Camera · mute</td></tr>
-            <tr><td><kbd>A</kbd><kbd>D</kbd><kbd>ARROWS</kbd></td><td>Fly with keys</td></tr>
-          </table>
-        </div>
-        <div class="sfcols sfkb sfkbc">
-          <table class="sfkeys">
-            <tr><td><kbd>W</kbd><kbd>S</kbd></td><td>Thrust · reverse</td></tr>
-            <tr><td><kbd>A</kbd><kbd>D</kbd><kbd>ARROWS</kbd></td><td>Turn · arrows fly too</td></tr>
-            <tr><td><kbd>SHIFT</kbd></td><td>Warp</td></tr>
-            <tr><td><kbd>SPACE</kbd></td><td>Fire</td></tr>
-            <tr><td><kbd>F</kbd></td><td>Mining beam</td></tr>
-            <tr><td><kbd>E</kbd></td><td>Dock · jump · hail</td></tr>
-            <tr><td><kbd>1-4</kbd></td><td>Abilities</td></tr>
-          </table>
-          <table class="sfkeys">
-            <tr><td><kbd>ESC</kbd></td><td>Ship terminal</td></tr>
-            <tr><td><kbd>I</kbd></td><td>Fittings · inventory</td></tr>
-            <tr><td><kbd>G</kbd><kbd>M</kbd></td><td>Galaxy · sector map</td></tr>
-            <tr><td><kbd>L</kbd></td><td>Mission log</td></tr>
-            <tr><td><kbd>O</kbd></td><td>Settings</td></tr>
-            <tr><td><kbd>C</kbd><kbd>U</kbd></td><td>Camera · mute</td></tr>
-            <tr><td><kbd>DRAG</kbd><kbd>WHEEL</kbd></td><td>Orbit · zoom</td></tr>
-          </table>
-        </div>
-        <div class="sfcols sftouch">
-          <table class="sfkeys">
-            <tr><td><kbd>STICK</kbd></td><td>Thrust · turn · brake</td></tr>
-            <tr><td><kbd>CRUISE</kbd></td><td>Fly forward on its own</td></tr>
-            <tr><td><kbd>WARP</kbd></td><td>Hold while thrusting</td></tr>
-            <tr><td><kbd>FIRE</kbd><kbd>MINE</kbd></td><td>Shoot · mine</td></tr>
-          </table>
-          <table class="sfkeys">
-            <tr><td><kbd>ACTION</kbd></td><td>Dock · jump · hail</td></tr>
-            <tr><td><kbd>1-4</kbd></td><td>Abilities</td></tr>
-            <tr><td><kbd>☰</kbd></td><td>Ship terminal</td></tr>
-            <tr><td><kbd>ICONS</kbd></td><td>Maps · fittings (top-left)</td></tr>
-            <tr><td><kbd>DRAG</kbd></td><td>Look around · double tap: ahead</td></tr>
-          </table>
-        </div>
-        <div class="sfwpn">WEAPONS <span class="w1">PROJECTILE</span><span class="w2">BEAM</span><span class="w3">MISSILE</span></div>
-      </div>
     </div>
-    <div id="slotpick" style="display:none;margin-top:18px">
-      <div class="sub" id="slotsub" style="margin-bottom:10px">SELECT A FLIGHT RECORD</div>
+    <div id="slotpick" style="display:none">
+      <div class="sub" id="slotsub">SELECT A FLIGHT RECORD</div>
       <div id="slotlist"></div>
-      <button class="bigbtn" id="slotback" style="margin-top:10px">BACK</button>
+      <button class="bigbtn" id="slotback" type="button">Back</button>
     </div>
-    <div id="racepick" style="display:none;margin-top:18px">
-      <div class="sub" style="margin-bottom:10px">CHOOSE YOUR ALLEGIANCE — THIS DECIDES YOUR HOMEWORLD, BONUSES, AND COMBAT SKILL</div>
+    <div id="racepick" style="display:none">
+      <div class="sub">Choose your people. This sets your home world, your bonuses and your combat skill.</div>
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
-    <div class="sftip" id="sftip">Prospect ore asteroids and gas clouds in resource fields, but mind the field patrols.</div>
-    <div class="sffoot"><span style="color:#3d525a">BUILD v5.62.0-pre-alpha · b148</span> <b>·</b> AUTOSAVES AT STATIONS, GATE JUMPS AND EVERY 45s</div>
+    <div class="wcfoot">
+      <div class="sffoot"><span style="color:#3d525a">BUILD v5.63.0-pre-alpha · b149</span> · Saves by itself</div>
+      <div class="worlds" role="group" aria-label="The three peoples">
+        <button type="button" data-w="veil" aria-pressed="true">Veil<i>-Concord</i><small>Keep the peace</small></button>
+        <button type="button" data-w="kahn" aria-pressed="false">Kahn<i> War-Clans</i><small>Love a good fight</small></button>
+        <button type="button" data-w="meridian" aria-pressed="false">Meridian<i> Syndicate</i><small>Trade and get rich</small></button>
+      </div>
+    </div>
+  </div></div>
+  <div class="wchow" id="wchow"><div class="sfcard" role="dialog" aria-modal="true" aria-labelledby="wchowt">
+    <h2 id="wchowt">How to play</h2><button class="wcx" id="wchowx" type="button" aria-label="Close">×</button>
+    <div class="sfcols sfkb sfkbm"><div class="core"><div><p><kbd>Right mouse</kbd></p>Hold it to turn, aim and fire</div><div><p><kbd>W</kbd><kbd>S</kbd></p>Speed up, slow down</div><div><p><kbd>SPACE</kbd><kbd>F</kbd></p>Fire, mine rocks</div><div><p><kbd>E</kbd></p>Dock, talk, jump</div></div><h3>When you want more</h3><div class="more"><div>Warp<span><kbd>SHIFT</kbd></span></div><div>Your powers<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div><div>Hold it to look around<span><kbd>Left mouse</kbd></span></div><div>Zoom<span><kbd>Wheel</kbd></span></div><div>Fly with keys<span><kbd>A</kbd><kbd>D</kbd><kbd>Arrows</kbd></span></div><div>Ship menu<span><kbd>ESC</kbd></span></div><div>Ship parts and cargo<span><kbd>I</kbd></span></div><div>Galaxy map, sector map<span><kbd>G</kbd><kbd>M</kbd></span></div><div>Missions<span><kbd>L</kbd></span></div><div>Camera, sound off<span><kbd>C</kbd><kbd>U</kbd></span></div><div>Settings, classic keys<span><kbd>O</kbd></span></div></div></div>
+    <div class="sfcols sfkb sfkbc"><div class="core"><div><p><kbd>W</kbd><kbd>S</kbd></p>Speed up, reverse</div><div><p><kbd>A</kbd><kbd>D</kbd></p>Turn</div><div><p><kbd>SPACE</kbd><kbd>F</kbd></p>Fire, mine rocks</div><div><p><kbd>E</kbd></p>Dock, talk, jump</div></div><h3>When you want more</h3><div class="more"><div>Warp<span><kbd>SHIFT</kbd></span></div><div>Your powers<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div><div>Look around<span><kbd>Drag</kbd></span></div><div>Zoom<span><kbd>Wheel</kbd></span></div><div>Fly too<span><kbd>Arrows</kbd></span></div><div>Ship menu<span><kbd>ESC</kbd></span></div><div>Ship parts and cargo<span><kbd>I</kbd></span></div><div>Galaxy map, sector map<span><kbd>G</kbd><kbd>M</kbd></span></div><div>Missions<span><kbd>L</kbd></span></div><div>Camera, sound off<span><kbd>C</kbd><kbd>U</kbd></span></div><div>Settings<span><kbd>O</kbd></span></div></div></div>
+    <div class="sfcols sftouch"><div class="core"><div><p><kbd>STICK</kbd></p>Fly, turn and brake</div><div><p><kbd>FIRE</kbd></p>Shoot</div><div><p><kbd>MINE</kbd></p>Mine rocks</div><div><p><kbd>ACTION</kbd></p>Dock, talk, jump</div></div><h3>When you want more</h3><div class="more"><div>Fly forward on its own<span><kbd>CRUISE</kbd></span></div><div>Hold while flying to go fast<span><kbd>WARP</kbd></span></div><div>Your powers<span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></span></div><div>Look around<span><kbd>Drag</kbd></span></div><div>Look ahead again<span><kbd>Double tap</kbd></span></div><div>Ship menu<span><kbd>☰</kbd></span></div><div>Maps and ship parts<span><kbd>Top left</kbd></span></div></div></div>
+    <div class="sftip" id="sftip">Fly up to a station to dock, trade and refit.</div>
   </div></div>
 </div>
+<script>
+/* runs right after the welcome markup, long before the game script has arrived: picks the touch layout,
+   loads the first painted world, and remembers a press on Play so it is never lost. */
+(function(){ try{
+  var d=document,b=d.body,T=d.getElementById("title"),L=d.getElementById("launch");
+  if(("ontouchstart" in window)||(navigator.maxTouchPoints||0)>0) b.classList.add("touch");
+  var P="captains/race/", W=window.WC={w:"veil",queued:false};
+  W.load=function(w){ var e=T.querySelector(".wcw."+w); if(!e||e.firstChild) return e;
+    var g=new Image(),s=new Image(),h=d.createElement("div"); g.className="bg"; s.className="ship"; h.className="bob"; g.alt=s.alt="";
+    g.onerror=function(){ g.remove(); }; s.onerror=function(){ h.remove(); };
+    g.src=P+w+"-bg.webp"; s.src=P+w+"-t6.webp"; h.appendChild(s); e.appendChild(g); e.appendChild(h);
+    e.ready=Promise.all([g,s].map(function(i){ return i.decode?i.decode().catch(function(){}):0; })); return e; };
+  W.show=function(w){ var e=W.load(w); W.w=w; T.dataset.w=w;
+    (e.ready||Promise.resolve()).then(function(){ if(W.w!==w) return;
+      T.querySelectorAll(".wcw").forEach(function(x){ x.classList.toggle("on",x===e); }); });
+    T.querySelectorAll(".worlds button").forEach(function(x){ x.setAttribute("aria-pressed",String(x.dataset.w===w)); }); };
+  /* a quick look for saved captains, so a returning player doesn't first see the new player's button */
+  var best=0; try{ for(var i=0;i<5;i++){ var r=localStorage.getItem("stellar_frontier_slot"+i); if(!r) continue;
+    var t=+(/"savedAt":(\d+)/.exec(r)||[0,1])[1], q=(/"race":"(\w+)"/.exec(r)||[])[1]; if(t>=best){ best=t||1; W.w={kahn:"kahn",concord:"veil",syndicate:"meridian"}[q]||"veil"; } } }catch(e){}
+  if(best) L.textContent="Continue";
+  W.show(W.w);
+  L.onclick=function(){ W.queued=true; L.textContent="Starting…"; };
+}catch(e){} })();
+</script>
 
 <div class="screen" id="death">
   <h1>HULL BREACH</h1>
@@ -11283,13 +11271,17 @@ function updateObjectivePointer(){
   /* priority: active saga objective, then a rescue site, then a contract target */
   let tx=null,ty=null,label="OBJECTIVE";
   const q=ship.raceQuest;
-  if(q && q.sector===sec.idx && q.type!=="shadowgate"){ tx=q.x; ty=q.y; label="SAGA"; }
+  const sg=mfSaga(sec);   /* the same spot the maps show */
+  if(sg&&!sg.via&&q&&q.type!=="craft"){ tx=sg.x; ty=sg.y; label="SAGA"; }
   else if(sec.rescue){
     const rq=ship.quests.find(z=>z.type==="rescue"&&z.stage===1);
     const gv=rq&&sec.rescue.givers.find(g=>g.id===rq.id);
     if(gv&&gv.state===1){ tx=gv.site.x; ty=gv.site.y; label="RESCUE"; }
   }
   /* SFC hook */ if(tx===null&&window.SFC&&SFC.pointer){ const sp=SFC.pointer(); if(sp){ tx=sp.x; ty=sp.y; label=sp.label; } }
+  /* the saga goal is further away, or the saga-giver is next: lead there, unless a rescue or a mission in this sector needs the arrow */
+  let far=null;
+  if(tx===null&&sg){ tx=sg.x; ty=sg.y; label="SAGA"; if(sg.via) far=sg; }
   if(tx===null){ el.style.display="none"; return; }
   const dx=tx-ship.x, dy=ty-ship.y;
   const d=Math.hypot(dx,dy);
@@ -11308,7 +11300,16 @@ function updateObjectivePointer(){
   el.style.left=px+"px"; el.style.top=py+"px";
   /* the glyph points right by default, so it rotates straight to the bearing */
   $("objarrow").style.transform="rotate("+(rel*180/Math.PI)+"deg)";
-  $("objdist").textContent=label+" "+Math.round(d).toLocaleString()+"u";
+  $("objdist").textContent=far?label+" · GATE "+Math.round(d).toLocaleString()+"u · "+far.jumps+(far.jumps===1?" JUMP":" JUMPS")
+                              :label+" "+Math.round(d).toLocaleString()+"u";
+}
+/* where the saga leads from here: its spot in this sector, or the gate to take next. Untracked, it shows only in its own sector, as before */
+function mfSaga(sec){
+  if(typeof trialActive==="function"&&trialActive()) return null;
+  const m=trackList().find(z=>z.kind==="saga"); if(!m||m.sector==null) return null;
+  if(m.sector===sec.idx) return m.x!=null&&(m.tracked||ship.raceQuest)?{x:m.x,y:m.y,via:false}:null;
+  if(!m.tracked) return null;
+  const g=mtNextGate(sec.idx,m.sector); return g?{x:g.x,y:g.y,via:true,jumps:mtDist(sec.idx,m.sector)}:null;
 }
 function renderSkillHud(){
   const box=$("skillbox"); if(!box) return;
@@ -18694,6 +18695,25 @@ function missionDestinations(){
   }
   return out;
 }
+/* SF MARKER FIX v1 */
+/* mission badges for the two maps: the same dark pill, colours and mission log icons as the minimap */
+function mfIcon(m,col,x,y,s){
+  const set=(window.SFHUD&&SFHUD.icons)||{}, ic=set[m&&m.kind]||set.other;
+  if(!ic) return `<text x="${x.toFixed(1)}" y="${(y+s*.34).toFixed(1)}" text-anchor="middle" font-size="${s}" font-weight="bold" font-family="monospace" fill="${col}">!</text>`;
+  return `<svg class="mfi" x="${(x-s/2).toFixed(1)}" y="${(y-s/2).toFixed(1)}" width="${s}" height="${s}" viewBox="0 0 24 24" color="${col}" style="color:${col}">${ic}</svg>`;
+}
+/* list: [{m,col}]; o.s icon size, o.max icons before "+n". Returns {svg,w,h} centred on x,y */
+function mfBadge(x,y,list,o){
+  const s=o.s, cell=s*1.2, over=list.length>o.max, show=over?list.slice(0,o.max-1):list, n=show.length+(over?1:0);
+  const w=n*cell+s*.36, h=cell+s*.36, col=list.length===1?list[0].col:"#e6f6fb";
+  let g=`<g class="mfb">`;
+  g+=`<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h/2).toFixed(1)}" fill="#071a24" stroke="${col}" stroke-width="${(s*.1).toFixed(1)}"/>`;
+  show.forEach((d,j)=>{ g+=mfIcon(d.m,d.col,x+(j-(n-1)/2)*cell,y,s); });
+  if(over) g+=`<text x="${(x+(n-1)/2*cell).toFixed(1)}" y="${(y+s*.3).toFixed(1)}" text-anchor="middle" font-size="${(s*.8).toFixed(1)}" font-weight="bold" font-family="monospace" fill="#e6f6fb">+${list.length-o.max+1}</text>`;
+  return {svg:g+"</g>",w,h};
+}
+/* the maps shrink with the screen; the badges shrink less */
+function mfScale(){ const b=$("smapsvg"), w=b&&b.clientWidth||840; return clamp(620/w,1,1.55); }
 function renderSmap(){
   const sec=sectors[ship.sector];
   const found=(sec.navpoints||[]).filter(n=>n.found).length;
@@ -18730,7 +18750,7 @@ function renderSmap(){
   /* tracked mission waypoints (mission tracker): the spot itself, or the gate to take next.
      A gate on the way gets a small "!" badge; hover it (or tap it) to see which missions
      go through that gate (v5.15.2, Ian Dec 15). */
-  { const seen={}, gates={};
+  { const seen={}, gates={}, spots={}, mfk=mfScale();
   for(const md of trackWaypointsHere(sec).filter(w=>!(w.m&&w.m.kind==="waypoint"))){
     const mx=sx(md.x), my=sy(md.y), c=md.col;
     if(md.via){ const gk=Math.round(md.x)+","+Math.round(md.y);
@@ -18738,26 +18758,22 @@ function renderSmap(){
     const k=Math.round(mx)+","+Math.round(my), n=seen[k]=(seen[k]||0)+1;
     const r=13+(n-1)*6;
     g+=`<circle cx="${mx}" cy="${my}" r="${r}" fill="none" stroke="${c}" stroke-width="2" opacity=".9"/>`;
-    if(n===1){
-      g+=`<circle cx="${mx}" cy="${my}" r="19" fill="none" stroke="${c}" stroke-width="1" opacity=".45"/>`;
-      g+=`<text x="${mx}" y="${my+4.5}" text-anchor="middle" font-size="13"
-        font-family="monospace" fill="${c}">!</text>`;
-    }
-    g+=`<text x="${mx}" y="${my-24-(n-1)*11}" text-anchor="middle" font-size="8"
+    if(n===1) g+=`<circle cx="${mx}" cy="${my}" r="19" fill="none" stroke="${c}" stroke-width="1" opacity=".45"/>`;
+    (spots[k]=spots[k]||{mx,my,list:[]}).list.push(md);
+    g+=`<text x="${mx}" y="${(my-24*mfk-(n-1)*11).toFixed(1)}" text-anchor="middle" font-size="8"
       font-family="monospace" fill="${c}" stroke="#05101a" stroke-width="3" paint-order="stroke">${mtEsc(md.label)}</text>`;
   }
+  for(const k in spots){ const S=spots[k]; g+=mfBadge(S.mx,S.my,S.list,{s:16*mfk,max:5}).svg; }
   const gl=[];
   for(const gk in gates){ const G=gates[gk], i=gl.length; gl.push(G);
-    const bx=G.mx+13, by=G.my-13, c=G.list[0].col;
     g+=`<g class="mtgate" data-mtg="${i}" style="cursor:pointer">`;
     G.list.forEach((md,j)=>{ g+=`<circle cx="${G.mx}" cy="${G.my}" r="${15+j*5}" fill="none" stroke="${md.col}"
       stroke-width="1.6" stroke-dasharray="4 3" opacity=".85"/>`; });
     g+=`<circle cx="${G.mx}" cy="${G.my}" r="${24+G.list.length*5}" fill="#000" fill-opacity="0"/>`;
-    g+=`<circle cx="${bx}" cy="${by}" r="7.5" fill="${c}" stroke="#05101a" stroke-width="2"/>`;
-    g+=`<text x="${bx}" y="${by+4}" text-anchor="middle" font-size="11" font-weight="bold"
-      font-family="monospace" fill="#04121a">!</text>`;
-    if(G.list.length>1) g+=`<text x="${bx+10}" y="${by-4}" font-size="9" font-family="monospace"
-      fill="#ffffff" stroke="#05101a" stroke-width="3" paint-order="stroke">${G.list.length}</text>`;
+    /* the badge sits at the gate's upper right, or upper left near the map's right edge, and stays on the map */
+    { const o={s:15*mfk,max:5}, b=mfBadge(0,0,G.list,o), left=G.mx+8+b.w>W-4;
+      const bx=left?G.mx-8-b.w/2:G.mx+8+b.w/2, by=Math.max(b.h/2+3,G.my-10-b.h/2);
+      g+=mfBadge(bx,by,G.list,o).svg; }
     g+=`</g>`; }
   mtSmapGates=gl; mtSmapTipHook(); mtSmapTipHide(); }
   /* the player — a solid arrowhead that points where the ship is actually
@@ -18990,7 +19006,7 @@ function gmBuild(W,H){
     }
   });
   /* sector nodes */
-  let nodes="";
+  let nodes="", mfTop=""; const mfOcc=[];
   for(let i=0;i<SECTOR_LAYOUT.length;i++){
     if(!gmShown(i)) continue;
     const sec=sectors[i], p=P(i); if(!onScreen(p)) continue;
@@ -19004,9 +19020,8 @@ function gmBuild(W,H){
       dests.forEach((d,k)=>{ const hw=R+10+k*4;
         nodes+=`<rect x="${(p.x-hw).toFixed(1)}" y="${(p.y-hw).toFixed(1)}" width="${(hw*2).toFixed(1)}" height="${(hw*2).toFixed(1)}" fill="none"
           stroke="${d.col}" stroke-width="1.6" transform="rotate(45 ${x} ${y})"/>`; });
-      const mcol=dests[0].col, bx=(p.x+R+9).toFixed(1), by=(p.y-R-9).toFixed(1);
-      nodes+=`<circle cx="${bx}" cy="${by}" r="8.5" fill="#061016" stroke="${mcol}" stroke-width="1.5"/>`+
-        `<text x="${bx}" y="${(p.y-R-5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="${mcol}">${dests.length>1?dests.length:'!'}</text>`;
+      const mo={s:14,max:3}, ml=dests.map(m=>({m,col:m.col})), mw=mfBadge(0,0,ml,mo).w; mfTop+=mfBadge(p.x+R+mw/2,p.y-R-9,ml,mo).svg;   /* drawn after all sectors, so no planet covers it */
+      mfOcc.push([p.x+R,p.y-R-20,p.x+R+mw,p.y-R+2]);
     }
     if(sec.visited){
       nodes+=`<circle class="gmorb" cx="${x}" cy="${y}" r="${R.toFixed(1)}" fill="url(#gmp${i})"/>`+
@@ -19024,7 +19039,8 @@ function gmBuild(W,H){
   }
   /* labels: name and tier line on a dark pill, at a fixed size whatever the zoom,
      placed under the node, else above, right, left or a corner, whichever is clear */
-  const occ=[], pills=[];
+  const occ=mfOcc.slice(), pills=[];
+  if(mfTop) nodes+=`<g pointer-events="none">${mfTop}</g>`;
   for(let i=0;i<SECTOR_LAYOUT.length;i++){ if(!gmShown(i)) continue; const p=P(i); occ.push([p.x-R-4,p.y-R-4-(i===ship.sector?36:0),p.x+R+4,p.y+R+4]); }
   const order=[];
   for(let i=0;i<SECTOR_LAYOUT.length;i++) if(gmShown(i)) order.push(i);
@@ -21500,7 +21516,7 @@ function update(dt){
       if(q.type==="prospect") sagaProspectTick(sec,q);
       else if(q.type!=="craft"&&q.type!=="station"&&q.type!=="event"&&q.type!=="trial") sagaStationTick(sec,q);
       ensureSagaBeacon();
-      sagaBeacon.visible=true;
+      sagaBeacon.visible=q.type!=="craft"&&!ship.sagaEscort;   /* those two are finished at a station, not at the marker */
       sagaBeacon.position.copy(w2s(q.x,q.y,0));
       sagaBeacon.userData.spin.rotation.y+=dt*1.5;
       if(sagaBeacon.userData.halo) sagaBeacon.userData.halo.rotation.z+=dt*.6;
@@ -36634,7 +36650,7 @@ window.SFESC=SFESC;
       info.style.transform=flip?"translate(-100%,-50%)":"translateY(-50%)";
       const nm=String(e.name||(SPECIES[e.species]&&SPECIES[e.species].label)||"ENEMY").toUpperCase();
       if(nm!==lastNm){ nmEl.textContent=nm; lastNm=nm; }
-      const tag=(ship.weapon&&ship.weapon.wtype==="missile")?"MISSILE LOCK":"LOCKED";
+      const tag=((ship.weapon&&ship.weapon.wtype==="missile")?"MISSILE LOCK":"LOCKED")+(window.SFLE&&SFLE.last()===e?" \u00b7 1 LEFT":"");
       if(tag!==lastTag){ tagEl.textContent=tag; lastTag=tag; }
       const f=Math.max(0,Math.min(1,e.hull/(e.hullMax||e.hull||1)));
       hpEl.style.width=(f*100).toFixed(1)+"%"; hpEl.style.background=hpCol(f);
@@ -36647,7 +36663,7 @@ window.SFESC=SFESC;
       const m=46, k=Math.min((r.width/2-m)/Math.max(1e-3,Math.abs(vx)),(r.height/2-m)/Math.max(1e-3,Math.abs(vy)));
       arw.style.left=(cx+vx*k).toFixed(0)+"px"; arw.style.top=(cy+vy*k).toFixed(0)+"px";
       arrA.style.transform="rotate("+(Math.atan2(vy,vx)*180/Math.PI+90).toFixed(0)+"deg)";
-      arrD.textContent=dTxt;
+      arrD.textContent=(window.SFLE&&SFLE.last()===e?"1 LEFT \u00b7 ":"")+dTxt;
     }
   }
 
@@ -40374,6 +40390,7 @@ body.sfh-small .sfh-how{font-size:11.5px!important}
   /* returns the box it ended up in ---------- */
   var obs=[], size={objptr:[138,43],wpptr:[120,39]};
   function hits(x,y,hw,hh,l){ for(var i=0;i<l.length;i++){ var r=l[i]; if(x+hw>r.left-4&&x-hw<r.right+4&&y+hh>r.top-4&&y-hh<r.bottom+4) return true; } return false; }
+  H.hits=function(x,y,hw,hh){ return hits(x,y,hw,hh,obs); };
   function slide(id,l){
     var e=$id(id); if(!e||e.style.display!=="block") return null;
     var x=parseFloat(e.style.left), y=parseFloat(e.style.top); if(!isFinite(x)||!isFinite(y)) return null;
@@ -40390,7 +40407,7 @@ body.sfh-small .sfh-how{font-size:11.5px!important}
   }
   function frame(){
     if(!H.on) return;
-    try{ var a=slide("objptr",obs); slide("wpptr",a?obs.concat([a]):obs); }catch(e){}
+    try{ var ob=window.SFLE&&SFLE.box?obs.concat([SFLE.box]):obs, a=slide("objptr",ob); slide("wpptr",a?ob.concat([a]):ob); }catch(e){}
     requestAnimationFrame(frame);
   }
 
@@ -41300,6 +41317,235 @@ document.head.appendChild(css);
 
 </script>
 <!-- /SF CAPTAINS v1 -->
+<!-- SF DECK v1 -->
+<script>
+/* SF DECK v1 (Phase 2, test copy): docking walks your captain onto the station deck.
+   Needs SF CAPTAINS v1 (window.SFCAPTAIN). The deck is the creator page in deck mode (captains/index.html?embed=1&m=deck),
+   kept in a full-screen frame while you are docked and hidden while you fly, so the next dock is quick.
+   - Stalls open the game's own station panels: shipyard -> SERVICES, arms/drives/mining -> VENDOR, ore exchange -> TRADE,
+     refinery and forge -> FORGE, mission desk -> MISSIONS. "WALK THE DECK" on the panel goes back.
+   - Only the airlock undocks (Ian, Dec 29: "players need to go to the airlock to exit and undock"): the panel's Undock button
+     is hidden, and E, Esc or a click outside the panel walk you back onto the deck instead. Exit and save from the menu still
+     leaves, and if the deck can't load, the panels undock as before. "Station menu" shows the panels and is remembered as your choice.
+   - Each station's staff are of the race whose space it is (neutral stations keep a mixed crew). Walkers are pretend, no chat.
+   - No captain yet, or the deck can't load: the station panels, as before. */
+(function(){
+"use strict";
+if(window.SFDECK||!window.SFCAPTAIN) return;
+const DIR="captains/", PREF="sfDeckPref";
+const G2C={kahn:"kahn",concord:"veil",syndicate:"meridian"};
+const TAB={shipyard:"repair",arms:"outfit",drives:"outfit",mining:"outfit",ore:"trade",refinery:"forge",forge:"forge",missions:"missions"};
+let dv=null, shown=false, ctx=null, readyT=0;
+const pref=()=>{ try{ return localStorage.getItem(PREF)||"deck"; }catch(e){ return "deck"; } };
+const setPref=v=>{ try{ localStorage.setItem(PREF,v); }catch(e){} };
+const win=()=>{ try{ return dv&&dv.querySelector("iframe").contentWindow; }catch(e){ return null; } };
+
+function stationCtx(){
+  const sec=sectors[ship.sector]||{}, st=sec.station||{};
+  const owner=RACES.find(r=>r.influence&&r.influence.includes(ship.sector));
+  let seed=0; for(const ch of String(st.name||"")) seed=(seed*31+ch.charCodeAt(0))%997;
+  return {mode:"deck", race:G2C[ship.race]||"meridian", name:ship.captainName, ship:ship.shipName, prev:ship.cap,
+    emblem:(ship.paint&&ship.paint.dec)||"none", owned:k=>paintHas(k), how:()=>"", paintOK:()=>true,
+    station:{name:st.name||"Station", sector:sec.name||"", race:owner?G2C[owner.id]:null, seed},
+    credits:()=>ship.credits, hull:()=>ship.hullMax?100*ship.hull/ship.hullMax:100};
+}
+function block(e){ if(shown) e.stopImmediatePropagation(); }
+window.addEventListener("keydown",block,true); window.addEventListener("keyup",block,true);
+
+function show(v){
+  shown=!!v; if(dv) dv.style.display=shown?"block":"none";
+  deckBar();
+  if(shown){ try{ dv.querySelector("iframe").contentWindow.focus(); }catch(e){} }
+  else if(dv){ const w=win(); try{ if(w&&w.__deckHide) w.__deckHide(); }catch(e){}   /* the hidden deck keeps no keys: they go to the game's panel */
+    try{ dv.querySelector("iframe").blur(); window.focus(); }catch(e){} }
+}
+function openDeck(){
+  if(!docked||!ship.cap) return;
+  ctx=stationCtx();
+  if(dv){ dv.dataset.st=ship.sector; delete dv.dataset.ready; startFly(); show(true); if(FLY) dv.classList.add("fly"); const w=win(); if(w&&w.__deckAgain) w.__deckAgain(); return; }
+  dv=document.createElement("div"); dv.id="capdeck"; dv.className="overlay"; dv.dataset.st=ship.sector;
+  dv.innerHTML='<iframe title="Station deck" allow="fullscreen"></iframe><div class="capov-msg">DOCKING…</div>';
+  document.body.appendChild(dv); show(true); startFly();
+  const f=dv.querySelector("iframe");
+  f.onload=()=>{ let ok=false; try{ ok=!!f.contentWindow.document.getElementById("deckwrap"); }catch(e){}
+    if(!ok){ failed(); return; } const m=dv&&dv.querySelector(".capov-msg"); if(m) m.remove(); };
+  clearTimeout(readyT); readyT=setTimeout(()=>{ if(dv&&!dv.dataset.ready) failed(); },120000);
+  f.src=DIR+"index.html?embed=1&m=deck";
+}
+function closeDeck(){ clearTimeout(readyT); if(dv){ dv.remove(); dv=null; } shown=false; deckBar(); }
+function failed(){
+  broken=true; endFly(false); closeDeck();
+  toast("THE STATION DECK DIDN'T LOAD — STATION PANELS INSTEAD","var(--hud-amber)",5);
+}
+/* ---------- the docking fly-in (Ian, Dec 29: "an animation unique to each station"): while the deck loads,
+   the game's own camera sweeps round the real station in its own sector, with the station's name on screen ---------- */
+let FLY=null;
+const RACE_NAME={kahn:"Kahn War-Clans space",veil:"Veil-Concord space",meridian:"Meridian Syndicate space"};
+function startFly(){
+  const sec=sectors[ship.sector], st=sec&&sec.station; if(!st) return;
+  const c=stationCtx().station, rad=Math.max(500,Math.min(1800,Math.max(st.size||0,(st.dockR||1500)*.55)));
+  const a0=Math.atan2(ship.y-st.y,ship.x-st.x), dir=(c.seed%2)?1:-1;
+  FLY={t:0,min:4.2,ready:false,st,rad,a0,dir,last:performance.now()};
+  let fx=$("capdockfx"); if(fx) fx.remove();
+  fx=document.createElement("div"); fx.id="capdockfx"; fx.className="overlay";
+  fx.innerHTML='<i class="lb t"></i><i class="lb b"></i><div class="cd-card"><small>DOCKING</small><b>'+escHtml(String(c.name).toUpperCase())+'</b>'+
+    '<span>'+escHtml(String(c.sector||"").toUpperCase())+(c.race?' · '+escHtml(RACE_NAME[c.race].toUpperCase()):'')+'</span>'+
+    '<div class="cd-bar"><em></em></div></div>';
+  document.body.appendChild(fx); document.body.classList.add("capfly");
+  if(dv) dv.classList.add("fly");
+  requestAnimationFrame(flyTick);
+}
+function flyTick(){
+  if(!FLY) return;
+  const now=performance.now(); FLY.t+=Math.min(.1,(now-FLY.last)/1000); FLY.last=now;
+  const bar=document.querySelector("#capdockfx .cd-bar em"); if(bar&&FLY.p!=null) bar.style.width=Math.round(FLY.p*100)+"%";
+  if(FLY.ready&&FLY.t>=FLY.min) endFly(true); else requestAnimationFrame(flyTick);
+}
+function endFly(showDeck){
+  if(!FLY) return; FLY=null;
+  const fx=$("capdockfx"); if(fx){ fx.classList.add("out"); setTimeout(()=>fx.remove(),450); }
+  document.body.classList.remove("capfly");
+  try{ camInit=false; }catch(e){}
+  if(dv){ dv.classList.remove("fly"); if(showDeck) show(true); }
+}
+if(window.SFA&&SFA.cam){
+  const _cam=SFA.cam;
+  SFA.cam=function(tp,tl){
+    const r=_cam.apply(this,arguments);
+    if(FLY&&tp&&tl){ const F=FLY, u=Math.min(1,F.t/6), e=1-Math.pow(1-u,2);
+      const a=F.a0+F.dir*(.25+1.1*e), nar=Math.max(1,.8/Math.max(.3,camera.aspect||1)), R=F.rad*(3.6-1.3*e)*nar, y=F.rad*(1.4-.7*e)*nar;   /* a tall phone screen backs off to fit the station */
+      tp.set(F.st.x+Math.cos(a)*R, y, F.st.y+Math.sin(a)*R); tl.set(F.st.x, F.rad*.22, F.st.y);
+      if(F.t>.6){ try{ camPos.copy(tp); camLook.copy(tl); }catch(e){} } }   /* the path is already smooth: after a short blend, follow it exactly */
+    return r;
+  };
+}
+/* the chase camera's "keep the ship in view" nudge would turn the fly-in back toward the ship */
+try{ if(window.SFR&&SFR.keepShipClear){ const _k=SFR.keepShipClear; SFR.keepShipClear=function(){ if(FLY) return; return _k.apply(this,arguments); }; } }catch(e){}
+window.SFDECK={
+  ctx:()=>ctx,
+  deckReady(){ if(dv) dv.dataset.ready="1"; clearTimeout(readyT); if(FLY){ FLY.ready=true; FLY.p=1; } else show(true); },
+  progress(i,n){ if(FLY&&n) FLY.p=Math.min(1,i/n); },
+  deckFailed:failed,
+  stall(id){
+    const t=TAB[id]||"trade";
+    stallId=id; show(false);
+    const b=$("tab-"+t); if(b) b.click();
+    keeper();
+    if(typeof SND!=="undefined"&&SND.click) try{ SND.click(); }catch(e){}
+  },
+  menu(){ setPref("menu"); stallId=null; show(false); keeper(); toast("STATION MENU — WALK THE DECK FROM THE TOP OF THIS PANEL","var(--hud-cyan)",4); },
+  undock(){ LEAVE=true; undock(); },
+  open:openDeck, close:closeDeck
+};
+
+/* the keeper at the top of the station panel (Ian, Dec 29: the portrait-and-cards look of the Dec 23 test station):
+   who runs this stall, their portrait from the deck, and a greeting; the panel's rows become cards */
+let stallId=null;
+const KEEPER_OF={trade:"ore",outfit:"arms",missions:"missions",repair:"shipyard",forge:"forge",paint:"shipyard"};
+function curTab(){ const b=document.querySelector("#station .tabs button.on"); return b?b.id.replace("tab-",""):"trade"; }
+function keeper(){
+  const winEl=document.querySelector("#station .window"), w=win(), on=!!(airlockOnly()&&dv&&dv.dataset.ready&&w&&w.__keeper);
+  if(shown) return;   /* only while the panel shows: the deck draws the portrait between its own frames */
+  document.body.classList.toggle("sfstall",on);
+  let k=$("capkeeper"); if(!on||!winEl){ if(k) k.remove(); return; }
+  const t=curTab(), id=(stallId&&TAB[stallId]===t)?stallId:KEEPER_OF[t]||"ore";
+  let d=null; try{ d=w.__keeper(id); }catch(e){} if(!d){ if(k) k.remove(); return; }
+  if(!d.pic&&(keeper.tries=(keeper.tries||0)+1)<4) setTimeout(()=>{ const q=$("capkeeper"); if(q&&!shown){ delete q.dataset.id; keeper(); } },400);   /* no portrait yet: try again, a few times */
+  if(d.pic) keeper.tries=0;
+  if(!k){ k=document.createElement("div"); k.id="capkeeper"; }
+  const tabs=winEl.querySelector(".tabs"); if(tabs) winEl.insertBefore(k,tabs); else winEl.insertBefore(k,winEl.firstChild);   /* under the station name, above its tabs */
+  if(k.dataset.id===id+"|"+ship.sector) return; k.dataset.id=id+"|"+ship.sector;
+  k.style.setProperty("--rc",d.col);
+  k.innerHTML='<div class="kp">'+(d.pic?'<img alt="" src="'+d.pic+'">':'')+'</div><div class="kw"><small></small><b></b><div class="kr"></div><div class="ks"></div></div>';
+  k.querySelector("small").textContent=d.role; k.querySelector("b").textContent=d.name; k.querySelector(".kr").textContent=d.race; k.querySelector(".ks").textContent=d.say;
+}
+document.addEventListener("click",e=>{ const b=e.target&&e.target.closest&&e.target.closest("#station .tabs button"); if(b) setTimeout(keeper,0); },true);
+/* credits: the walking and standing motions on the deck (CC0, credited anyway) */
+document.addEventListener("click",e=>{ if(e.target&&e.target.id==="capcredbtn") setTimeout(()=>{ const c=document.querySelector("#capcred .cc-s"); if(c&&!$("capcredmot")){ const p=document.createElement("p"); p.id="capcredmot"; p.className="cc-s";
+  p.textContent="Walking, running and standing motions: Universal Animation Library by Quaternius (CC0)."; c.parentNode.insertBefore(p,c.nextSibling); } },0); },true);
+/* only the airlock undocks while the deck works; Exit and save from the main menu may still leave */
+let LEAVE=false, broken=false;
+function airlockOnly(){ return !!(docked&&ship.cap&&!broken&&!$("capmeet")); }
+function backToDeck(){
+  setPref("deck");
+  if(dv&&+dv.dataset.st===ship.sector){ ctx=stationCtx(); show(true); const w=win(); if(dv.dataset.ready&&w&&w.__deckShow) w.__deckShow(); }
+  else openDeck();   /* another station since the deck was built: dock it again */
+}
+document.addEventListener("click",e=>{ if(e.target&&e.target.closest&&e.target.closest(".mmdanger")){ LEAVE=true; setTimeout(()=>{ LEAVE=false; },15000); } },true);
+/* the deck bar on the station panel: back to the deck */
+function deckBar(){
+  document.body.classList.toggle("sfairlock",airlockOnly()); setTimeout(keeper,0);
+  const winEl=document.querySelector("#station .window"); if(!winEl) return;
+  let b=$("deckbar");
+  if(!docked||!ship.cap||shown){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement("div"); b.id="deckbar";
+    b.innerHTML='<button class="bigbtn alt">WALK THE DECK</button>';
+    b.querySelector("button").onclick=backToDeck;
+    const cd=$("capdock"); if(cd&&cd.parentNode===winEl) winEl.insertBefore(b,cd.nextSibling); else winEl.insertBefore(b,winEl.firstChild); }
+}
+
+/* docking: onto the deck, unless the pilot chose the station menu */
+const _dock=dock;
+dock=function(st){
+  const r=_dock.apply(this,arguments);
+  if(ship.cap&&pref()!=="menu"&&!$("capmeet")) openDeck(); else deckBar();
+  return r;
+};
+const _undock=undock;
+undock=function(){
+  if(airlockOnly()&&!LEAVE){ backToDeck(); toast("WALK TO THE AIRLOCK TO UNDOCK","var(--hud-cyan)",3); return; }
+  LEAVE=false; broken=false;
+  const w=win(); if(w&&w.__deckLeave) try{ w.__deckLeave(); }catch(e){}
+  endFly(false); show(false);
+  return _undock.apply(this,arguments);
+};
+try{ $("undock").onclick=undock; }catch(e){}
+/* a new look or a new captain: the deck is rebuilt the next time you walk it */
+const _done=SFCAPTAIN.done;
+SFCAPTAIN.done=function(res){ const r=_done.apply(this,arguments); if(dv&&!shown) closeDeck(); setTimeout(deckBar,0); return r; };
+const _refresh=refreshDockUI;
+refreshDockUI=function(){ const r=_refresh.apply(this,arguments); deckBar(); return r; };
+
+const css=document.createElement("style");
+css.textContent=
+ '#capdeck{position:fixed;inset:0;z-index:190;background:#05070f;display:block;padding:0}'+
+ '#capdeck iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}'+
+ '#capdeck .capov-msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--hud-cyan-dim,#6a8a96);letter-spacing:3px;font-size:12px;pointer-events:none}'+
+ /* the portrait-and-cards look for the station panel while you walk a deck */
+ 'body.sfstall #station .window{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-radius:18px;background:rgba(10,15,30,.96);border:1px solid rgba(140,170,255,.2);box-shadow:0 20px 60px rgba(0,0,0,.6)}'+
+ 'body.sfstall #station h2{letter-spacing:.14em}body.sfstall #station .tabs button{border-radius:10px;font-family:inherit;letter-spacing:.08em;padding-top:8px;padding-bottom:8px}'+
+ 'body.sfstall #station .bigbtn{border-radius:12px;font-family:inherit;letter-spacing:.08em}'+
+ '#capkeeper{display:flex;gap:14px;align-items:flex-start;padding:12px 0;margin:8px 0 12px;border-top:1px solid rgba(140,170,255,.16);border-bottom:1px solid rgba(140,170,255,.16)}'+
+ '#capkeeper .kp{width:96px;height:116px;border-radius:12px;flex:none;background:linear-gradient(170deg,var(--rc),#0a0e1c 85%);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08)}'+
+ '#capkeeper .kp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 8%}'+
+ '#capkeeper .kw{flex:1;min-width:0}#capkeeper small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--rc)}'+
+ '#capkeeper b{display:block;font-size:19px;font-weight:600;margin:3px 0 2px;color:#eef3ff;letter-spacing:0}#capkeeper .kr{font-size:12px;color:#8f9bb8}'+
+ '#capkeeper .ks{margin-top:8px;padding:10px 12px;border-radius:14px 14px 14px 4px;background:rgba(30,40,70,.75);font-size:13px;line-height:1.45;color:#e6ecff;max-width:460px}'+
+ 'body.sfstall #station :is(#svc-trade,#svc-outfit,#svc-repair,#svc-forge,#svc-missions).on{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:stretch}'+
+ 'body.sfstall #station :is(#svc-trade,#svc-outfit,#svc-repair,#svc-forge,#svc-missions)>:not(.trow){grid-column:1/-1}'+
+ 'body.sfstall #station .svc .trow{flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:12px;border:1px solid rgba(140,170,255,.18)!important;border-radius:14px!important;background:linear-gradient(160deg,rgba(40,52,90,.55),rgba(10,14,28,.75))!important;font-size:13px;min-height:104px;letter-spacing:0;min-width:0;overflow:hidden}body.sfstall #station .svc .trow>*{min-width:0;overflow-wrap:anywhere}'+
+ 'body.sfstall #station .svc .trow .nm{font-size:14px;font-weight:600;flex:none}body.sfstall #station .svc .trow .desc{font-size:12px;color:#8f9bb8;margin-top:4px;font-weight:400}'+
+ 'body.sfstall #station .svc .trow .pr{width:auto;text-align:left;font-size:13px;color:#ffc860}'+
+ 'body.sfstall #station .svc .trow button{border-radius:10px;padding:8px 10px;font-family:inherit;font-size:12px;letter-spacing:.06em;margin-top:auto}'+
+ 'body.sfstall #station .svc .trow button+button{margin-top:0}'+
+ '@media (max-width:640px){#capkeeper .kp{width:72px;height:88px}#capkeeper b{font-size:16px}#capkeeper .ks{font-size:12px}body.sfstall #station :is(#svc-trade,#svc-outfit,#svc-repair,#svc-forge,#svc-missions).on{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}body.sfstall #station .svc .trow{padding:10px;min-height:96px}}'+
+ '#deckbar{margin:0 0 8px}#deckbar .bigbtn{width:100%;margin:0}body.sfairlock #station #undock{display:none!important}'+
+ '#capdeck.fly{opacity:0;pointer-events:none}'+   /* still drawn, so the deck keeps loading behind the fly-in */
+ 'body.capfly>:not(#game):not(#capdockfx):not(#capdeck):not(script):not(style){visibility:hidden!important}'+
+ '#capdockfx{position:fixed;inset:0;z-index:195;display:block;padding:0;background:none;pointer-events:auto;transition:opacity .45s}#capdockfx.out{opacity:0}'+
+ '#capdockfx .lb{position:absolute;left:0;right:0;height:11vh;background:#000;animation:cdlb .6s ease-out}#capdockfx .lb.t{top:0}#capdockfx .lb.b{bottom:0}'+
+ '@keyframes cdlb{from{height:0}}'+
+ '#capdockfx .cd-card{position:absolute;left:0;bottom:11vh;padding:60px 5vw 26px;width:min(720px,100%);background:linear-gradient(transparent,rgba(0,0,0,.65));color:#e8f4f8;text-shadow:0 2px 12px #000;animation:cdin 1.2s ease-out}'+
+ '@keyframes cdin{from{opacity:0;transform:translateY(12px)}}'+
+ '#capdockfx small{display:block;font-size:11px;letter-spacing:5px;color:var(--hud-cyan,#5fd8e8)}'+
+ '#capdockfx b{display:block;font-size:clamp(22px,4.4vw,44px);letter-spacing:6px;font-weight:normal;margin:4px 0}'+
+ '#capdockfx span{display:block;font-size:12px;letter-spacing:3px;color:#9fc4d4}'+
+ '#capdockfx .cd-bar{margin-top:12px;width:min(260px,60vw);height:2px;background:rgba(95,216,232,.18)}#capdockfx .cd-bar em{display:block;height:100%;width:0;background:var(--hud-cyan,#5fd8e8);transition:width .4s}';
+document.head.appendChild(css);
+})();
+
+</script>
+<!-- /SF DECK v1 -->
 <!-- SF HUD FIGHT v6 -->
 <style id="sfhf-css">
 /* Fonts: Orbitron, Copyright 2018 The Orbitron Project Authors; Oxanium, Copyright 2019 The Oxanium Project Authors.
@@ -41692,14 +41938,14 @@ body.sfhf:not(.touch) #sfvit .sfhf-pic .sfpct{padding-top:calc(var(--u) * 16);fo
   function markers(){
     var ti=0, ai=0, i, j;
     if(flying()&&W.SFLOCK){
-      var sec=sectors[ship.sector], t=touch(), sm=small(), w=innerWidth, h=innerHeight, lock=SFLOCK.get(), bossUp=$id("bossbar").style.display!=="none", L=[], fake={}, e, d, p;
+      var sec=sectors[ship.sector], t=touch(), sm=small(), w=innerWidth, h=innerHeight, lock=SFLOCK.get(), bossUp=$id("bossbar").style.display!=="none", L=[], fake={}, e, d, p, last=W.SFLE?SFLE.last():null, lbox=null;
       for(i=0;i<sec.enemies.length;i++){ e=sec.enemies[i]; if(e.mhDecoy||e.zcDecoy){ fake[e.name]=1; if(e.zcDecoy) fake.boss=1; } }   /* copies must not give the real one away */
       for(i=0;i<sec.enemies.length;i++){ e=sec.enemies[i]; if(!foe(e)||e===lock) continue; d=dist(e.x,e.y,ship.x,ship.y);
-        if(d<(e.boss?3000:e.state==="hunt"?1500:900)) L.push({e:e,d:d,off:Math.abs(angDiff(ship.angle,Math.atan2(e.y-ship.y,e.x-ship.x)))}); }
-      L.sort(function(a,b){ return a.d-b.d; });
+        if(e===last||d<(e.boss?3000:e.state==="hunt"?1500:900)) L.push({e:e,d:d,off:Math.abs(angDiff(ship.angle,Math.atan2(e.y-ship.y,e.x-ship.x)))}); }
+      L.sort(function(a,b){ return (b.e===last)-(a.e===last)||a.d-b.d; });      /* the last enemy of an ambush always gets its tag or arrow */
       var tb=$id("toolbar").getBoundingClientRect(), low=t?h-8:tb.top-4, on=[], off=[], best=null, H=null;
       L.forEach(function(q){ e=q.e; p=SFLOCK.project(e.x,(e.h||0),e.y,e.rad); q.p=p;
-        if(!p.behind&&p.sx>16&&p.sx<w-16&&p.sy>10&&p.sy<low) on.push(q); else if(e.state==="hunt"||e.boss) off.push(q); });
+        if(!p.behind&&p.sx>16&&p.sx<w-16&&p.sy>10&&p.sy<low) on.push(q); else if(e===last||e.state==="hunt"||e.boss) off.push(q); });
       on=on.filter(function(q){ return !(fake[q.e.name]||(q.e.boss&&fake.boss)||q.e.zcDecoy||(q.e.boss&&bossUp)); });
       on.forEach(function(q){ if(q.off<.5&&(!best||q.off+q.d/4000<best.off+best.d/4000)) best=q; if(q.e===hot&&q.off<.6) H=q; });
       if(!H||(best&&best!==H&&best.off+best.d/4000<H.off+H.d/4000-.12)) H=best; hot=H?H.e:null;
@@ -41707,22 +41953,29 @@ body.sfhf:not(.touch) #sfvit .sfhf-pic .sfpct{padding-top:calc(var(--u) * 16);fo
       on=on.slice(0,sm?5:8); if(H&&on.indexOf(H)<0) on[on.length-1]=H;
       var put=[];
       on.sort(function(a,b){ return (b===H)-(a===H)||b.p.sy-a.p.sy; });
-      on.forEach(function(q,n){ var g=tags[ti++], bare=q!==H&&(t||n>4);
-        cls(g,"sfhf-off",false); cls(g,"hot",q===H); cls(g,"bare",bare); var lv=level(q.e), nm=bareName(q.e.name), rc=rarity(q.e), k=nm+"|"+lv+"|"+rc;
-        if(g._nm!==k||g._c!==g.className){ g._nm=k; g._l.textContent=lv; g._l.style.display=lv?"":"none"; g._n.textContent=nm; g.style.setProperty("--rc",rc); cls(g,"nolv",!lv); g._c=g.className; g._w=g.offsetWidth; g._h=g.offsetHeight; }
+      on.forEach(function(q,n){ var g=tags[ti++], la=q.e===last, bare=!la&&q!==H&&(t||n>4);
+        cls(g,"sfhf-off",false); cls(g,"hot",q===H); cls(g,"bare",bare); cls(g,"last",la); var lv=la&&sm?"":level(q.e), nm=bareName(q.e.name), rc=la?"#ff5a45":rarity(q.e), k=nm+"|"+lv+"|"+rc+"|"+la;
+        if(g._nm!==k||g._c!==g.className){ g._nm=k; g._l.textContent=lv; g._l.style.display=lv?"":"none"; g._n.textContent=nm; if(la) g._n.innerHTML=(sm?"":esc(nm)+" \u00b7 ")+"<em>1 LEFT</em>"; g.style.setProperty("--rc",rc); cls(g,"nolv",!lv); g._c=g.className; g._w=g.offsetWidth; g._h=g.offsetHeight; }
         var f=Math.max(3,Math.min(100,q.e.hull/(q.e.hullMax||q.e.hull)*100)).toFixed(0)+"%"; if(g._b.style.width!==f) g._b.style.width=f;
-        var x=Math.max(4,Math.min(w-g._w-4,q.p.sx-g._w/2)), y=q.p.sy-Math.max(sm?14:20,Math.min(130,q.p.pr*1.15))-g._h;
+        var x=Math.max(4,Math.min(w-g._w-4,q.p.sx-g._w/2)), y=q.p.sy-Math.max(sm?14:20,Math.min(130,q.p.pr*1.15))-g._h-(la?14:0);
+        if(la){ var ht=function(v){ return W.SFHUD.hits&&SFHUD.hits(x+g._w/2,v+(g._h+14)/2,g._w/2,(g._h+14)/2); }, un=y<4||ht(y), y0=q.p.sy+Math.max(sm?14:20,Math.min(130,q.p.pr*1.15))+14, yb=y0;      /* text in the way: the tag goes under the ship, or as far down as it takes to be clear */
+          var mu=un; if(un){ while(yb<y0+160&&ht(yb-14)) yb+=6; un=yb<y0+160&&yb+g._h<low; } mu=mu&&!un; cls(g,"under",un); cls(g,"mute",mu); if(un) y=yb;      /* no clear spot at all: only the pointer shows, no words on words */
+          if(!mu) lbox={left:x,right:x+g._w,top:y-(un?14:0),bottom:y+g._h+(un?0:14)}; }
         for(j=0;j<put.length;j++){ var b=put[j]; if(x<b.x+b.w+4&&x+g._w+4>b.x&&y<b.y+b.h+3&&y+g._h+3>b.y){ y=b.y-g._h-3; j=-1; if(y<0) break; } }
         put.push({x:x,y:y,w:g._w,h:g._h}); g.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)"; });
       /* off the screen: one red arrow a direction, with the nearest one's distance */
-      var G=[]; off.forEach(function(q){ var a=rel(Math.atan2(q.e.y-ship.y,q.e.x-ship.x)), k=null; G.forEach(function(g){ if(Math.abs(angDiff(g.a,a))<.35) k=g; }); if(k) k.n++; else if(G.length<(sm?4:6)) G.push({a:a,d:q.d,n:1}); });
+      var G=[]; off.forEach(function(q){ var a=rel(Math.atan2(q.e.y-ship.y,q.e.x-ship.x)), k=null; if(q.e!==last) G.forEach(function(g){ if(!g.l&&Math.abs(angDiff(g.a,a))<.35) k=g; }); if(k) k.n++; else if(G.length<(sm?4:6)) G.push({a:a,d:q.d,n:1,l:q.e===last}); });
       var port=h>w, rx=port?w*.33:Math.min(w*(t?.2:.24),430), ry=port?h*.17:h*(t?.27:.25), S=SFLOCK.project(ship.x,0,ship.y,40), cy=Math.max(h*.35,Math.min(h*.72,S.sy)), bc=$id("sfh-bottom"), bt=null, dn=low-(sm?26:40);
       [].forEach.call(bc.children,function(c){ if(c.offsetHeight&&c.id!=="minefeed"){ var q=c.getBoundingClientRect(); if(!bt||q.top<bt.top) bt={top:q.top,left:Math.min(q.left,bt?bt.left:1e9),right:Math.max(q.right,bt?bt.right:0)}; } });
       G.forEach(function(g){ var r=arrs[ai++], x=w/2+Math.cos(g.a)*rx, y=cy+Math.sin(g.a)*(Math.sin(g.a)>0?Math.max(ry*.7,S.pr*2.3+30):ry); y=Math.min(y,dn);
-        if(bt&&x>bt.left-30&&x<bt.right+30) y=Math.min(y,bt.top-(sm?26:40)); cls(r,"sfhf-off",false);
+        if(bt&&x>bt.left-30&&x<bt.right+30) y=Math.min(y,bt.top-(sm?26:40)); cls(r,"sfhf-off",false); cls(r,"last",g.l);
+        if(g.l){ y=Math.min(y,dn-(sm?10:14)); txt(r._n,"1 LEFT \u00b7 "+SFLE.far(last));      /* slide toward the ship until arrow and words are clear of all other text */
+          var hw=(r._n.offsetWidth||110)/2+2, up=sm?22:30, hh=(up+(sm?38:50))/2, X, Y, z;
+          if(W.SFHUD.hits) out: for(var o=0;o<140;o=o>0?-o:22-o) for(z=1;z>.3;z-=.05){ X=w/2+(x-w/2)*z; Y=cy+(y-cy)*z+o; if(Y>up&&Y<=dn-(sm?10:14)&&!SFHUD.hits(X,Y-up+hh,hw,hh)){ x=X; y=Y; break out; } } lbox={left:x-hw,right:x+hw,top:y-up,bottom:y-up+2*hh}; }
         r.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)"; r._g.setAttribute("transform","rotate("+(g.a*180/Math.PI).toFixed(0)+")");
-        txt(r._n,(g.d>=1000?(g.d/1000).toFixed(1)+"km":Math.round(g.d/10)*10+"m")+(g.n>1?" \u00d7"+g.n:"")); });
+        if(!g.l) txt(r._n,(g.d>=1000?(g.d/1000).toFixed(1)+"km":Math.round(g.d/10)*10+"m")+(g.n>1?" \u00d7"+g.n:"")); });
     }
+    if(W.SFLE) SFLE.box=lbox||null;
     for(;ti<tags.length;ti++) cls(tags[ti],"sfhf-off",true);
     for(;ai<arrs.length;ai++) cls(arrs[ai],"sfhf-off",true);
   }
@@ -43168,5 +43421,685 @@ W.SFREPORT={open:open,close:close,facts:facts,_t:{hideNames:hideNames,scrub:scru
 })();
 </script>
 <!-- END DC REPORTS -->
+<!-- DC WELCOME v1 -->
+<script>
+/* welcome screen: runs after the game. New players go straight from Play to the captain creator, and
+   returning players carry on with their latest captain in one press. Save format and keys unchanged. */
+(function(){
+  if(!window.WC||!$("wchow")) return;
+  const T=$("title"), go=$("continue"), play=$("launch"), WORLD={kahn:"kahn",concord:"veil",syndicate:"meridian"};
+  let busy=false, turned=false;
+  const latest=()=>{ let k=-1; slotData.forEach((x,i)=>{ if(x&&(k<0||(x.savedAt||0)>(slotData[k].savedAt||0))) k=i; }); return k; };
+  const home=()=>T.style.display!=="none"&&!T.classList.contains("sf-sub")&&$("slotpick").style.display==="none"&&$("racepick").style.display==="none"&&!document.querySelector("body>.overlay[id=capov],#sfacct,#capcred");
+  const pic=async n=>{ try{ const u=await SaveIO.get(slotKey(n)+"_cap"); return u&&/^data:image\//.test(u)?u:""; }catch(e){ return ""; } };
+  const nice=s=>String(s||"");
+  async function paint(){
+    const n=latest(), has=n>=0;
+    go.classList.toggle("off",!has); play.className=has?"lo":"go"; play.textContent=has?"All captains":"Play";
+    go.classList.toggle("who",has);
+    if(!has) return;
+    const s=slotSummary(slotData[n]), u=await pic(n); if(latest()!==n) return;
+    const p=document.createElement(u?"img":"span"); p.className="pic"; if(u){ p.src=u; p.alt=""; } else p.textContent=nice(s.captain).slice(0,1)||"★";
+    const t=document.createElement("span"), m=document.createElement("small"); t.append("Continue",m);
+    m.textContent=[nice(s.captain)||s.race,"Level "+s.overall,s.sector].join(" · "); go.replaceChildren(p,t);
+    if(!turned){ const w=WORLD[slotData[n].race]; if(w&&w!==WC.w) WC.show(w); }
+  }
+  const _load=loadAllSlots;
+  loadAllSlots=async function(){ const r=await _load.apply(this,arguments); paint(); return r; };
+  const openList=play.onclick;                      /* the game's own way into the list of captains */
+  async function newCaptain(){ activeSlot=slotData.findIndex(x=>!x); $("launch").style.display="none"; $("slotpick").style.display="none"; renderRaceCards(); }
+  async function press(kind){
+    if(busy) return; busy=true;
+    try{
+      SND.init(); await loadAllSlots(); if(!home()) return;      /* a sign-in question may have opened meanwhile */
+      const n=latest();
+      if(n<0) return newCaptain();
+      if(kind==="list") return openList.call(play);
+      activeSlot=n; pendingSave=slotData[n]; continueGame();
+    } finally{ busy=false; }
+  }
+  play.onclick=()=>press("list"); go.onclick=()=>press("resume");
+  /* closing the creator without a captain: a brand new player goes back to the welcome screen, not to five empty rows */
+  if(window.SFCAPTAIN){ const _c=SFCAPTAIN.cancel; SFCAPTAIN.cancel=function(){ const r=_c.apply(this,arguments);
+    if(T.style.display!=="none"){ if(latest()<0) $("slotback").onclick(); play.style.display="inline-block"; } return r; }; }
+
+  /* portraits, plain words and keyboard use in the list of captains */
+  const _list=renderSlotList;
+  renderSlotList=function(){ const r=_list.apply(this,arguments);
+    $("slotsub").textContent=latest()<0?"Pick a slot for your captain":"Pick a captain or start a new one";
+    [...$("slotlist").querySelectorAll(".srow")].forEach((row,i)=>{
+      row.tabIndex=0; row.setAttribute("role","button");
+      row.onkeydown=e=>{ if(e.target===row&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); e.stopPropagation(); row.click(); } };
+      const d=slotData[i], n=row.querySelector(".snum"), t=row.querySelector(".stitle"), m=row.querySelector(".smeta"); if(!n||!t||!m) return;
+      if(!d){ n.textContent="+"; t.textContent="New captain"; m.textContent="Empty slot "+(i+1); return; }
+      const s=slotSummary(d); t.textContent=(nice(s.captain)||s.race)+" · Level "+s.overall;
+      m.textContent=[s.race,s.sector,"saved "+fmtAgo(s.when)].join(" · ");
+      pic(i).then(u=>{ if(u){ n.textContent=""; n.style.backgroundImage='url("'+u+'")'; } }); });
+    return r; };
+
+  /* how to play */
+  const how=$("wchow"), hb=$("wchowbtn"), hx=$("wchowx");
+  const shut=()=>{ how.classList.remove("on"); hb.focus({preventScroll:true}); };
+  hb.onclick=()=>{ how.classList.add("on"); how.scrollTop=0; hx.focus({preventScroll:true}); }; hx.onclick=shut;
+  how.onclick=e=>{ if(e.target===how) shut(); };
+  addEventListener("keydown",e=>{
+    if(T.style.display==="none") return;
+    if(how.classList.contains("on")){ if(e.key==="Escape"){ e.stopPropagation(); shut(); } return; }
+    if(e.key==="Enter"&&!e.repeat&&home()&&(document.activeElement===document.body||!document.activeElement)){ e.preventDefault(); (latest()<0?play:go).click(); }
+  },true);
+
+  /* the three worlds: press one, or they take turns. The other two load only once the game is ready. */
+  T.querySelectorAll(".worlds button").forEach(b=>b.onclick=()=>{ turned=true; WC.show(b.dataset.w); });
+  const still=matchMedia("(prefers-reduced-motion: reduce)");
+  setInterval(()=>{ if(turned||still.matches||document.hidden||!home()||latest()>=0||how.classList.contains("on")) return;
+    const o=["veil","kahn","meridian"]; WC.show(o[(o.indexOf(WC.w)+1)%3]); },11000);
+
+  const start=()=>{ loadAllSlots().then(()=>{ if(WC.queued){ WC.queued=false; (latest()<0?play:go).click(); } }); };
+  start();
+})();
+</script>
+<!-- END DC WELCOME -->
+<!-- SF RIFT SANCTUM v1 -->
+<script>
+(function(){
+/* SF RIFT SANCTUM v1 (Ian, Dec 30 2026: "can we make rift sanctum look really cool inside?")
+   The Rift Sanctum becomes the inside of a crystal cathedral, built around an open rift.
+   - A ring of crystal pillars and stained-glass windows, a vault of ribs, and an aurora through the open roof.
+   - A black glass floor far under the ship: glowing cracks, turning rune rings, a lit aisle, and the hall mirrored in it.
+   - The rift stands at the far end, in the Rift Observatory, with a halo of crystal shards turning round it.
+   - The hall answers the fight: each wave sends light through the floor, the boss turns the hall violet, a win turns it gold.
+     In a Rift Run the rift stands wider and the hall is more violet, more so with every level.
+   Looks only: no rule, enemy, reward or save is touched. The band where ships fight is kept dark so they stand out.
+   Runs after the game script. Swaps one entry of the arena art table (SFA.THEMES.zc_0) and wraps syncScene for the sky. */
+if(!window.SFA||!SFA.THEMES||!SFA.THEMES.zc_0||!window.SFZ){ console.warn("rift sanctum: arena art missing"); return; }
+const RS=window.SFRS={on:true}, ID="zc_0", FLOOR=-520, N=24;
+const oldLook=SFA.THEMES.zc_0;
+
+/* ---------- one small tiling picture feeds every shader: r = distance to a crack, g = pane number, b and a = soft noise ---------- */
+let _tx=null;
+function crackTex(){
+  if(_tx) return _tx;
+  const S=512, G=9, r=mulberry(90210), cx=[], cy=[], id=[], D=new Uint8Array(S*S*4);
+  for(let i=0;i<G*G;i++){ cx.push((i%G+.12+.76*r())/G); cy.push((Math.floor(i/G)+.12+.76*r())/G); id.push(Math.floor(r()*256)); }
+  const lat=(n)=>{ const a=[]; for(let i=0;i<n*n;i++) a.push(r()); return (u,v)=>{ const x=u*n,y=v*n,xi=Math.floor(x),yi=Math.floor(y),f=x-xi,g=y-yi,p=f*f*(3-2*f),q=g*g*(3-2*g), A=(i,j)=>a[((j%n+n)%n)*n+((i%n+n)%n)]; return (A(xi,yi)*(1-p)+A(xi+1,yi)*p)*(1-q)+(A(xi,yi+1)*(1-p)+A(xi+1,yi+1)*p)*q; }; };
+  const n1=lat(4),n2=lat(9),n3=lat(19),m1=lat(6),m2=lat(13),m3=lat(31);
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+    let u=x/S,v=y/S; const wu=u+.012*(n3(u,v)-.5), wv=v+.012*(m3(u,v)-.5), gx=Math.floor(wu*G), gy=Math.floor(wv*G); let a=9,b=9,k=0;
+    for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const X=gx+i,Y=gy+j,c=((Y%G+G)%G)*G+((X%G+G)%G), dx=cx[c]+Math.floor(X/G)-wu, dy=cy[c]+Math.floor(Y/G)-wv, d=Math.sqrt(dx*dx+dy*dy); if(d<a){ b=a; a=d; k=c; } else if(d<b) b=d; }
+    const o=(y*S+x)*4; D[o]=Math.min(255,(b-a)*G*330); D[o+1]=id[k];
+    D[o+2]=255*(n1(u,v)*.55+n2(u,v)*.3+n3(u,v)*.15); D[o+3]=255*(m1(u,v)*.5+m2(u,v)*.32+m3(u,v)*.18); }
+  const t=new THREE.DataTexture(D,S,S,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=4; t.needsUpdate=true;
+  return _tx=t;
+}
+
+/* ---------- shaders ---------- */
+const U={ t:{value:0}, tx:{value:null}, pulse:{value:0}, wave:{value:9}, mood:{value:0}, win:{value:0}, open:{value:1}, rift:{value:new THREE.Vector3()}, R:{value:4300}, mir:{value:1} };
+RS.U=U;
+const HEAD="uniform float t,pulse,wave,mood,win,open,R,mir; uniform sampler2D tx; uniform vec3 rift;\n"+
+  "vec3 cool(){ vec3 m=vec3(.10,.24,1.0); return mix(mix(mix(vec3(.04,.48,.76),m,mood),mix(m,vec3(.50,.10,1.0),mood),mood),vec3(1.0,.50,.07),win); }\n"+
+  "vec3 warm(){ return mix(mix(vec3(.30,.22,.92),vec3(.95,.14,.62),mood),vec3(1.0,.70,.24),win); }\n"+
+  "vec3 haze(){ return mix(mix(vec3(.008,.022,.040),vec3(.022,.010,.046),mood),vec3(.034,.015,.016),win); }\n"+
+  "float hash(float n){ return fract(sin(n*12.9898)*43758.5453); }\n";
+const TAIL="\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}";
+const VERT="attribute vec4 aD; varying vec3 vN,vP,vL; varying vec4 vD;\nvoid main(){ vL=position; vD=aD; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }";
+const mat=(frag,o)=>new THREE.ShaderMaterial(Object.assign({uniforms:U,vertexShader:VERT,fragmentShader:HEAD+frag+TAIL},o||{}));
+
+/* crystal: pillars, ribs, lamps and floating shards. aD = height along the piece, seed, kind (0 crystal, 1 pale frame, 2 lamp), spare */
+const F_CRYSTAL="varying vec3 vN,vP,vL; varying vec4 vD;\nvoid main(){\n"+
+  "vec3 V=cameraPosition-vP; float D=length(V); V/=D; vec3 n=normalize(vN); float fr=pow(1.-abs(dot(n,V)),3.);\n"+
+  "vec3 L=rift-vP; float ld=length(L); L/=ld; float lit=max(dot(n,L)*.6+.4,0.)*1.5/(1.+ld*ld/9.e6);\n"+
+  "float key=max(dot(n,vec3(.31,.86,.40)),0.);\n"+
+  "vec2 q=vec2((vL.x+vL.z)*.6+vD.y*700.,vL.y)/1500.; vec4 s=texture2D(tx,q); float crack=smoothstep(.10,.0,s.r);\n"+
+  "float h=vL.y-("+FLOOR.toFixed(1)+"); vec3 A=cool(),B=warm();\n"+
+  "vec3 body=mix(vec3(.018,.045,.085),vec3(.05,.10,.20),s.b); vec3 c=body*(.35+1.5*key);\n"+
+  "c+=mix(A,B,clamp(h/2600.,0.,1.))*(lit*.38+fr*.48+.05);\n"+
+  "c+=A*exp(-h/620.)*.22;\n"+
+  "float run=exp(-pow((h-wave*2600.)/420.,2.))*pulse;\n"+
+  "c+=mix(A,B,vD.y)*crack*(.16+.10*sin(t*.8+vD.y*20.)+run*1.4)+A*run*.25;\n"+
+  "if(vD.z>.5&&vD.z<1.5){ c=vec3(.050,.085,.135)*(.25+1.1*key)+mix(A,B,clamp(h/4200.,0.,1.))*(lit*.55+fr*.55+run*.5+.045)+mix(vec3(.0),vec3(.10,.07,.02),win); }\n"+
+  "if(vD.z>1.5){ c=mix(A,vec3(.75,1.,1.),.10+.45*fr)*(.42+.55*key+.22*sin(t*1.4-vL.z*.0016)+pulse*.5+fr*.7); }\n"+
+  "c=mix(c,haze(),1.-exp(-D*D/7.2e7)); c*=mir; gl_FragColor=vec4(c,1.);";
+
+/* stained glass. aD.xy = place on the window (-1..1, 0..1), aD.z = seed, aD.w = which picture */
+const F_GLASS="varying vec3 vN,vP,vL; varying vec4 vD;\nfloat lead(float d,float w){ return smoothstep(w*.45,w,abs(d)); }\n"+
+  "void main(){ float D=length(cameraPosition-vP); vec2 p=vD.xy; float k=vD.w;\n"+
+  "vec4 s=texture2D(tx,vec2(p.x*.24+vD.z,p.y*.62+vD.z*1.7)); float edge=smoothstep(.055,.15,s.r); float id=s.g;\n"+
+  "vec2 m=vec2(p.x,(p.y-.60)*(k<.5?2.45:4.96)); float a=atan(m.x,m.y), r=length(m), fig,ring;\n"+
+  "if(k<.5){ fig=abs(m.x)-.34*pow(max(0.,1.-m.y*m.y/.80),.8); ring=r-.92; }\n"+                               /* the rift itself */
+  "else if(k<1.5){ float b=abs(mod(a+.3927,.7854)-.3927); float b2=.3927-b; fig=min(r*cos(b)+r*sin(b)*2.6-.66, r*cos(b2)+r*sin(b2)*3.2-.44); ring=r-.80; }\n"+                                   /* an eight-point star */
+  "else { fig=max(r-.62,-(length(m-vec2(.24,.10))-.50)); ring=r-.84; }\n"+                                      /* a crescent moon */
+  "float inF=smoothstep(.02,-.02,fig), inR=smoothstep(.02,-.02,ring);\n"+
+  "vec3 deep=mix(mix(vec3(.02,.10,.42),vec3(.20,.04,.46),step(.42,id)),vec3(.01,.34,.40),step(.78,id));\n"+
+  "vec3 mid=mix(mix(vec3(.02,.44,.55),vec3(.10,.22,.80),step(.45,id)),vec3(.48,.12,.72),step(.8,id));\n"+
+  "vec3 pale=k<.5?mix(vec3(.10,.95,.88),vec3(.55,1.,.95),step(.5,id)):k<1.5?mix(vec3(1.,.50,.08),vec3(1.,.70,.24),step(.5,id)):mix(vec3(.62,.60,1.),vec3(.86,.82,1.),step(.5,id));\n"+
+  "vec3 c=mix(deep,mid,inR); c=mix(c,pale,inF);\n"+
+  "c=mix(c,c.brg*vec3(1.0,.45,1.15)+vec3(.06,0.,.08),mood*.65); c=mix(c,vec3(dot(c,vec3(.55)))*vec3(1.9,1.02,.20)+vec3(.05,.02,0.),win*(.45+.45*max(inF,step(.5,id))));\n"+
+  "edge*=lead(fig,.05)*lead(ring,.045)*lead(abs(p.x)-.90,.05);\n"+
+  "float hgt=vL.y; float low=smoothstep(180.,1050.,hgt);\n"+                                                   /* dark where the ships fight */
+  "float sweep=.72+.38*sin(t*.22+vD.z*39.)+.25*(s.b-.5);\n"+
+  "float run=exp(-pow((hgt+520.-wave*2600.)/520.,2.))*pulse;\n"+
+  "vec3 g=c*edge*(.045+low*(.70*sweep+.16*inF))*(1.+run*1.6+win*.5);\n"+
+  "g+=c*.018; g=mix(g,haze(),1.-exp(-D*D/1.5e8)); g*=mir; gl_FragColor=vec4(g,1.);";
+
+/* the floor: thick black glass. Two sheets of cracks at two depths, turning rune rings, an aisle of light, the hall mirrored below */
+const F_FLOOR="varying vec3 vN,vP,vL; varying vec4 vD;\n"+
+  "float rune(vec2 p,float r0,float sp,float n){ float r=length(p), b=(r-r0)/120.; if(abs(b)>1.) return 0.; float a=(atan(p.y,p.x)+t*sp)/6.2831853*n, c=floor(a), f=fract(a)-.5, h=hash(c+r0); vec2 q=vec2(f*2.4,b*1.5);\n"+
+  "  float g=0., w=.13; if(abs(q.x)<.72&&abs(q.y)<.85){ g=smoothstep(w,w*.4,abs(q.x+(h>.5?.45:-.45))); g=max(g,smoothstep(w,w*.4,abs(q.y-(hash(c+3.)*1.2-.6)))); if(hash(c+7.)>.45) g=max(g,smoothstep(w,w*.4,abs(abs(q.x)+abs(q.y)-.62))); }\n"+
+  "  return max(g,smoothstep(.07,.03,abs(abs(b)-.92))); }\n"+
+  "void main(){ vec3 V=cameraPosition-vP; float D=length(V); V/=D; vec2 p=vL.xz; float r=length(p); vec2 off=V.xz/max(V.y,.16);\n"+
+  "vec4 a=texture2D(tx,p/2100.), b=texture2D(tx,(p-off*260.)/3100.+.37); vec3 A=cool(),B=warm();\n"+
+  "vec2 rp=p-rift.xz; float rr=length(rp*vec2(1.,1.25)); float ring=exp(-pow((rr-wave*9000.)/520.,2.))*pulse;\n"+
+  "float slow=pow(.5+.5*sin(rr*.0021-t*.9),6.);\n"+
+  "float c1=smoothstep(.060,.0,a.r), g1=smoothstep(.34,.0,a.r), c2=smoothstep(.11,.0,b.r), g2=smoothstep(.5,.0,b.r);\n"+
+  "float patchy=smoothstep(.34,.72,a.b);\n"+
+  "vec3 c=vec3(.004,.008,.016)+vec3(.010,.022,.040)*b.b;\n"+
+  "c+=mix(B,A,b.a)*(c2*.16+g2*.030)*(.6+slow+ring*3.);\n"+
+  "c+=A*(c1*.34+g1*.035)*patchy*(.35+slow*.9+ring*4.);\n"+
+  "float ru=rune(p,1300.,.018,46.)+rune(p,2550.,-.011,88.)+rune(p,3800.,.007,130.);\n"+
+  "c+=mix(A,B,.35)*ru*(.20+ring*2.2+.10*sin(t*.7));\n"+
+  "vec2 q=vec2(abs(p.x)-900.,mod(p.y+2900.,560.)-280.); float al=exp(-dot(q,q)/42000.)*step(-1750.,p.y)*step(p.y,2950.); c+=A*al*.19*(1.+pulse*.6);\n"+
+  "c+=mix(A,B,.5)*exp(-rr/760.)*.55*open;\n"+
+  "float F=pow(1.-clamp(V.y,0.,1.),2.2); float al2=mix(.97,.60,F)*mix(1.,1.65,1.-mir2());\n"+
+  "float hz=1.-exp(-D*D/6.0e7); c=mix(c,haze(),hz); al2=mix(al2,1.,hz*.55); gl_FragColor=vec4(c,min(1.,al2));";
+const F_FLOOR2=F_FLOOR.replace("float rune(","uniform float refl; float mir2(){ return refl; }\nfloat rune(");
+
+/* the rift: a torn slit of light with a turning sky inside. Colour is premultiplied: the glow adds, the inside covers */
+const F_RIFT="varying vec3 vN,vP,vL; varying vec4 vD;\nmat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }\n"+
+  "void main(){ float x=vD.x,y=vD.y; float e=1.-y*y;\n"+
+  "vec4 n=texture2D(tx,vec2(y*.22+.1,t*.012)), n2=texture2D(tx,vec2(y*.85+.4,-t*.03));\n"+
+  "float cx=.34*(n.b-.5)+.10*(n2.a-.5); float w=.30*open*pow(max(0.,e),.75)*(1.+1.5*(n2.b-.5)); float d=abs(x-cx)-w;\n"+
+  "float ends=smoothstep(0.,.22,e), side=smoothstep(1.,.62,abs(x)); float in1=smoothstep(.012,-.012,d)*step(.001,e);\n"+
+  "vec2 q=vec2(x-cx,y*.62); float rad=length(q); q=rot(2.6*exp(-rad*2.2)-t*.10)*q;\n"+
+  "vec4 a=texture2D(tx,q*.34+.2), b=texture2D(tx,rot(t*.05)*q*.85+.6), s=texture2D(tx,q*2.3); vec3 A=cool(),B=warm();\n"+
+  "vec3 sky=vec3(.006,.004,.022)+B*pow(a.b,3.2)*1.1+A*pow(b.a,4.6)*1.6+vec3(.9,1.,1.)*pow(smoothstep(.80,.92,s.a),2.)*.9; sky*=1.-.55*exp(-rad*5.);\n"+
+  "sky*=1.35; sky+=A*exp(-abs(d)*22.)*.45;\n"+
+  "float hot=exp(-abs(d)*85.)*ends, gl=exp(-max(d,0.)*9.)*ends*side*step(0.,d);\n"+
+  "float arc=smoothstep(.035,.0,abs(d-.05-.16*abs(n2.b-.5)-.05*sin(y*21.+t*5.)*n.a))*ends*side*(.35+.65*step(.55,hash(floor(t*7.)+floor(y*3.))));\n"+
+  "vec3 c=sky*in1+(mix(A,vec3(.85,1.,1.),.55)*hot*.95+mix(A,B,clamp(abs(y),0.,1.))*(gl*.26+arc*.22))*(1.+pulse*.35+win*.2);\n"+
+  "c*=mir; gl_FragColor=vec4(c,in1*step(.5,mir)+in1*(1.-step(.5,mir)));";
+
+/* the sky over the open roof: near-black violet with slow curtains of aurora (drawn into the game's own sky pass) */
+const F_SKY="varying vec3 vN,vP,vL; varying vec4 vD;\nvoid main(){ vec3 d=normalize(vL); float y=d.y; if(y<-.02){ gl_FragColor=vec4(haze()*1.4*(1.-win*.5),1.); } else { vec3 A=cool(),B=warm();\n"+
+  "vec3 c=mix(haze()*1.4,vec3(.004,.003,.014),smoothstep(-.1,.75,y)); vec4 m=texture2D(tx,d.xz*.55+vec2(t*.0012,0.)); c+=B*pow(m.b,3.)*.20*smoothstep(0.,.5,y);\n"+
+  "for(int i=0;i<3;i++){ float k=float(i); vec2 u=d.xz/(y+.38); vec4 n=texture2D(tx,u*.10+vec2(t*.0021*(1.+k*.4),k*.31)); float f=u.x*(.6+.2*k)+u.y*(.9-.5*k)+2.2*(n.b-.5)+k*1.9-1.6;\n"+
+  "  float sh=exp(-abs(f)*(f>0.?1.5:7.)); float st=texture2D(tx,vec2((u.y-u.x)*.35+k*.2,u.x*.02+t*.004)).a; c+=mix(A,B,clamp(f*.9+k*.2,0.,1.))*sh*(.22+1.5*st*st)*(.80-.12*k)*smoothstep(.05,.30,y); }\n"+
+  "gl_FragColor=vec4(c*(1.-win*.5),1.); }";
+
+/* ---------- shapes, gathered into one mesh per material ---------- */
+function bag(){
+  const G=[]; const m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), p=new THREE.Vector3(), s=new THREE.Vector3();
+  return { add(geo,o,fn){ let g=geo.index?geo.toNonIndexed():geo.clone(); e.set(o.rx||0,o.ry||0,o.rz||0,"YXZ"); q.setFromEuler(e); if(o.q) q.copy(o.q); p.set(o.x||0,o.y||0,o.z||0); s.set(o.sx||1,o.sy||1,o.sz||1);
+      const P0=g.attributes.position.array.slice(); g.applyMatrix4(m.compose(p,q,s)); if(!o.smooth) g.computeVertexNormals(); const n=g.attributes.position.count, D=new Float32Array(n*4); for(let i=0;i<n;i++){ const v=fn(P0[i*3],P0[i*3+1],P0[i*3+2]); D.set(v,i*4); } G.push([g,D]); },
+    done(material){ let n=0; for(const [g] of G) n+=g.attributes.position.count; const P=new Float32Array(n*3), NN=new Float32Array(n*3), D=new Float32Array(n*4); let a=0;
+      for(const [g,d] of G){ P.set(g.attributes.position.array,a*3); NN.set(g.attributes.normal.array,a*3); D.set(d,a*4); a+=g.attributes.position.count; g.dispose(); }
+      const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(P,3)); g.setAttribute("normal",new THREE.BufferAttribute(NN,3)); g.setAttribute("aD",new THREE.BufferAttribute(D,4)); g.computeBoundingSphere();
+      return still(new THREE.Mesh(g,material)); } };
+}
+const still=o=>{ o.raycast=()=>{}; o.userData.sfrSkip=true; return o; };
+const prism=(tip)=>new THREE.LatheGeometry([new THREE.Vector2(0,0),new THREE.Vector2(.5,0),new THREE.Vector2(.42,tip),new THREE.Vector2(0,1)],6);
+const shard=()=>new THREE.LatheGeometry([new THREE.Vector2(0,-1),new THREE.Vector2(.26,-.45),new THREE.Vector2(.30,.35),new THREE.Vector2(0,1)],6);
+/* a pointed church window, 2 wide (-1..1) and 1 high */
+function lancet(w,h,spring){ const S=new THREE.Shape(); S.moveTo(-w,0); S.lineTo(-w,spring); S.quadraticCurveTo(-w,spring+(h-spring)*.72,0,h); S.quadraticCurveTo(w,spring+(h-spring)*.72,w,spring); S.lineTo(w,0); S.closePath(); return S; }
+
+function build(T,R){
+  const r=mulberry(7030), B=(a,b)=>a+(b-a)*r();
+  const g=new THREE.Group(), K={g,r:()=>r(),R,spinners:[],pulses:[],inst:[],orbit:0,theme:"crystal cathedral around an open rift",fam:{h:[0,1],s:0},minPieces:0,minShards:0};
+  g.userData.sfrSkip=true; U.tx.value=crackTex(); U.R.value=R;
+  const C=trialCenter(), sec=sectors[TRIAL_SECTOR], lm=sec.group.userData.zcLm, rz=lm?lm.y-C.y:-3000;
+  const hall=new THREE.Group(); g.add(hall);
+  const crystal=mat(F_CRYSTAL), glass=mat(F_GLASS,{side:THREE.DoubleSide});
+  /* pillars and the ribs of the vault */
+  const S=bag(), W=bag(), Rp=R+640, Rw=R+720, step=TAU/N, TOP=2350;
+  for(let i=0;i<N;i++){
+    const a=(i+.5)*step, cx=Math.cos(a), cz=Math.sin(a), sd=r();
+    const col=(dx,dz,w,h,lean)=>S.add(prism(.86),{x:cx*Rp+dx,y:FLOOR,z:cz*Rp+dz,sx:w,sy:h,sz:w,ry:B(0,6),rx:lean?B(-.09,.09):0,rz:lean?B(-.09,.09):0},(x,y)=>[y,sd,0,0]);
+    col(0,0,330,TOP-FLOOR+B(0,260)); for(let k=0;k<4;k++){ const b=a+k/4*TAU+B(-.5,.5), d=B(150,230); col(Math.cos(b)*d,Math.sin(b)*d,B(110,190),B(700,2100),true); }
+    const A0=new THREE.Vector3(cx*(Rp-90),TOP-260,cz*(Rp-90)), A2=new THREE.Vector3(cx*1500,4150,cz*1500), A1=new THREE.Vector3(cx*(Rp-500),3750,cz*(Rp-500));
+    S.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A0,A1,A2),12,i%2?46:78,5,false),{},()=>[.8,sd,1,0]);
+  }
+  for(const [rad,y,w] of [[1500,4150,84],[3050,3560,40]]) S.add(new THREE.TorusGeometry(rad,w,5,72),{rx:Math.PI/2,y},()=>[.9,.3,1,0]);
+  /* windows: glass and a pale frame, facing the middle */
+  const shape=lancet(500,2480,1350), outline=shape.getPoints(9), sg=new THREE.ShapeGeometry(shape,9);
+  for(let i=0;i<N;i++){
+    const a=i*step, x=Math.cos(a)*Rw, z=Math.sin(a)*Rw, ry=-a-Math.PI/2, sd=r();
+    W.add(sg,{x,y:FLOOR+40,z,ry},(px,py)=>[px/500,py/2480,sd,i%3]);
+    const pts=outline.map(p=>new THREE.Vector3(p.x*1.06,p.y*1.015,0)); pts.pop();
+    const tube=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,"catmullrom",.02),40,38,5,false); S.add(tube,{x,y:FLOOR+40,z,ry},()=>[.5,sd,1,0]);
+  }
+  /* low lamps along the aisle that leads to the rift, well under the flight path */
+  for(let z=-1540;z<2950;z+=560) for(const s of [1,-1]){ S.add(prism(.6),{x:s*900,y:FLOOR,z:z-80,sx:100,sy:64,sz:100},()=>[0,.5,0,0]); S.add(shard(),{x:s*900,y:FLOOR+140,z:z-80,sx:62,sy:74,sz:62},(x,y)=>[y,.5,2,0]); }
+  hall.add(S.done(crystal)); hall.add(W.done(glass));
+  /* shards hanging high in the vault: three rings, turning slowly */
+  K.turn=[];
+  for(let j=0;j<3;j++){ const Q=bag(); for(let k=0;k<13;k++){ const a=k/13*TAU+B(-.2,.2), d=[1700,2700,3650][j]+B(-250,250), h=B(170,420); Q.add(shard(),{x:Math.cos(a)*d,y:B(1750,3000)+j*60,z:Math.sin(a)*d,sx:h*.8,sy:h,sz:h*.8,rx:B(-.25,.25),rz:B(-.25,.25),ry:B(0,6)},(x,y)=>[y,k/13,0,0]); }
+    const m=Q.done(crystal); hall.add(m); K.turn.push([m,(j%2?-1:1)*(.020-j*.004)]); }
+  /* the rift and its halo */
+  const RY=820; U.rift.value.set(0,RY,rz);
+  const halo=new THREE.Group(); halo.position.set(0,RY,rz-40); hall.add(halo);
+  for(const [rad,n,len,sp] of [[1330,20,170,.05],[1760,32,250,-.032]]){ const Q=bag(); for(let k=0;k<n;k++){ const a=k/n*TAU, L=len*(k%4===0?1.7:k%2?.75:1.05); Q.add(shard(),{x:Math.cos(a)*rad,y:Math.sin(a)*rad,rz:a-Math.PI/2,sx:L*.62,sy:L,sz:L*.62,smooth:false},(x,y)=>[y,k/n,k%4===0?1:0,0]); }
+    const m=Q.done(crystal); halo.add(m); K.turn.push([m,sp,"z"]); }
+  const rg=new THREE.PlaneGeometry(2900,3300,1,1), rd=new Float32Array(16); for(let i=0;i<4;i++){ rd[i*4]=rg.attributes.position.getX(i)/1450; rd[i*4+1]=rg.attributes.position.getY(i)/1650; } rg.setAttribute("aD",new THREE.BufferAttribute(rd,4));
+  const riftM=mat(F_RIFT,{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+  const tear=still(new THREE.Mesh(rg,riftM)); tear.position.set(0,RY+60,rz); tear.renderOrder=3; hall.add(tear);
+  /* the hall again, upside down under the glass: a true mirror for the price of a few draw calls */
+  const under=new THREE.Group(); under.position.y=2*FLOOR; under.scale.y=-1; g.add(under); K.pairs=[];
+  const dim=m=>{ const c=m.clone(); c.uniforms=Object.assign({},U,{mir:{value:.62}}); return c; }, dm=new Map();
+  hall.traverse(o=>{ if(!o.isMesh) return; if(!dm.has(o.material)) dm.set(o.material,dim(o.material)); const m=still(new THREE.Mesh(o.geometry,dm.get(o.material))); m.matrixAutoUpdate=false; m.renderOrder=o===tear?1:0; under.add(m); K.pairs.push([o,m]); });
+  /* the floor */
+  const fg=new THREE.CircleGeometry(R+1000,72); fg.rotateX(-Math.PI/2); fg.setAttribute("aD",new THREE.BufferAttribute(new Float32Array(fg.attributes.position.count*4),4));
+  const refl=K.refl={value:1}, floor=still(new THREE.Mesh(fg,mat(F_FLOOR2,{transparent:true,depthWrite:true}))); floor.material.uniforms=Object.assign({},U,{refl}); floor.position.y=FLOOR; floor.renderOrder=2; g.add(floor);
+  /* motes of light, lifting off the floor and leaning toward the rift (moved by the graphics card) */
+  { const n=260, P=new Float32Array(n*3), D=new Float32Array(n*4); for(let i=0;i<n;i++){ const a=r()*TAU, d=Math.sqrt(r())*(R-100); P[i*3]=Math.cos(a)*d; P[i*3+2]=Math.sin(a)*d; D.set([r(),r(),r(),r()],i*4); }
+    const pg=new THREE.BufferGeometry(); pg.setAttribute("position",new THREE.BufferAttribute(P,3)); pg.setAttribute("aD",new THREE.BufferAttribute(D,4));
+    const pm=new THREE.ShaderMaterial({uniforms:Object.assign({},U,{px:K.px={value:600}}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      vertexShader:"attribute vec4 aD; uniform float t,px; uniform vec3 rift; varying vec2 vF;\nvoid main(){ float k=fract(aD.x+t*(.010+.014*aD.y)); vec3 p=position; p.y=-500.+k*3000.; p.xz=mix(p.xz,rift.xz,k*k*.55)+vec2(sin(t*.3+aD.z*40.),cos(t*.24+aD.w*40.))*70.; vec4 w=viewMatrix*modelMatrix*vec4(p,1.); gl_Position=projectionMatrix*w; float d=-w.z; vF=vec2(smoothstep(0.,.12,k)*smoothstep(1.,.7,k)*smoothstep(150.,600.,d)*(.4+.6*aD.z),aD.w); gl_PointSize=clamp(px*(9.+13.*aD.y)/max(d,1.),1.5,16.); }",
+      fragmentShader:HEAD+"varying vec2 vF;\nvoid main(){ vec2 q=gl_PointCoord-.5; float g=exp(-dot(q,q)*22.); gl_FragColor=vec4(mix(cool(),warm(),vF.y)*g*vF.x*.8,1.);"+TAIL});
+    const pts=still(new THREE.Points(pg,pm)); pts.frustumCulled=false; pts.renderOrder=4; g.add(pts); }
+  K.landmark=art=>{ let n=0; const dark=new THREE.MeshStandardMaterial({color:0x5d7a90,metalness:.55,roughness:.32,emissive:0x0c3a44,emissiveIntensity:.5}), lamp=new THREE.MeshStandardMaterial({color:0x2aa8b0,metalness:.3,roughness:.2,emissive:0x18a0a8,emissiveIntensity:.55});
+    art.userData.sfrSkip=true; art.traverse(o=>{ if(o.isSprite||(o.geometry&&o.geometry.type==="CircleGeometry")){ o.visible=false; (K.hid=K.hid||[]).push(o); n++; }
+      else if(o.isMesh){ (K.was=K.was||[]).push([o,o.material]); o.material=o.geometry.type==="SphereGeometry"?lamp:dark; n++; } }); return n; };
+  /* the entrance gate's sign hung under the floor line: lift it above the ring. The old wash of light over the arena goes */
+  K.dress=()=>{ if(K.dressed) return; K.dressed=true; const G=sec.group;
+    for(const o of G.children) if(o.isSprite&&o.scale.x>5000){ o.visible=false; (K.hid=K.hid||[]).push(o); }
+    const gt=sec.exitGate&&sec.exitGate.mesh; if(gt) for(const o of gt.children) if(o.isSprite&&o.position.y<-400){ o.position.y=520; K.sign=o; }
+    const w=G.userData.zcWall; if(w){ K.wall=w; K.wallC=w.material.color.getHex(); K.wallO=w.material.opacity; w.material.opacity=.34; w.material.color.setHex(0x2a9fb0); } };
+  K.tick=(dt,t)=>tick(K,dt,t);
+  return K;
+}
+
+/* ---------- the hall answers the fight ---------- */
+let beat=null;
+function tick(K,dt,t){
+  K.dress(); U.t.value=t%3600;
+  const tr=activeTrial, z=tr&&tr.zc; if(!tr||!z) return;
+  if(!beat||beat.id!==tr.instanceId){ beat={id:tr.instanceId,key:"",open:.55}; U.pulse.value=1; U.wave.value=0; U.mood.value=0; U.win.value=0; }
+  const L=tr.rift?tr.rift.level:0, won=tr.phase==="won", key=tr.phase+z.wave+(z.boss?"b":"");
+  if(key!==beat.key){ if(beat.key){ U.pulse.value=1; U.wave.value=0; } beat.key=key; }
+  const to=(u,v,s)=>{ u.value+=(v-u.value)*Math.min(1,dt*s); };
+  to(U.mood,won?0:z.boss?1:L?.30+.04*L:0,.9); to(U.win,won?1:0,.8); to(U.open,(won?1.5:z.boss?1.22:1)*(1+.03*L),.7);
+  U.wave.value+=dt*.62; U.pulse.value*=Math.pow(.42,dt); if(U.pulse.value<.002) U.pulse.value=0;
+  for(const [m,s,ax] of K.turn) m.rotation[ax||"y"]+=s*dt*(1+U.pulse.value*4);
+  const low=qualityLevel==="low"||(IS_TOUCH&&qualityLevel!=="high");   /* no mirror on slower devices */ K.refl.value=low?0:1;
+  for(const [o,m] of K.pairs){ m.parent.visible=!low; if(low) break; o.updateMatrix(); m.matrix.copy(o.matrix); if(o.parent!==K.g.children[0]){ o.parent.updateMatrix(); m.matrix.premultiply(o.parent.matrix); } }
+  K.px.value=renderer.domElement.height*.83;
+}
+
+/* ---------- the sky: ours while the player is inside, the game's own again on the way out ---------- */
+let dome=null, env=null, hidden=[];
+const inside=()=>{ try{ return RS.on&&!!activeTrial&&activeTrial.trialId===ID&&ship.sector===TRIAL_SECTOR&&!docked; }catch(e){ return false; } };
+RS.inside=inside;
+function skyOn(){
+  if(!dome){ U.tx.value=crackTex(); const g=new THREE.SphereGeometry(12500,32,20); g.setAttribute("aD",new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*4),4));
+    dome=still(new THREE.Mesh(g,mat(F_SKY,{side:THREE.BackSide,depthWrite:false,depthTest:false}))); dome.renderOrder=-30; dome.name="sfrsSky"; dome.frustumCulled=false; starShell.add(dome); }
+  if(!env){ const rl=SFR.rim; env={rl,ri:rl&&rl.intensity,rc:rl&&rl.color.getHex()}; if(rl){ rl.intensity=.8; rl.color.setHex(0x8f8cff); } dome.visible=true; }
+  /* everything else in the far sky waits outside; plain stars stay */
+  for(const c of starShell.children){ if(c===dome||c.isPoints||!c.visible) continue; c.visible=false; if(hidden.indexOf(c)<0) hidden.push(c); }
+}
+function skyOff(){ if(!env) return; if(env.rl){ env.rl.intensity=env.ri; env.rl.color.setHex(env.rc); } env=null; if(dome) dome.visible=false; for(const c of hidden) c.visible=true; hidden=[]; }
+const sync0=syncScene; syncScene=function(){ const v=sync0.apply(this,arguments); try{ if(inside()) skyOn(); else skyOff(); }catch(e){ if(!RS.err){ RS.err=String(e); console.warn("rift sanctum",e); } } return v; };
+
+/* if anything in the new look can't be built, the old look stands in */
+SFA.THEMES[ID]=function(T,R){ if(!RS.on) return oldLook(T,R); try{ return build(T,R); }catch(e){ RS.err=String(e&&e.stack||e); RS.on=false; console.warn("rift sanctum",e); return oldLook(T,R); } };
+/* test page only: swap looks while standing inside */
+RS.use=function(on){ RS.on=!!on; const sec=sectors[TRIAL_SECTOR], G=sec&&sec.group; if(!G||!activeTrial||activeTrial.trialId!==ID) return; const gd=G.userData, K=gd.sfaDecor;
+  if(K){ G.remove(K.g); for(const o of K.hid||[]) o.visible=true; for(const [o,m] of K.was||[]) o.material=m; if(K.sign) K.sign.position.y=-520; if(K.wall) K.wall.material.color.setHex(K.wallC); if(K.wallO) K.wall.material.opacity=K.wallO; } gd.sfaDecor=undefined; };
+})();
+</script>
+<!-- END SF RIFT SANCTUM -->
+<style id="sfle-css">
+/* the last enemy of an ambush: its name tag and its arrow at the edge */
+.sfhf-tag.last{--rc:#ff5a45;z-index:4;background:#2a0705e6;border-color:#fff;color:#fff}
+.sfhf-tag.last em,.sfhf-arr.last span{font-style:normal;font-weight:700;color:#fff}
+.sfhf-tag.last::after{content:"";position:absolute;left:50%;top:100%;margin:3px 0 0 -9px;border:9px solid transparent;border-top:11px solid #ff4a36;border-bottom:0;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);animation:sfle-nod .9s ease-in-out infinite}
+.sfhf-tag.last.under::after{top:auto;bottom:100%;margin:0 0 3px -9px;border:9px solid transparent;border-bottom:11px solid #ff4a36;border-top:0}
+.sfhf-tag.last.mute{visibility:hidden}.sfhf-tag.last.mute::after{visibility:visible}
+@keyframes sfle-nod{50%{transform:translateY(4px)}}
+.sfhf-arr.last{z-index:4}
+.sfhf-arr.last svg{left:-28px;top:-28px;width:56px;height:56px;animation:sfle-beat .9s ease-in-out infinite}
+.sfhf-arr.last path{stroke:#fff;stroke-width:2.6}
+@keyframes sfle-beat{50%{transform:scale(1.16)}}
+.sfhf-arr.last span{top:25px;padding:4px 9px;border-radius:10px;background:#b3200fee;font-size:14px;text-shadow:none}
+body.sfh-small .sfhf-arr.last svg{left:-20px;top:-20px;width:40px;height:40px}
+body.sfh-small .sfhf-arr.last span{top:18px;padding:3px 7px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.sfhf-tag.last::after,.sfhf-arr.last svg{animation:none}}
+</style>
+<script>
+/* SF LAST ENEMY v1 (Dec 30 2026, AI pilot idea 12, Ian: "yes go for all 3"): when one enemy is left in an ambush, it is easy to find.
+   Display only: reads the game's own counts, changes no rule, saves nothing. SFLE.on=false turns it off.
+   Counts landmark ambushes and hordes (the same count the event uses), saga ambushes and escort ambushes. */
+(function(){
+  "use strict";
+  if(window.SFLE) return;
+  var F=window.SFLE={v:1,on:true,box:null,err:"",FAR:8000}, memoT=-1, memo=null;
+  var KIND={ambush:1,horde:1,sovereign:1};
+  /* the only one left of a group, or null */
+  function only(l,ok){ var r=null, i; for(i=0;i<l.length;i++) if(l[i].hull>0&&ok(l[i])){ if(r) return null; r=l[i]; } return r; }
+  function find(){
+    if(!F.on||!started||docked||ship.dead||(typeof trialActive==="function"&&trialActive())) return null;
+    var sec=sectors[ship.sector], l=sec&&sec.enemies, ev=poiEvent, q=ship.raceQuest, e=null, k, i;
+    if(!l||!l.length) return null;
+    if(ev&&!ev.closing&&ev.sec===ship.sector&&KIND[ev.def.t]) e=only(l,function(x){ return x.evTag&&(!x.sfEv||x.sfEv===ev); });
+    if(!e&&q&&q.type==="combat"&&q.started) e=only(l,function(x){ return x.sagaTag; });
+    if(!e) for(i=0;i<l.length&&!e;i++) if((k=l[i].sfe)) e=only(l,function(x){ return x.sfe===k&&dist(x.x,x.y,ship.x,ship.y)<5000; });
+    return e&&!e.passive&&!e.ally&&dist(e.x,e.y,ship.x,ship.y)<F.FAR?e:null;
+  }
+  /* asked several times a frame, worked out once */
+  F.last=function(){
+    var t=performance.now(); if(t-memoT<8&&t>=memoT) return memo; memoT=t;
+    try{ memo=find(); }catch(x){ memo=null; if(!F.err){ F.err=String(x&&x.stack||x); console.warn("last enemy",x); } }
+    return memo;
+  };
+  F.far=function(e){ var d=dist(e.x,e.y,ship.x,ship.y); return d>=1000?(d/1000).toFixed(1)+"km":Math.round(d/10)*10+"m"; };
+
+  /* ---------- the minimap: a red ship in a white, pulsing ring; out of range it waits on the rim at its true bearing ---------- */
+  var calm=false; try{ calm=matchMedia("(prefers-reduced-motion:reduce)").matches; }catch(x){}
+  function mark(){
+    var e=F.last(), C=document.getElementById("sfmm"), r=document.getElementById("radar"); if(!e||!C||!r||!SFR.radarRange) return;
+    var c=C.getContext("2d"), W=C.width, full=parseFloat(C.style.width), w=full-20, u=W/full, k=w/170, Ri=w/2-11*k, sc=Ri/SFR.radarRange;
+    var x=(e.x-ship.x)*sc, y=(e.y-ship.y)*sc, d=Math.hypot(x,y), a=Math.atan2(y,x), m=9*k, rim=d>Ri-m, p=calm?.35:(performance.now()%1100)/1100, s=6.4*Math.max(.85,k);
+    if(!isFinite(d)||!isFinite(sc)) return;
+    if(rim){ x=Math.cos(a)*(Ri-m); y=Math.sin(a)*(Ri-m); }
+    c.save(); c.setTransform(u,0,0,u,W/2+x*u,W/2+y*u); c.lineJoin="round";
+    c.strokeStyle="#fff"; c.lineWidth=1.8; c.globalAlpha=1-p; c.beginPath(); c.arc(0,0,s+3+p*8,0,Math.PI*2); c.stroke(); c.globalAlpha=1;
+    c.fillStyle="rgba(24,4,3,.85)"; c.beginPath(); c.arc(0,0,s+3,0,Math.PI*2); c.fill(); c.stroke();
+    c.rotate(rim?a:(e.angle||0)); c.fillStyle="#ff4a36"; c.beginPath(); c.moveTo(s,0); c.lineTo(-s*.8,-s*.8); c.lineTo(-s*.35,0); c.lineTo(-s*.8,s*.8); c.closePath(); c.fill();
+    c.restore(); F.map={x:x,y:y,rim:rim,a:a};
+  }
+  if(window.SFR&&SFR.radar){ var r0=SFR.radar; SFR.radar=function(){ var out=r0.apply(this,arguments); F.map=null; if(out) try{ mark(); }catch(x){ if(!F.err){ F.err=String(x&&x.stack||x); console.warn("last enemy map",x); } } return out; }; }
+})();
+/* END SF LAST ENEMY */
+</script>
+<style id="sfmk-css">
+/* SF MARKER FIX: drawn, not a letter, so no tablet font can lose it */
+#objptr #objarrow{width:32px;height:32px;margin:0 auto;font-size:0;text-shadow:none;filter:drop-shadow(0 0 5px #ffd16699);
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-21 -21 42 42'%3E%3Cpath d='M20 0L-15 -17L-6 0L-15 17z' fill='%23ffd166' stroke='%23120c02' stroke-width='2.4'/%3E%3C/svg%3E")}
+#objptr #objdist{text-shadow:0 0 3px #000,0 0 3px #000,0 1px 5px #000}
+</style><!-- END SF MARKER FIX css -->
+<!-- SF SHIELDS v1 -->
+<script>
+(function(){
+/* SF SHIELDS v1, part 1: how a shield looks. One mesh and one small shader; each shield compiles only its own pattern.
+   The middle stays clear so the ship is easy to see; the pattern shows at the rim and lights up where a shot lands.
+   Below about a third of its strength the pattern gets holes. Breaking and coming back each have a short animation. */
+"use strict";
+const T3=THREE, TAU2=Math.PI*2, cl=(v,a,b)=>v<a?a:v>b?b:v, lp=(a,b,k)=>a+(b-a)*k, hyp=Math.hypot;
+/* A look (shape) can be worn over any shield. It changes nothing but the picture and the sound. The looks live in sh_skins.js, which is NOT part of the live build: without it SKIN stays empty. */
+const SKIN={list:{},shapes:{},looks:{},v1:"",v2:"",f:"",m:"",build:null,voice:null};
+const VSH=`varying vec3 vP,vN,vV; varying vec4 vC,vA; varying vec3 vQ; uniform float t,puff,beat,talk;
+float ss(float a,float b,float x){ x=clamp((x-a)/(b-a),0.0,1.0); return x*x*(3.0-2.0*x); }
+void main(){ vec3 p=position; 
+/*SKIN-V1*/
+ vP=p;
+/*SKIN-V2*/
+ vec4 m=modelViewMatrix*vec4(p,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; float sc=length(modelViewMatrix[0].xyz); vQ=(modelViewMatrix*vec4(p/33.0,0.0)).xyz/sc; vC=vec4((modelViewMatrix*vec4(0.0,0.0,0.0,1.0)).xyz,sc); { vec3 c0=vC.xyz, c1=c0+(modelViewMatrix*vec4(260.0,0.0,0.0,0.0)).xyz; if(c1.z>-1.0) c1=mix(c0,c1,clamp((-1.0-c0.z)/max(1e-3,c1.z-c0.z),0.0,1.0)); float k=-c0.z/sc; vA=vec4(c0.xy/-c0.z,c1.xy/min(-.5,c1.z)*-1.0)*k; }
+
+#ifndef FRONT
+ vec4 q=projectionMatrix*vec4(m.xyz*(1.0+85.0*sc/max(1.0,length(m.xyz))),1.0); gl_Position.z=q.z/q.w*gl_Position.w;   /* same place on screen, but behind the ship: nothing of a shield ever covers the hull */
+#endif
+ }`;
+const FSH=`uniform vec3 col,c1,c2,c3; uniform float t,op,hit,str,form,brk,puff,beat,talk,gain; uniform vec4 h[4]; varying vec3 vP,vN,vV; varying vec4 vC,vA; varying vec3 vQ;
+#define PI 3.14159265
+float ss(float a,float b,float x){ x=clamp((x-a)/(b-a),0.0,1.0); return x*x*(3.0-2.0*x); }
+float lane(vec3 r){ vec2 p=r.xy/max(.05,-r.z)*(-vC.z/vC.w), b=vA.zw-vA.xy, q=p-vA.xy; return ss(3.0,14.0,length(q-b*clamp(dot(q,b)/max(1e-4,dot(b,b)),0.0,1.0))); }
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
+float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fb(vec3 p){ return n3(p)*.55+n3(p*2.1+3.7)*.3+n3(p*4.3+9.1)*.15; }
+vec3 hue(float x){ return .5+.5*cos(2.0*PI*(x+vec3(0.0,.67,.33))); }
+vec3 rot(vec3 d,float a){ float c=cos(a),s=sin(a); return vec3(c*d.x-s*d.z,d.y,s*d.x+c*d.z); }
+vec3 cen; /* centre of the cell found last */
+/* even cells on a ball: nearest and second nearest distance, and the cell's number */
+vec3 sf(vec3 p0,float n){ vec3 p=p0.xzy; float G=1.61803399, m=1.0-1.0/n, ph=min(atan(p.y,p.x),PI), k=max(2.0,floor(log(n*PI*2.236068*max(1e-4,1.0-p.z*p.z))/log(G+1.0))), Fk=pow(G,k)/2.236068;
+ vec2 F=vec2(floor(Fk+.5),floor(Fk*G+.5)), ka=2.0*F/n, kb=2.0*PI*(fract((F+1.0)*G)-(G-1.0)); mat2 iB=mat2(ka.y,-ka.x,kb.y,-kb.x)/(ka.y*kb.x-ka.x*kb.y); vec2 c=floor(iB*vec2(ph,p.z-m)); float a=9.0,b=9.0,id=0.0;
+ for(int s=0;s<4;s++){ vec2 uv=vec2(mod(float(s),2.0),floor(float(s)/2.0)); float i=clamp(dot(F,uv+c),0.0,n-1.0), pi2=2.0*PI*fract(i*G), z=m-2.0*i/n, r=sqrt(max(0.0,1.0-z*z)); vec3 q=vec3(cos(pi2)*r,sin(pi2)*r,z); float D=distance(q,p); if(D<a){ if(abs(i-id)>.5) b=a; a=D; id=i; cen=q.xzy; } else if(D<b&&abs(i-id)>.5) b=D; }
+ float u=sqrt(4.0*PI/n); return vec3(a/u,b/u,id); }
+float ln(float x,float w){ return ss(w,0.0,abs(x)); }
+float el(vec2 p,vec2 c,vec2 r){ return length((p-c)/r)-1.0; }
+vec3 X=vec3(0.0); /* light added as is */
+float dark=0.0;   /* 0 = pure light, 1 = hides what is behind */
+vec2 pat(vec3 d,float f){ float la=asin(clamp(d.y,-1.0,1.0)), lo=atan(d.z,d.x), cy=max(.02,sqrt(1.0-d.y*d.y));
+#if S==1
+ float q=fb(d*1.7+vec3(0.0,t*.10,t*.05)); X=hue(q*2.6+f*.7)*(.10+.5*f*f)*(.5+.5*sin(q*26.0)); return vec2(.12+.25*q,q);
+#elif S==2
+ float r=0.0; for(int j=0;j<6;j++){ float T=t*.42+float(j)*.1667+float(j), c=floor(T), e=fract(T); vec3 q=normalize(vec3(h1(c*7.0+float(j))-.5,h1(c*3.0+float(j)*5.0)*.9-.3,h1(c*5.0+float(j)*3.0)-.5)); float a=acos(clamp(dot(d,q),-1.0,1.0)); r+=(ln(a-e*1.1,.045)+.6*ln(a-e*.8,.035))*(1.0-e)*(1.0-e)*1.6; } return vec2(r*.8+.08,r);
+#elif S==3
+ float a=abs(fract(lo*14.0/(2.0*PI))-.5)*2.0, rib=ss(.80,.98,a), g=.55+.45*n3(vec3(t*1.7)); float hp=ln(abs(la)-1.18,.05); return vec2(rib*.75+hp+.22*g*cy*(1.0-.4*a),rib);
+#elif S==4
+ vec3 q=d; float w=fb(q*1.9+fb(q*1.5+t*.05)*1.6); float m=ss(.36,.72,w); vec3 md=normalize(vec3(-.3,.75,.55)); float a=distance(d,md), c=ss(.36,.33,a)*ss(.27,.31,distance(d,normalize(vec3(-.15,.86,.5)))); return vec2(m*.55+c*1.3,m*.6+c);
+#elif S==5
+ float R=0.0; vec2 o=vec2(0.0); for(int j=0;j<2;j++){ float y=(la/PI+.5)*7.0+float(j)*.5+.02*sin(t+lo*3.0), row=floor(y), fy=fract(y), n=floor(4.0+7.0*sin((row+.5-float(j)*.5)/7.0*PI)+.5), u=(fract(lo/(2.0*PI)*n+row*.5+float(j)*.25)-.5); float e=length(vec2(u*1.9,(fy-.12)*.95)); float p=ss(.98,.80,e)*.32*(1.0-fy*.5)+ln(e-.9,.10)*.9; o=max(o,vec2(p,fy)); } return o;
+#elif S==6
+ vec3 q=d, s=sf(q,460.0); float k=h1(s.z), w=step(.55,k)*(.55+.45*sin(t*(1.0+k*2.5)+k*40.0)), st=ss(.34*k,.02,s.x)*w*1.8; vec3 ax=normalize(vec3(.25,1.0,.15)); float b=dot(d,ax), ring=ln(b,.028)*(.35+.9*pow(.5+.5*cos(lo-t*.9),6.0))+ln(b-.10,.012)*.5+ln(b+.10,.012)*.5; vec3 g=sf(q,60.0); float cn=ln(s.y-s.x,.06)*.0; X=c3*st; return vec2(ring*1.2+.10+cn,ring);
+#elif S==7
+ vec3 s=sf(d,30.0); float e=ss(.14,.02,s.y-s.x), bm=ss(.16,.08,sf(d,520.0).x)*.35; return vec2(e*.9+.20*(1.0-s.x)+bm*(1.0-e),e+.3*h1(s.z));
+#elif S==8
+ vec3 s=sf(d,120.0); float e=ss(.20,.04,s.y-s.x), r=h1(s.z); return vec2(e*.85+(1.0-e)*(.10+.28*r),e);
+#elif S==9
+ vec3 q=vec3(d.x*6.5,d.y*1.3,d.z*6.5); float w=n3(q+fb(d*3.0)*2.0), r=pow(1.0-abs(2.0*w-1.0),5.0), kn=length(vec2(d.y-.18,fract(lo/2.1)-.5)*vec2(1.0,1.2)); float k=pow(.5+.5*cos(kn*60.0),3.0)*ss(.22,.08,kn); return vec2(max(r*.8,k)+.12,k*.8+n3(d*4.0+t*.2)*.5);
+#elif S==10
+ vec3 s=sf(d,46.0); vec3 c=cen; float r=h1(s.z), e=ss(.07,.0,s.y-s.x), gl=pow(max(0.0,dot(normalize(c+vec3(r-.5,h1(s.z+3.0)-.5,h1(s.z+7.0)-.5)*.9),normalize(vec3(sin(t*.5),.6,cos(t*.5))))),10.0); return vec2(e*.8+.10+.30*r+gl*.9,gl+e*.4);
+#elif S==11
+ float w=fb(d*2.6+vec3(0.0,t*.03,0.0)), r=pow(1.0-abs(2.0*w-1.0),9.0), pl=.65+.35*sin(t*1.8+w*14.0); return vec2(r*1.5*pl+.10*w,r*r*pl);
+#elif S==12
+ vec3 s=sf(d,190.0); vec3 c=cen; float g=clamp(.5-dot(d-c,vec3(0.0,1.0,0.0))*7.0,0.0,1.0), e=ss(.16,.02,s.y-s.x), sw=pow(.5+.5*sin(la*3.0-t*1.3+lo),8.0); X=c3*sw*g*.5; return vec2(g*.42+e*.35+sw*.3,g*.7+sw);
+#elif S==13
+ float R=0.0; for(int j=0;j<2;j++){ float y=la*7.5+float(j)*.5, row=floor(y), fy=fract(y)-.5, sp=(.10+.12*h1(row+float(j)*9.0))*(mod(row,2.0)<.5?1.0:.8), u=fract(lo/(2.0*PI)*3.0-t*sp+h1(row*3.0+float(j)*17.0)); float bd=ss(.0,.26,u)*ss(.34,.30,u); float wig=.10*sin(u*22.0-t*9.0); R+=ss(.20*bd+.001,.0,abs(fy-wig))*step(.001,bd); } return vec2(R*.95+.06,R);
+#elif S==14
+ float a=sin(lo*11.0+la*11.0+t*.35), b=sin(lo*11.0-la*11.0+t*.35), A=ln(a,.20), B=ln(b,.20), k=A*B; return vec2(max(A,B)*.55*ss(1.4,1.1,abs(la))+k*1.6,k);
+#elif S==15
+ float n=16.0, u=fract(lo/(2.0*PI)*n)-.5, sp=ln(u*cy,.030), sag=.06*(1.0-4.0*u*u), y=(la+sag)*4.6, ar=ln(fract(y)-.5,.07), dw=ss(.13,.04,length(vec2(u*cy*1.3,(fract(y)-.5)))) , tw=.5+.5*sin(t*2.0+floor(y)*3.0+floor(lo*n/(2.0*PI))*5.0); return vec2(max(sp,ar)*.45+dw*(.5+tw),dw);
+#elif S==16
+ vec3 s=sf(d,38.0); vec3 c=cen, T=normalize(cross(c,vec3(.13,1.0,.07))), B=cross(c,T), q=d-c; float a=atan(dot(q,T),dot(q,B)), r=s.x*(1.0+.05*sin(t*14.0+s.z)); float p=ln(r-(.34+.10*cos(a*6.0)),.045)+ln(r-.14,.04)*.8+ln(r-(.56+.05*cos(a*12.0)),.04)*.8; return vec2(p*.8+.05,r);
+#elif S==17
+ vec3 q=rot(d,-t*.55*(1.0+.35*sin(la*3.0))); float w=n3(vec3(q.x*1.7,d.y*10.0+q.x*1.2,q.z*1.7)), w2=n3(vec3(q.z*2.6,d.y*21.0,q.x*2.6)); float r=ss(.58,.86,w)+.6*ss(.68,.9,w2); return vec2(r*.8+.05,w2);
+#elif S==18
+ vec3 q=d; float a=n3(vec3(q.xz*2.0,t*.12)), w=pow(1.0-abs(2.0*fract(a*3.0)-1.0),3.0), v=ss(-.95,-.45,d.y)*(1.0-ss(.35,1.0,d.y)), ray=.45+.75*n3(vec3(q.xz*20.0,t*.7)); vec3 cc=mix(c1,c2,ss(-.35,.45,d.y+.35*(a-.5))); X=mix(cc,c3,ss(.30,.85,d.y))*(w*v*ray*2.6+.10); return vec2(.03,0.0);
+#elif S==19
+ vec3 s=sf(d,34.0); float r=h1(s.z*3.0), e=s.y-s.x, st=ln(e-.12,.035)*step(.5,fract(atan(d.y-cen.y,dot(d-cen,normalize(cross(cen,vec3(0.0,1.0,0.01)))))*5.0)), rv=ss(.10,.05,s.x); vec3 cc=hue(r*.9+.05); X=cc*(.34+.20*f)*(1.0-ss(.08,.0,e))+c3*(st*.7+rv*.8); return vec2(ss(.06,.0,e)*.6,0.0);
+#elif S==20
+ vec3 s=sf(d,64.0); vec3 c=cen; float r=h1(s.z), e=ss(.06,.0,s.y-s.x); vec3 L=normalize(vec3(cos(t*.7),.35,sin(t*.7))); float g=pow(max(0.0,dot(normalize(c+(vec3(r,h1(s.z+1.0),h1(s.z+2.0))-.5)*.45),L)),22.0), sw=ln(fract(d.x*.5+d.y*.6-t*.16)-.5,.05); return vec2(e*.55+.08+g*2.0+sw*.6,g+sw);
+#elif S==21
+ float R=0.0; for(int j=0;j<3;j++){ float k=7.0+float(j)*4.0; vec2 q=vec2(lo/(2.0*PI)*k*3.0+sin(t*.6+la*4.0+float(j))*.35,(la+t*(.10+.05*float(j)+hit*.2))*k*.75), i=floor(q); float r=h1(i.y*13.0+mod(i.x,k*3.0)*7.0+float(j)*31.0); vec2 g=(fract(q)-.5-vec2(r-.5,h1(r*91.0)-.5)*.6)*vec2(cy,1.0); float a=atan(g.y,g.x), l=length(g), fl=ss(.20*(.35+.65*pow(abs(cos(a*3.0)),3.0)),.02,l); R+=fl*step(.45,r); } float sn=ss(-.52,-.66,d.y+.05*n3(d*6.0)); return vec2(R*1.1+sn*.7+.05,sn*.4+R);
+#elif S==22
+ float bd=max(ln(abs(la)-.30,.055),ln(abs(la)-.86,.055)), st=ln(fract(lo/(2.0*PI)*18.0)-.5,.05)*ss(1.3,1.1,abs(la)), rv=ss(.17,.09,length(vec2((fract(lo/(2.0*PI)*18.0)-.5)*cy*1.3,min(abs(abs(la)-.30),abs(abs(la)-.86))*3.4))), gr=n3(vec3(d.xz*9.0,d.y*2.0)); float gm=pow(.5+.5*cos(lo-t*.8),14.0); return vec2(bd*(.8+1.6*gm)+st*(.4+.8*gm)+rv*1.3+.22*gr,rv+bd*.5+gm*.4);
+#elif S==23
+ vec3 q=d*2.4; float w=fb(q+vec3(fb(q+t*.12),fb(q+5.0-t*.10),t*.06)*1.5), g=ss(.40,.72,w), sp=pow(w,3.0); X=c3*pow(f,1.6)*(.5+.5*n3(d*5.0+t*.8))*.9; return vec2(.14+g*.55+sp*.9,g);
+#elif S==24
+ float m=ss(.42,.70,fb(d*3.4)); vec3 s=sf(d,70.0); vec3 c=cen, T=normalize(cross(c,vec3(.13,1.0,.07))), B=cross(c,T), q=d-c; float r=h1(s.z), a=atan(dot(q,T),dot(q,B)), op2=.55+.45*sin(t*.8+r*30.0), p=ss(.05,.0,s.x-(.14+.10*abs(cos(a*2.5+r*6.0)))*(.6+.5*op2)), ct=ss(.07,.04,s.x), on=step(.52,r); X=(c3*p*.8+vec3(1.0,.8,.2)*ct*1.2)*on; return vec2(m*(.35+.25*n3(d*22.0))+.05,m);
+#elif S==25
+ float bl=ss(.17,.15,abs(la)), ch=step(.5,fract(lo*4.0/PI+abs(la)*3.0-t*.12)), tr=ln(abs(la)-.17,.02), lp1=ln(abs(la)-.75,.03), stud=ss(.16,.10,length(vec2((fract(lo*8.0/PI)-.5)*cy*1.6,(abs(la)-.46)*4.0))); return vec2(bl*ch*.75+tr*.8+lp1*.6+stud*1.1+.07,stud+tr);
+#elif S==26
+ float R=0.0; for(int j=0;j<3;j++){ vec3 q=normalize(vec3(sin(t*.23+float(j)*2.1),.5*sin(t*.31+float(j)),cos(t*.27+float(j)*2.1))); float a=acos(clamp(dot(d,q),-1.0,1.0)); R+=ln(a-.55,.03)*.8+ln(a-.47,.012)*.6+ss(.47,.0,a)*.16*(.6+.4*sin(d.y*40.0+t*2.0)); } float s=pow(.5+.5*sin(dot(d,vec3(3.0,4.0,2.0))*3.0-t),20.0); return vec2(R+.05+s*.4,R*.6+s);
+#elif S==27
+ float w=sin(lo*5.0+la*7.0+t*.4), b=ss(-.15,.15,w), e=ln(w,.16); return vec2(b*.42+e*.4+.06,1.0-b);
+#else
+ return vec2(.08,0.0);
+#endif
+}
+/*SKIN-F*/
+void main(){ vec3 N=normalize(vN), V=normalize(vV);
+#ifdef BACK
+ N=-N;
+#endif
+ vec3 d=normalize(vP+vec3(1.3e-4,0.0,2.1e-4)); float f=clamp(1.0-abs(dot(N,V)),0.0,1.0), rp=0.0, nr=0.0;
+ for(int i=0;i<4;i++){ if(h[i].w<1.4){ float a=acos(clamp(dot(d,h[i].xyz),-.9999,.9999)), e=h[i].w; float q=(a-e*2.3)*8.0; rp+=exp(-q*q)*exp(-e*3.2); nr+=exp(-a*a*7.0)*exp(-e*4.2); } }
+ float fx=n3(d*7.0+3.0), alive=1.0-brk, show=ss(form*1.25-.12,form*1.25-.20,d.y*.5+.5), edge=ln(d.y*.5+.5-form*1.25+.14,.05)*step(form,.98);
+ float keep=ss(brk-.02,brk+.10,fx+.12)*mix(1.0,ss(0.0,.10,str*3.1+.12-n3(d*4.0+vec3(0.0,t*.25,0.0))),step(str,.34)), be=step(.001,brk)*ln(fx+.10-brk,.10);
+ vec3 o, r=-V, o3=(vC.xyz-dot(vC.xyz,r)*r)/vC.w; float A, win=ss(.45,1.15,length(o3.xy/vec2(34.0,19.0)));
+#if S<30
+ vec2 p=pat(d,f); float rim=pow(f,3.4), w=.16+.62*ss(.25,.95,f)+1.5*nr+1.1*rp+.10*hit; vec3 pc=mix(c1,c2,clamp(p.y,0.0,1.0));
+ o=(pc*p.x*1.25+X)*w*keep*gain*mix(.45,1.0,win)+c1*rim*.85+c3*(rp*.55+nr*.40)*mix(.5,1.0,win)+c1*hit*.03; A=0.0;
+#else
+/*SKIN-M*/
+#endif
+ { float w=mix(.26,1.0,lane(-V)); o*=w; A*=w; }
+ float all=show*op*mix(1.0,ss(brk-.02,brk+.10,fx+.12),step(.001,brk)); o=o*all+(c3*edge*.9+c3*be*1.6*(1.0-brk))*op; A*=all; 
+ if(!(o.r<6e4&&o.g<6e4&&o.b<6e4&&o.r>-6e4&&o.g>-6e4&&o.b>-6e4)) o=vec3(0.0); o=max(o,vec3(0.0)); if(!(A>=0.0&&A<=1.0)) A=0.0;   /* never hand the bloom a bad pixel */
+#ifdef BACK
+ o*=FARG; A*=.45;
+#endif
+ gl_FragColor=vec4(o,1.0);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+ gl_FragColor.a=clamp(A,0.0,.95); }`;
+/* colours: base, second, highlight */
+const LK={
+  even1:[1,"#8fe9ff","#ff9fe0","#ffffff"], even2:[2,"#2f9dff","#a8f0ff","#e8fbff"], even3:[3,"#ff8a1f","#ffd873","#fff3c8"], even4:[4,"#a9b8ff","#f4f2ff","#ffffff"], even5:[5,"#ff5f9e","#ffc27a","#fff0d8"], even6:[6,"#6a7bff","#c9b2ff","#fff6d0"],
+  thick1:[7,"#ff6a3c","#ffb08a","#ffe2d0"], thick2:[8,"#7f93a8","#63e6d0","#e0fff8"], thick3:[9,"#7ec43a","#e0b050","#f2ffd0"], thick4:[10,"#4fc3ff","#e6fbff","#ffffff"], thick5:[11,"#ff4a12","#ffd23a","#fff0b0"], thick6:[12,"#12c9a0","#ffd35a","#fff2b8"],
+  quick1:[13,"#38e0b8","#e8ff9a","#f6ffe0"], quick2:[14,"#c94bff","#ff9af0","#ffe6ff"], quick3:[15,"#7fd0b8","#ffffff","#e8fff6"], quick4:[16,"#ffb43c","#fff0c0","#ffffff"], quick5:[17,"#6fe0ff","#ffffff","#ffffff"], quick6:[18,"#22ff9c","#9a6bff","#ff6fd0"],
+  shield_0:[19,"#c9a06a","#ffe0a0","#fff0d0"], shield_1:[20,"#b8d4e8","#ffffff","#ffffff"], shield_2:[21,"#8fd4ff","#ffffff","#ffffff"], shield_3:[22,"#b06a34","#ffc060","#ffe8b8"], shield_4:[23,"#ff4a00","#ff9a1a","#ffe08a"],
+  z21:[24,"#3fa84a","#a8e05a","#ff9ad0"], z23:[25,"#ffb400","#ffe9a0","#fff6d8"], z26:[26,"#8f8aff","#e6e0ff","#ffffff"], cap:[27,"#ff1a2c","#ffffff","#ffe8ea"],
+ };
+const VEIL=`varying vec3 vN,vV,vP; varying vec4 vC,vA; uniform vec3 c1,c3; uniform float t,op,form,brk,str; uniform vec4 h[4];\nfloat ss(float a,float b,float x){ x=clamp((x-a)/(b-a),0.0,1.0); return x*x*(3.0-2.0*x); }\nfloat lane(vec3 r){ vec2 p=r.xy/max(.05,-r.z)*(-vC.z/vC.w), b=vA.zw-vA.xy, q=p-vA.xy; return ss(3.0,14.0,length(q-b*clamp(dot(q,b)/max(1e-4,dot(b,b)),0.0,1.0))); }\nvoid main(){ vec3 N=normalize(vN),V=normalize(vV),d=normalize(vP+vec3(1.3e-4,0.0,2.1e-4)),R=reflect(-V,N); float f=clamp(1.0-abs(dot(N,V)),0.0,1.0),r=0.0; for(int i=0;i<4;i++) if(h[i].w<1.4){ float a=acos(clamp(dot(d,h[i].xyz),-.9999,.9999)),q=(a-h[i].w*2.3)*8.0; r+=exp(-q*q)*exp(-h[i].w*3.2); }\n vec2 k=R.xy/max(.08,R.z), b=abs(k-vec2(-.55,.75))-vec2(.42,.26); float g=ss(.10,-.10,max(b.x,b.y))*step(.08,R.z)+.6*ss(.05,-.05,abs(k.x-.75)-.05)*ss(1.1,.4,abs(k.y+.1))*step(.08,R.z);\n vec3 o=(mix(c1,vec3(1.0),.6)*(g*.13+f*f*.07)*ss(0.0,.3,str)+c3*r*.16)*op*step(1.0,form)*step(brk,.0); if(!(o.r<9.0&&o.g<9.0&&o.b<9.0)) o=vec3(0.0); gl_FragColor=vec4(max(o*lane(-V),vec3(0.0)),1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n gl_FragColor.a=0.0; }`;
+const _k=new T3.Color(), LC=h=>_k.set(h).convertSRGBToLinear().clone();
+const tierOfKey=k=>{ const m=/^(?:even|thick|quick)(\d)$/.exec(k)||/^shield_(\d)$/.exec(k); return m?+m[1]+(k[0]==="s"?2:0):3; };
+const vsh=()=>VSH.replace("/*SKIN-V1*/",()=>SKIN.v1).replace("/*SKIN-V2*/",()=>SKIN.v2);
+const mats={}, geos={}; const BALL=new T3.SphereGeometry(30,72,44);
+const HITS=[0,1,2,3].map(()=>new T3.Vector4(0,1,0,9));
+function lookOf(key){
+  if(mats[key]) return mats[key]; const L=LK[key]||SKIN.looks[key]||LK.even1, S=L[0];
+  const m=new T3.ShaderMaterial({defines:{S},uniforms:{col:{value:new T3.Color(0x5fd8e8)},op:{value:.5},hit:{value:0},c1:{value:LC(L[1])},c2:{value:LC(L[2])},c3:{value:LC(L[3])},t:{value:0},str:{value:1},form:{value:1},brk:{value:0},puff:{value:0},beat:{value:0},talk:{value:0},gain:{value:.85+.13*tierOfKey(key)},h:{value:HITS}},
+    vertexShader:vsh(),fragmentShader:FSH.replace("/*SKIN-F*/",()=>S>30?SKIN.f:"").replace("/*SKIN-M*/",()=>S>30?SKIN.m:""),transparent:true,depthWrite:false,blending:T3.CustomBlending,blendEquation:T3.AddEquation,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor});
+  m.userData={key}; if(S>30){ m.userData.far=new T3.ShaderMaterial({defines:{S,BACK:1,FARG:S===37?"0.95":"0.90"},uniforms:m.uniforms,vertexShader:m.vertexShader,fragmentShader:m.fragmentShader,side:T3.BackSide,transparent:true,depthWrite:false,blending:T3.CustomBlending,blendEquation:T3.AddEquation,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor}); m.userData.far.userData.sfrSkip=true; } m.userData.veil=new T3.ShaderMaterial({defines:{S,FRONT:1},uniforms:m.uniforms,vertexShader:vsh(),fragmentShader:VEIL,transparent:true,depthWrite:false,blending:T3.CustomBlending,blendEquation:T3.AddEquation,blendSrc:T3.OneFactor,blendDst:T3.OneMinusSrcAlphaFactor}); m.userData.veil.userData.sfrSkip=true; return mats[key]=m;
+}
+const geoOf=key=>{ const s=SKIN.shapes[key]; if(!s) return BALL; return geos[key]||(geos[key]=SKIN.build(s)); };
+
+/* SF SHIELDS v1, part 2: names, numbers, tricks and the hooks into the game.
+   Numbers: PROTECTION = capacity + 20 seconds of refill, the same sum the game sizes its enemies with. It is to shields what DPS is to weapons, and it now climbs
+   tier by tier on the weapon DPS curve. Tier 1 is untouched. From tier 2 up enemies hit a little harder too, by four fifths of what a matched pilot gains, so fights stay about as long as before and never get worse. */
+const F={on:true,look:true}; let _s=90721; const rn=()=>{ _s=(_s*1664525+1013904223)>>>0; return _s/4294967296; };
+/* ---- names ---- */
+const NM={
+  even: ["Soapglow Bubble","Puddlelight Dome","Lanternskin Ward","Moonmilk Canopy","Dawnpetal Ward","Starcradle Halo"],
+  thick:["Crabshell Bulwark","Cobblelight Bulwark","Thickbark Bastion","Glacierback Wall","Mountainheart Bastion","Worldscale Citadel"],
+  quick:["Minnowlight Veil","Quickthistle Weave","Dewspinner Web","Humminglace Mantle","Galegossamer Veil","Auroraloom Mantle"],
+  forge:["Potlid Buckler","Backtalk Mirror","Snowglobe Sanctum","Mulestone Aegis","Secondsun Shell"],
+  boss: {21:"Mossmother's Lullaby",23:"Drillmaster's Overcoat",26:"Wraith's Looking Glass"} };
+const KIND={even:{r:1,n:"Steady",d:"Even split of strength and refill."},thick:{r:.7,p:1.06,n:"Thick",d:"Holds more, refills slower."},quick:{r:1.25,n:"Quick",d:"Holds less, refills faster."}}, KS=["even","thick","quick"];
+const OWN={shield_0:"thick",shield_1:"even",shield_2:"quick",shield_3:"thick",shield_4:"even",z21:"quick",z23:"thick",z26:"even",cap:"even"};
+const TR=F.TR={ shield_0:"When it breaks, the lids fly off and shove foes away.", shield_1:"Every 5th hit is sent straight back, half again as hard.", shield_2:"Every 8th hit shakes up a blizzard that slows foes nearby.",
+  shield_3:"Too stubborn to break: when it should, it holds for 1.5 seconds more. Once every 25 seconds.", shield_4:"When it breaks it bursts like a sun, hurts foes nearby and comes back at 30%. Once every 40 seconds." };
+{ NM.even.forEach((n,i)=>{ BASE_NAMES.shield[i]=n; }); NM.forge.forEach((n,r)=>{ CRAFT_NAMES.shield[r]=n; EQUIP_RECIPES_NEW["shield_"+r].name=n; });
+  try{ for(const z in NM.boss) SFZ.zone(+z).boss.gear.name=NM.boss[z]; }catch(e){ console.warn("shield boss gear",e); } }
+/* ---- numbers ---- */
+const tc=t=>cl(+t||1,1,6), old0=t=>50+28*t+20*(2+.55*t), hullAt=t=>70+70*t;             /* hull of a pilot matched to tier t */
+const PROT=t=>129*dpsCurve(tc(t))/dpsCurve(1), HARD=t=>{ t=tc(t); return 1+.8*(PROT(t)-old0(t))/(hullAt(t)+old0(t)); };   /* four fifths of the gain, so nobody is worse off */
+const REF=t=>(2+.55*tc(t))*(hullAt(tc(t))+PROT(t))/(hullAt(tc(t))+old0(tc(t)));
+const kindOf=it=>OWN[keyOf(it)]||(KIND[it.sk]?it.sk:"even");
+const isCap=it=>!!(it.sfxCap||it.name==="Santa's Cap");
+function keyOf(it){ if(!it) return null; if(it.unique&&OWN[it.unique]) return it.unique; if(it.fx&&OWN[it.fx]) return it.fx; if(isCap(it)) return "cap"; return (KIND[it.sk]?it.sk:"even")+cl(Math.round(it.tier||1),1,6); }
+const numbers=(t,q,k)=>{ const r=REF(t)*KIND[k].r; return {cap:Math.round((PROT(t)*(KIND[k].p||1)-20*r)*q),regen:Math.round(r*q*10)/10}; };
+const protect=it=>it&&it.stats?Math.round((it.stats.cap||0)+20*(it.stats.regen||0)):0;
+/* give a shield today's name and numbers; tier, quality, rarity, price and id never change. Safe to call any number of times */
+function fix(it){
+  if(!it||it.slot!=="shield"||!it.stats||!F.on) return it; const k=keyOf(it), t=cl(Math.round(it.tier||1),1,6);
+  if(it.shv!==1){ const fresh=it.shv===0; if(!(it.quality>0)) it.quality=100; const was=protect(it), s=numbers(t,it.quality/100,kindOf(it)), now=s.cap+20*s.regen; if(!fresh&&now<was) s.cap+=Math.ceil(was-now-.01); it.stats.cap=s.cap; it.stats.regen=s.regen; it.shv=1; }
+  let n=null; if(k[0]==="z") n=NM.boss[+k.slice(1)]; else if(k.startsWith("shield_")) n=NM.forge[+k.slice(7)]; else if(k!=="cap"){ const mk=MAKERS.find(m=>String(it.name).startsWith(m+" ")); n=(mk?mk+" ":"")+NM[KIND[it.sk]?it.sk:"even"][t-1]; }
+  if(n&&it.name!==n) it.name=n; return it;
+}
+const redo=it=>{ if(it) it.shv=0; return fix(it); };
+function fixAll(){ try{ if(ship.equip&&ship.equip.shield){ const s=ship.equip.shield, v=s.shv; fix(s); if(v!==1) applyEquip(); } for(const e of ship.hold||[]) if(e&&e.item) fix(e.item); }catch(e){} }
+/* a rolled shield is steady, thick or quick; the roll comes from the item's own seed, so the same seed still gives the same item */
+const _roll=window.sfRollItem; window.sfRollItem=function(seed,args){ const it=_roll.apply(this,arguments); if(it&&it.slot==="shield"&&F.on){ const h=Math.imul((seed>>>0)^0x5bd1e995,2654435761)>>>0; it.sk=args&&args[2]<=-10?"even":KS[h%3]; redo(it); } return it; };
+const _craft=craftItem; craftItem=function(){ const it=_craft.apply(this,arguments); if(it&&it.slot==="shield"){ delete it.sk; redo(it); } return it; };
+try{ const _uq=SFZ.uniqueItem; SFZ.uniqueItem=function(){ const it=_uq.apply(this,arguments); if(it&&it.slot==="shield"){ delete it.sk; redo(it); } return it; }; }catch(e){}
+const _ri=roundItemStats; roundItemStats=function(it){ return fix(_ri.apply(this,arguments)); };
+const _ae=applyEquip; applyEquip=function(){ try{ fix(ship.equip&&ship.equip.shield); }catch(e){} return _ae.apply(this,arguments); };
+const _ref=playerRefEHP; playerRefEHP=function(t){ const v=_ref.apply(this,arguments); return F.on&&t>1?v*HARD(t):v; };
+
+/* ---- fights: what a shield does when it is hit, breaks and rests ---- */
+const S={calm:99,n:0,cd:{},hold:0,broken:false}, FIRE=[]; let SH=[];
+const near=(sec,r,n)=>sec.enemies.filter(e=>e.hull>0&&!e.passive&&!e.friendly&&!e.ally&&dist(e.x,e.y,ship.x,ship.y)<r).sort((a,b)=>dist(a.x,a.y,ship.x,ship.y)-dist(b.x,b.y,ship.x,ship.y)).slice(0,n);
+const hurt=(sec,e,d,w)=>{ try{ SFWE._q().push({t:w||.03,sec,e,d}); }catch(x){ e.hull-=d; } };
+const shove=(sec,r,far)=>near(sec,r,9).forEach(e=>{ if(e.boss||e.erar>=3||e.anchorFixed) return; const dx=e.x-ship.x,dy=e.y-ship.y,l=Math.hypot(dx,dy)||1; SH.push({sec,e,t:.35,vx:dx/l*far/.35,vy:dy/l*far/.35}); });
+const ready=(k,s)=>{ if(S.cd[k]>0) return false; S.cd[k]=s; return true; };
+/* what the player sees: a worn look if there is one, else the shield's own bubble */
+F.skin=null; const cur=()=>F.on&&ship.equip&&ship.equip.shield?keyOf(ship.equip.shield):null, seen=()=>{ const k=cur(); return k&&F.skin&&SKIN.list[F.skin]?F.skin:k; };
+/* where the blow came from: the shot that is touching the ship, else the nearest foe */
+function source(sec){ let b=null,bd=150*150; for(const L of [sec.bullets,sec.missiles]) for(const q of L) if(q.hostile){ const d=(q.x-ship.x)**2+(q.y-ship.y)**2; if(d<bd){ bd=d; b=q; } } if(b) return b.vx!==undefined?[-b.vx,(b.h||0)*.5,-b.vy]:[-Math.cos(b.angle),0,-Math.sin(b.angle)]; const e=near(sec,1600,1)[0]; return e?[e.x-ship.x,e.h||0,e.y-ship.y]:[rn()-.5,.4,rn()-.5]; }
+const _dmg=damageShip; damageShip=function(dmg,soft){
+  const k=cur(); if(!k||ship.dead||!(dmg>0)||(window.SFRESCUE&&SFRESCUE.swapped&&SFRESCUE.swapped())) return _dmg.apply(this,arguments);
+  const sec=sectors[ship.sector]; S.calm=0;
+  if(S.hold>0){ ripple(sec,.8); return; }
+  if(k==="shield_3"&&ship.shield>0&&dmg>=ship.shield&&ready(k,25)){ S.hold=1.5; ripple(sec,1); voice("hold"); toast("MULESTONE AEGIS REFUSES TO BREAK",LK.shield_3[2],1.6); return; }
+  const s0=ship.shield, r=_dmg.apply(this,arguments), b=s0-ship.shield; if(b>0) try{ blocked(sec,k,b,soft); }catch(e){ console.warn("shield",e); } return r;
+};
+function blocked(sec,k,b,soft){
+  ripple(sec,soft?.5:1); if(seen()!==k) voice(F.skin);
+  if(k==="shield_1"&&!soft&&++S.n%5===0){ const e=near(sec,1500,1)[0]; if(e){ hurt(sec,e,b*2.5,.1); FIRE.push({e,t:.16,c:"#e8f6ff",w:2.2}); } }
+  if(k==="shield_2"&&!soft&&++S.n%8===0) near(sec,520,9).forEach(e=>{ e.slowT=Math.max(e.slowT||0,2); e.slowMul=e.boss?.9:.65; spawnParticles(sec,e.x,e.y,e.h||0,"#dff4ff",5); });
+  if(!S.broken&&ship.shield<=.5&&!ship.dead){ S.broken=true; broke(sec,k); }
+}
+function broke(sec,k){ voice(seen()!==k?F.skin+"!":"pop");
+  if(k==="shield_0"&&ready(k,12)){ shove(sec,460,230); spawnParticles(sec,ship.x,ship.y,0,"#ffe0a0",12); }
+  if(k==="shield_4"&&ready(k,40)){ near(sec,540,9).forEach(e=>hurt(sec,e,ship.shieldMax*.6,.05)); spawnShock(sec,ship.x,ship.y,0,true); spawnParticles(sec,ship.x,ship.y,0,"#ffd84a",20); S.back=.9; }
+}
+const _up=update; update=function(dt){
+  const r=_up.apply(this,arguments); if(!F.on||!started) return r; try{ const sec=sectors[ship.sector]; if(!paused()&&!ship.dead) tick(sec,dt); }catch(e){ if(!F.err){ F.err=e; console.warn("shields",e); } } return r; };
+let fxT=0;
+function tick(sec,dt){
+  const k=cur(), M=ship.shieldMax; S.calm+=dt; for(const q in S.cd) if(S.cd[q]>0) S.cd[q]-=dt; if((fxT+=dt)>1){ fxT=0; fixAll(); }
+  if(S.hold>0) S.hold-=dt; if(S.back>0&&(S.back-=dt)<=0){ ship.shield=Math.max(ship.shield,M*.3); S.broken=false; voice("back"); }
+  if(S.broken&&ship.shield>M*.15) S.broken=false;
+  if(S.calm>5&&ship.shield<M) ship.shield=Math.min(M,ship.shield+ship.shieldS*dt);        /* five quiet seconds: every shield refills twice as fast */
+  for(let i=FIRE.length-1;i>=0;i--){ const q=FIRE[i]; if((q.t-=dt)<=0||q.e.hull<=0||!sec.enemies.includes(q.e)){ FIRE.splice(i,1); continue; } sec.beamFX.push({x1:ship.x,h1:4,y1:ship.y,x2:q.e.x,h2:q.e.h||0,y2:q.e.y,color:q.c,w:q.w}); }
+  if(SH.length) SH=SH.filter(q=>{ if(q.e.hull>0&&q.sec===sec){ q.e.x+=q.vx*dt; q.e.y+=q.vy*dt; } return (q.t-=dt)>0; });
+}
+
+/* ---- drawing: runs right after the game has placed the ship ---- */
+const A={t:0,form:1,brk:0,talk:0,puff:0,beat:0,vis:false,key:null,fit:1,fk:""}, q1=new T3.Quaternion(), v1=new T3.Vector3();
+const old={g:shieldMesh.geometry,m:shieldMesh.material}; let hi=0, last=-9;
+/* light that the game adds straight to the scene (beams, streaks, sparks) is drawn after the shield; looked at only when something new was added */
+let seenN=0; function shotsOnTop(){ const L=scene.children; if(L.length===seenN) return; seenN=L.length; for(const o of L){ const M=o.material; if(o.renderOrder===0&&M&&!Array.isArray(M)&&M.transparent&&(M.blending===T3.AdditiveBlending||o.geometry===partGeo)) o.renderOrder=6; } }
+const far=new T3.Mesh(BALL,shieldMesh.material); far.renderOrder=3; far.visible=false; far.matrixAutoUpdate=false; far.frustumCulled=false; far.userData.sfrSkip=true;   /* a shape's front, seen through the glass from behind */
+const veil=new T3.Mesh(BALL,shieldMesh.material); veil.renderOrder=4.5; veil.visible=false; veil.matrixAutoUpdate=false; veil.frustumCulled=false; veil.userData.sfrSkip=true;   /* the faint sheen in front of the ship */
+function ripple(sec,p){ A.talk=1; A.puff=Math.min(1,A.puff+.6*p); if(A.t-last<.09) return; last=A.t; const s=source(sec); v1.set(s[0],s[1]+Math.hypot(s[0],s[2])*(rn()*.5-.1),s[2]).normalize(); shieldMesh.getWorldQuaternion(q1).invert(); v1.applyQuaternion(q1); HITS[hi].set(v1.x,v1.y,v1.z,0); hi=(hi+1)%4; }
+/* how far the hull reaches from the middle, so no engine sticks out of the bubble */
+function reach(){ let m=0; const inv=new T3.Matrix4(), mm=new T3.Matrix4(); playerMesh.updateMatrixWorld(true); inv.copy(playerMesh.matrixWorld).invert(); const hat=playerMesh.userData.sfxCapHat;
+  (function go(o){ if(o===shieldMesh||o===hat||(!o.visible&&o!==playerMesh)) return; const M=o.material; if(o.isMesh&&o.geometry&&o.geometry.attributes.position&&M&&!Array.isArray(M)&&M.blending!==T3.AdditiveBlending&&!M.isShaderMaterial){ const p=o.geometry.attributes.position, st=Math.max(1,Math.floor(p.count/240)); mm.multiplyMatrices(inv,o.matrixWorld); for(let i=0;i<p.count;i+=st){ v1.fromBufferAttribute(p,i).applyMatrix4(mm); const l=v1.lengthSq(); if(l>m) m=l; } } o.children.forEach(go); })(playerMesh); return Math.sqrt(m); }
+function restore(){ shieldMesh.geometry=old.g; shieldMesh.material=old.m; shieldMesh.scale.setScalar(1); shieldMesh.quaternion.identity(); shieldMesh.renderOrder=0; far.visible=veil.visible=false; A.key=null; }
+function pose(dt){
+  const it=ship.equip&&ship.equip.shield, k=F.look&&F.on?seen():null; if(!k){ if(A.key) restore(); return; } A.t+=dt;
+  if(k!==A.key){ const first=A.key===null; A.key=k; shieldMesh.material=lookOf(k); shieldMesh.geometry=geoOf(k); far.geometry=veil.geometry=shieldMesh.geometry; A.form=first?1:0; A.brk=0; A.vis=true; HITS.forEach(h=>h.w=9); }
+  const fk=playerMesh.uuid+(ship.shipTier|0); if(fk!==A.fk){ A.fk=fk; try{ A.fit=cl(reach()*1.03/30,1,1.3); }catch(e){ A.fit=1; } }
+  const U=shieldMesh.material.uniforms, M=ship.shieldMax||1, fr=cl(ship.shield/M,0,1), up=ship.shield>1&&!ship.dead&&!(S.broken&&fr<.08);
+  if(A.vis&&!up){ A.brk=.001; A.vis=false; } else if(!A.vis&&up){ A.vis=true; A.form=0; A.brk=0; }
+  if(A.brk>0&&(A.brk+=dt/.6)>=1) A.brk=0; if(A.form<1) A.form=Math.min(1,A.form+dt/.7);
+  A.talk=Math.max(0,A.talk-dt*2.2); A.puff=Math.max(0,A.puff-dt*.9); { const b=(A.t*1.1)%1; A.beat=Math.exp(-Math.pow((b-.12)*14,2))+.6*Math.exp(-Math.pow((b-.36)*14,2)); }
+  const on=(up||A.brk>0)&&!ship.dead; shieldMesh.visible=on; let fade=1; try{ fade=1-cloakFade*.75; }catch(e){}
+  U.t.value=A.t%600; U.op.value=(.66+.34*fr)*fade; U.str.value=S.hold>0?1:fr; U.form.value=A.form; U.brk.value=A.brk; U.puff.value=A.puff; U.talk.value=A.talk; U.beat.value=A.beat; if(S.hold>0) U.hit.value=1; for(const h of HITS) if(h.w<9) h.w+=dt;
+  shieldMesh.scale.setScalar((k==="cap"?1:A.fit*(SKIN.fit&&SKIN.fit[k]||1))*(1+(A.brk>0?A.brk*.22:0)+(A.form<1?(1-A.form)*-.06:0))); shieldMesh.renderOrder=4; shotsOnTop();
+  const shape=SKIN.list[k]; shieldMesh.quaternion.identity();        /* fixed to the ship, its front to the ship's front */
+  if(shape&&on&&A.form>=1&&!A.brk){ if(!far.parent) scene.add(far); far.visible=true; shieldMesh.updateWorldMatrix(true,false); far.matrix.copy(shieldMesh.matrixWorld); far.matrixWorld.copy(far.matrix); far.material=shieldMesh.material.userData.far; } else far.visible=false;
+  if(on&&A.form>=1&&!A.brk){ if(!veil.parent) scene.add(veil); veil.visible=true; shieldMesh.updateWorldMatrix(true,false); veil.matrix.copy(shieldMesh.matrixWorld); veil.matrixWorld.copy(veil.matrix); veil.material=shieldMesh.material.userData.veil; } else veil.visible=false;
+}
+const _sy=syncScene; syncScene=function(dt){ const r=_sy.apply(this,arguments); try{ pose(cl(dt||0,0,.1)); }catch(e){ if(!F.err2){ F.err2=e; console.warn("shield look",e); } } return r; };
+
+/* ---- words on cards, lists and the forge ---- */
+const _sd=statDesc; statDesc=function(it){ return it&&it.slot==="shield"&&F.on?'<b style="color:#ffd166">PROTECTION '+protect(it)+'</b> · HOLDS '+it.stats.cap+' · REFILLS '+it.stats.regen+'/s':_sd.apply(this,arguments); };
+const _nt=sfzItemNote; sfzItemNote=function(it){ const s=_nt.apply(this,arguments); if(!it||it.slot!=="shield"||!F.on) return s; const k=keyOf(it), q=KIND[kindOf(it)]; let h='<div style="margin-top:4px;color:#9fc4d4">'+q.n+' shield. '+q.d+'</div>'; if(TR[k]) h+='<div style="margin-top:3px;color:#d7eef6">✦ '+TR[k]+'</div>'; return h+s; };
+const hero=(s,it)=>{ const f=ship.equip.shield, v=protect(it), d=f&&f.uid!==it.uid?v-protect(f):null; return String(s).replace('<div class="sfip-grid">','<div class="sfip-hero"><span class="sfip-big">'+v.toLocaleString()+'<small>PROTECTION</small></span>'+(d===null?'':d===0?'<span class="sfip-d sfip-eq">same</span>':'<span class="sfip-d '+(d>0?'sfip-up':'sfip-dn')+'">'+(d>0?'▲ +':'▼ −')+Math.abs(d)+'</span>')+'</div><div class="sfip-hnote">what it can block in a 20-second fight</div><div class="sfip-grid">').replace(">SHIELD CAPACITY<",">HOLDS<").replace(/>RECHARGE</,">REFILLS<"); };
+const _tf=tipForEntry; tipForEntry=function(e){ const it=e&&e.kind==="item"&&e.item&&e.item.slot==="shield"&&F.on?fix(e.item):null, s=_tf.apply(this,arguments); return it?hero(s,it):s; };
+const _tt=itemTitleHtml; itemTitleHtml=function(it){ const y=it&&it.slot==="shield"&&F.on; if(y) fix(it); const s=_tt.apply(this,arguments); return y?String(s).replace(it.stats.cap+' shield · '+it.stats.regen+'/s recharge','<b style="color:#ffd166">'+protect(it)+' protection</b> · holds '+it.stats.cap+' · refills '+it.stats.regen+'/s'):s; };
+/* the forge: say what the forged shield does */
+const _bf=buildForge; buildForge=function(st){ const r=_bf.apply(this,arguments); if(!F.on) return r; try{ const el=$("svc-forge");
+    const id="shield_"+(ship.forgeTier||0), n=EQUIP_RECIPES_NEW[id].name; for(const q of el.querySelectorAll(".trow .nm")) if(q.textContent.startsWith(n)&&q.querySelector(".desc")) q.querySelector(".desc").insertAdjacentHTML("afterbegin",'<span style="color:#d7eef6">✦ '+TR[id]+'</span><br>'); }catch(e){ console.warn("shield forge",e); } return r; };
+
+/* ---- voices, made in code; each speaks at most every .7 s ---- */
+const said={};
+function voice(k,must){ const B=SND.ctxBus&&SND.ctxBus(); if(!B||!B.ctx) return; const c=B.ctx, t=c.currentTime; if(!must&&said[k]&&t-said[k]<.7) return; said[k]=t;
+  const o=(ty,f,f2,d,v,w)=>{ const n=c.createOscillator(),g=c.createGain(),s=t+(w||0); n.type=ty; n.frequency.setValueAtTime(f,s); n.frequency.exponentialRampToValueAtTime(Math.max(20,f2),s+d); g.gain.setValueAtTime(.0001,s); g.gain.linearRampToValueAtTime(v,s+.008); g.gain.exponentialRampToValueAtTime(.0001,s+d); n.connect(g); g.connect(B.bus); n.start(s); n.stop(s+d+.05); };
+  switch(k){
+    case "pop": o("sine",900,160,.22,.10); o("triangle",1800,500,.14,.05); break;
+    case "back": o("sine",260,880,.5,.09); break; case "hold": o("triangle",150,110,.4,.16); o("square",75,60,.4,.05); break;
+    default: if(SKIN.voice) SKIN.voice(k,o);
+  } }
+F.set=v=>{ F.look=!!v; if(!v) restore(); };
+Object.assign(F,{pose,NM,KIND,LK,SKIN,keyOf,kindOf,fix,numbers,protect,PROT,HARD,old0,hullAt,seen,S,A,cur,voice,lookOf,geoOf,ripple:()=>ripple(sectors[ship.sector],1)});
+window.SFSH=F; try{ fixAll(); applyEquip(); }catch(e){ console.warn(e); }
+
+})();
+</script>
+<!-- END SF SHIELDS -->
 </body>
 </html>
