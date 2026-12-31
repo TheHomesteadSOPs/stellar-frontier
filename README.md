@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.63.0 pre-alpha, build 149**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.64.0 pre-alpha, build 150**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.64.0 pre-alpha, build 150:
+
+- 25 reworked engines with their own trails and one soft hum; every arena has its own music; every mining event has its own twist, and the Titan Podvine grows on Halcyra; any hit stops the mining laser for a second
 
 v5.63.0 pre-alpha, build 149:
 
