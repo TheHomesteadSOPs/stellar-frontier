@@ -4,11 +4,15 @@ A space trading and combat game that runs right in your web browser. Nothing to 
 
 **Play here:** https://thehomesteadsops.github.io/stellar-frontier/
 
-Version being tested: **v5.64.0 pre-alpha, build 150**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
+Version being tested: **v5.65.0 pre-alpha, build 151**. The version and build show in the browser tab and on the title screen, so please mention them in your feedback.
 
 Pre-alpha means the game is still being built: expect rough edges, and things may change a lot between builds.
 
 ## Latest changes
+
+v5.65.0 pre-alpha, build 151:
+
+- Frostlight has its own arena: a giant snow globe with two bosses, open through January 7; Frostwake, Dawnspire and Luminous Tangle each get an alien boss, an arena and a race; win an arena for the first time and its gate explodes into a rift; Rift Runs get much harder; places with an event join your map once you beat it
 
 v5.64.0 pre-alpha, build 150:
 
