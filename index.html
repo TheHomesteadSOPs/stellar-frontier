@@ -17,7 +17,7 @@
   #mainmenu .sffs{width:100%;margin:0 0 10px}
 </style>
 
-<title>Deep Cosmos v5.65.0 pre-alpha · build 151</title>
+<title>Deep Cosmos v5.66.0 pre-alpha · build 152</title>
 <meta name="claude:search" content="Deep Cosmos, a 3D space flight, trading and combat game in the browser, in pre-alpha. You fly a ship, trade at stations, mine asteroids and fight pirates across a cluster of sectors.">
 <style>
   :root{
@@ -1309,7 +1309,7 @@ body:not(.touch) #title #racecards{zoom:1.3}
       <div id="racecards" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"></div>
     </div>
     <div class="wcfoot">
-      <div class="sffoot"><span style="color:#3d525a">BUILD v5.65.0-pre-alpha · b151</span> · Saves by itself</div>
+      <div class="sffoot"><span style="color:#3d525a">BUILD v5.66.0-pre-alpha · b152</span> · Saves by itself</div>
       <div class="worlds" role="group" aria-label="The three peoples">
         <button type="button" data-w="veil" aria-pressed="true">Veil<i>-Concord</i><small>Keep the peace</small></button>
         <button type="button" data-w="kahn" aria-pressed="false">Kahn<i> War-Clans</i><small>Love a good fight</small></button>
@@ -21771,6 +21771,7 @@ function update(dt){
               saveGame(false);
             }
           }
+        } else if(best.svt){ /* SFSV */ SFSV.cut(sec,best);
         } else if(best.isWreck){
           best.alive=false;
           best.respawnAt=Date.now()+30*60*1000;   // 30 minute respawn
@@ -46860,5 +46861,566 @@ window.SFED=(()=>{
   return M;
 })();
 </script>
+<!-- SF SALVAGE TWISTS v1 -->
+<script>
+/* SFSV hulls v1: proper broken ships in place of the dead pirate gunship that stood in for every wreck.
+   Three kinds, built from code, baked into one mesh each: a freighter that snapped in two, a warship with its decks laid open, an alien ribbed hull.
+   SFSVH.hull(kind,seed) gives a group about 200 long, nose toward +x. */
+(function(){
+  if(window.SFSVH) return;
+  const H=window.SFSVH={v:1}, lin=c=>new THREE.Color(c).convertSRGBToLinear();
+  const rng=s=>()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  let tex=null;
+  /* worn plating: panels, seams, rivets, scorch marks */
+  function plates(){ if(tex) return tex; const S=512, c=document.createElement("canvas"); c.width=c.height=S; const g=c.getContext("2d"), r=rng(77); g.fillStyle="#b4b4b4"; g.fillRect(0,0,S,S);
+    const cut=(x,y,w,h,d)=>{ if(d>0&&(w>70||h>70||r()<.45)){ if(w>h){ const k=Math.round(w*(.3+r()*.4)); cut(x,y,k,h,d-1); cut(x+k,y,w-k,h,d-1); } else { const k=Math.round(h*(.3+r()*.4)); cut(x,y,w,k,d-1); cut(x,y+k,w,h-k,d-1); } return; }
+      const v=Math.round(150+r()*85); g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(x,y,w,h); g.fillStyle="rgba(255,255,255,.22)"; g.fillRect(x,y,w,2); g.fillStyle="rgba(0,0,0,.62)"; g.fillRect(x,y+h-3,w,3); g.fillRect(x+w-3,y,3,h);
+      if(w>34&&h>34){ g.fillStyle="rgba(0,0,0,.4)"; for(let q=9;q<w-6;q+=13){ g.fillRect(x+q,y+6,2,2); g.fillRect(x+q,y+h-10,2,2); } if(r()<.3){ g.fillStyle="rgba(20,20,20,.75)"; for(let q=0;q<4;q++) g.fillRect(x+w*.25,y+h*(.3+q*.11),w*.5,3); } } };
+    cut(0,0,S,S,7);
+    for(let k=0;k<26;k++){ const x=r()*S,y=r()*S,q=14+r()*60, G=g.createRadialGradient(x,y,1,x,y,q); G.addColorStop(0,"rgba(12,9,7,.75)"); G.addColorStop(.5,"rgba(26,18,12,.35)"); G.addColorStop(1,"rgba(30,20,12,0)"); g.fillStyle=G; g.fillRect(x-q,y-q,q*2,q*2); }
+    for(let k=0;k<70;k++){ g.fillStyle=`rgba(${110+r()*50|0},${60+r()*20|0},30,${.12+r()*.2})`; const x=r()*S,y=r()*S; g.fillRect(x,y,2+r()*4,20+r()*70); }
+    tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.anisotropy=4; tex.encoding=THREE.sRGBEncoding; return tex; }
+  let mHull=null,mShell=null,mGlow=null;
+  const mats=()=>{ if(!mHull){ mHull=new THREE.MeshStandardMaterial({vertexColors:true,map:plates(),roughness:.78,metalness:.42,emissive:lin(0x20262c),emissiveIntensity:.5,side:THREE.DoubleSide}); mShell=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.25,emissive:lin(0x0c2a2a),emissiveIntensity:.6,side:THREE.DoubleSide}); mGlow=new THREE.MeshBasicMaterial({vertexColors:true}); } return [mHull,mShell,mGlow]; };
+  const M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), EU=new THREE.Euler(), P3=new THREE.Vector3(), S3=new THREE.Vector3();
+  /* a bag of parts that becomes one geometry: flat faces, a colour per part, plating laid on by which way a face looks */
+  function bag(){ const P=[],N=[],C=[],U=[]; const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),e=new THREE.Vector3(); let base=null;
+    return {base:m=>{ base=m; }, add(geo,col,x,y,z,rx,ry,rz,sx,sy,sz){ const g=geo.index?geo.toNonIndexed():geo, p=g.attributes.position, k=lin(col); M4.compose(P3.set(x||0,y||0,z||0),Q.setFromEuler(EU.set(rx||0,ry||0,rz||0)),S3.set(sx||1,sy||sx||1,sz||sx||1)); if(base) M4.premultiply(base);
+        for(let i=0;i<p.count;i+=3){ a.fromBufferAttribute(p,i).applyMatrix4(M4); b.fromBufferAttribute(p,i+1).applyMatrix4(M4); c.fromBufferAttribute(p,i+2).applyMatrix4(M4); n.copy(b).sub(a).cross(e.copy(c).sub(a)).normalize(); const X=Math.abs(n.x),Y=Math.abs(n.y),Z=Math.abs(n.z);
+          for(const v of [a,b,c]){ P.push(v.x,v.y,v.z); N.push(n.x,n.y,n.z); C.push(k.r,k.g,k.b); U.push((Y>=X&&Y>=Z?v.x:X>=Z?v.z:v.x)/72,(Y>=X&&Y>=Z?v.z:v.y)/72); } } if(g!==geo) g.dispose(); },
+      make(){ const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(C,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2)); g.computeBoundingSphere(); return g; }, get n(){ return P.length; }}; }
+  const BX=new THREE.BoxGeometry(1,1,1), CY=new THREE.CylinderGeometry(1,1,1,14), CN=new THREE.CylinderGeometry(.62,1,1,16,1,true), TT=new THREE.ConeGeometry(1,1,4), SP=new THREE.IcosahedronGeometry(1,1), RG=new THREE.TorusGeometry(1,.09,6,20), AR=new THREE.TorusGeometry(1,.075,6,16,Math.PI*1.25);
+  const box=(b,c,x,y,z,w,h,d,rx,ry,rz)=>b.add(BX,c,x,y,z,rx,ry,rz,w,h,d);
+  const half=(x,y,z,rx,ry,rz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1));
+  /* a torn end: bent beams and hot edges */
+  function torn(b,g,r,x,y,z,s,dir){ for(let k=0;k<11;k++){ const a=r()*6.283, q=s*(.35+r()*.75), l=s*(.35+r()*.8); b.add(TT,[0x4a4440,0x5c544c,0x35302c][k%3],x+dir*l*.35,y+Math.sin(a)*q*.7,z+Math.cos(a)*q,r()*.7,(r()-.5)*.9,-dir*(1.57+(r()-.5)*.7),1.5+r()*2,l,1.5+r()*2); }
+    for(let k=0;k<7;k++){ const a=r()*6.283,q=s*(.3+r()*.7); box(g,[0xff7a2a,0xffb050,0xd8451a][k%3],x,y+Math.sin(a)*q*.6,z+Math.cos(a)*q,1.6,.8+r()*1.4,3+r()*6,r(),0,0); } }
+  function chips(b,r,n,R,cols){ for(let k=0;k<n;k++){ const a=r()*6.283,q=R*(.5+r()*.7); box(b,cols[k%cols.length],Math.cos(a)*q,(r()-.5)*56,Math.sin(a)*q*.62,3+r()*11,.8+r()*1.6,3+r()*9,r()*3,r()*3,r()*3); } }
+  const BUILD={
+    freighter(r){ const b=bag(), g=bag(), box4=[0xb8703a,0x3f7d86,0x9a9a92,0xb59a48,0x7a4a44,0x55687a];
+      for(const s of [1,-1]){ b.base(half(s*54,s>0?5:-3,s>0?9:-5,s*.18,s*-.16,s*.13)); g.base(half(s*54,s>0?5:-3,s>0?9:-5,s*.18,s*-.16,s*.13));
+        box(b,0x77736c,0,0,0,86,7,9); box(b,0x5b5853,0,8,0,86,2.2,3); box(b,0x5b5853,0,-8,0,86,2.2,3);
+        for(let k=0;k<5;k++){ const x=-36+k*18; box(b,0x6b665f,x,0,0,2.4,30,2.4); box(b,0x6b665f,x,15,0,2.4,2.4,42); box(b,0x6b665f,x,-15,0,2.4,2.4,42); for(const z of [-21,21]) if(r()<.8) box(b,0x6b665f,x,0,z,2.4,30,2.4,(r()-.5)*.25); }
+        for(let k=0;k<4;k++) for(const z of [-13,13]) for(const y of [7,-7]){ if(r()<.3) continue; const f=r()<.2; box(b,box4[r()*6|0],-27+k*18+(f?(r()-.5)*10:0),y+(f?6:0),z+(f?z*.5:0),14.6,12.4,12.6,f?r():0,f?r()*.6:0,f?r()*.5:0); }
+        if(s>0){ box(b,0xaaa498,50,3,0,18,24,30); box(b,0x8d877c,56,12,0,16,12,22,0,0,-.25); box(b,0x99938a,46,20,0,8,14,12); box(b,0x6b665f,45,31,3,1.2,16,1.2,0,0,.4); for(let k=0;k<6;k++) if(r()<.5) box(g,0x7fd4e8,60.4,9,-11+k*4.4,.6,2.6,2.4); box(b,0x3b3733,59.6,-3,0,3,8,20); torn(b,g,r,-45,0,0,17,-1); }
+        else { box(b,0x86807a,-47,0,0,18,26,34); for(const q of [[0,-10],[0,10],[11,0]]){ b.add(CY,0x4e4a46,-58,q[0]-3,q[1],0,0,1.57,6.6,12,6.6); b.add(CN,0x6d6862,-69,q[0]-3,q[1],0,0,-1.57,8.4,13,8.4); } g.add(CY,0x8a3a1a,-64,-3,10,0,0,1.57,4,1,4); torn(b,g,r,45,0,0,17,1); } }
+      b.base(null); g.base(null); chips(b,r,16,95,[0x77736c,0x8d877c,0xb8703a,0x3f7d86]); return {b,g}; },
+    warship(r){ const b=bag(), g=bag(), sh=new THREE.Shape(), sh2=new THREE.Shape(); [[72,0],[40,13],[8,22],[-4,24],[-9,8],[-2,-3],[-10,-12],[-3,-24],[8,-22],[40,-13]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1])); [[10,26],[4,10],[12,-4],[5,-16],[9,-27],[-30,-34],[-66,-30],[-72,-12],[-62,-9],[-62,9],[-72,12],[-66,30],[-30,34]].forEach((p,i)=>i?sh2.lineTo(p[0],p[1]):sh2.moveTo(p[0],p[1]));
+      const ex=(s,d)=>new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:3,bevelSize:3,bevelSegments:1}), f1=ex(sh,8), f2=ex(sh2,12);
+      for(const s of [1,-1]){ const m=half(s>0?30:-26,s>0?6:-3,s>0?-6:4,s>0?.26:-.1,s>0?-.2:.07,s>0?.1:-.05); b.base(m); g.base(m); b.add(s>0?f1:f2,0x7f8790,0,s>0?-4:-6,0,-1.57,0,0); /* the deck stack the break lays open */
+        for(let k=0;k<4;k++) box(b,[0x59606a,0x474d56,0x6a5a4c][k%3],s>0?1:3,-6+k*4.4,0,17+r()*10,1.1,40-k*4,0,0,(r()-.5)*.12);
+        if(s>0){ b.add(f1,0x5f6872,6,7,0,-1.57,0,0,.72,.66,.45); box(b,0x99a2ab,34,10,0,34,3,6); box(b,0x3a3f46,63,1,0,14,3,2.4); for(const z of [-13,13]) box(b,0x8a3f34,24,8,z,20,1.6,2.4,0,z>0?-.33:.33,0); torn(b,g,r,-6,2,0,20,-1); }
+        else { b.add(f2,0x656e78,-4,9,0,-1.57,0,0,.76,.7,.5); box(b,0x8d959e,-34,22,0,24,14,16); box(b,0xa3abb3,-30,33,0,13,9,11); box(b,0x59606a,-40,45,2,1.6,18,1.6,0,0,.5); for(let k=0;k<4;k++) if(r()<.6) box(g,0xffb060,-23.3,33,-4+k*2.7,.5,1.8,1.6); for(const z of [-24,-8,8,24]){ b.add(CN,0x4c5058,-72,-1,z,0,0,-1.57,7,14,7); b.add(CY,0x35393f,-67,-1,z,0,0,1.57,6.4,7,6.4); } for(const z of [-1,1]) box(b,0x6a737d,-58,15,z*31,26,22,2.4,z*.3,0,-.3); torn(b,g,r,8,2,0,22,1); }
+        for(const q of s>0?[[14,12,0]]:[[-10,20,17],[-10,20,-17]]){ b.add(CY,0x4e555e,q[0],q[1],q[2],0,0,0,6.5,5,6.5); box(b,0x3a3f46,q[0]+9,q[1]+2+r()*3,q[2]-2,17,1.6,1.6,0,0,(r()-.5)*.5); if(r()<.6) box(b,0x3a3f46,q[0]+9,q[1]+2,q[2]+2,17,1.6,1.6,0,(r()-.5)*.5,.1); } }
+      b.base(null); g.base(null); chips(b,r,18,95,[0x7f8790,0x59606a,0x8a3f34,0x474d56]); f1.dispose(); f2.dispose(); return {b,g}; },
+    alien(r){ const b=bag(), g=bag(); let x=-88, th=0; const bend=u=>[u*88,Math.sin(u*2.1)*13,Math.cos(u*1.7)*16-10], R=u=>30*Math.pow(Math.max(.05,1-u*u*.86),.62);
+      for(let k=0;k<=15;k++){ const u=-1+k/7.5, p=bend(u), q=R(u); if(k%5!==3) b.add(AR,[0x4d5c58,0x3f4f50,0x5d6a5a][k%3],p[0],p[1],p[2],0,1.57+(r()-.5)*.2,0,q*(1.02+(r()-.5)*.1)); b.add(SP,0x36464a,p[0],p[1]-q*.86,p[2],0,0,0,7,4.6,5); if(k%2) b.add(TT,0x6d7a66,p[0],p[1]+q*1.15,p[2],(r()-.5)*.5,0,.5,2.4,12+r()*10,2.4); g.add(SP,0x38d8c0,p[0],p[1]-q*.6,p[2],0,0,0,2.6,1.4,2.2); }
+      /* what is left of the shell between the ribs */
+      const W=new THREE.CylinderGeometry(1,1,1,7,1,true,0,1.15); for(let k=0;k<22;k++){ const u=-.86+r()*1.72, p=bend(u), q=R(u); if(u>.05&&u<.32) continue; b.add(W,[0x5a6e66,0x46585a,0x6c7a64,0x3a4a4e][k%4],p[0],p[1],p[2],r()*6.28,0,1.57,q*1.03,16+r()*13,q*1.03); } W.dispose();
+      const h=bend(1); b.add(SP,0x52625c,h[0]+4,h[1],h[2],0,0,0,20,12,15); for(const s of [-1,1]){ b.add(TT,0x7c8a72,h[0]+22,h[1]-3,h[2]+s*8,0,s*.35,-1.57,3,26,3); g.add(SP,0x2aa89c,h[0]+13,h[1]+6,h[2]+s*7,0,0,0,2.6); }
+      const t=bend(-1); for(let k=0;k<5;k++) b.add(TT,0x46585a,t[0]-15,t[1]+(k-2)*4,t[2]+(k-2)*7,0,(k-2)*.28,1.57,2.6,30+r()*16,2.6); chips(b,r,11,92,[0x5a6e66,0x46585a,0x6c7a64]); return {b,g}; } };
+  const cache={};
+  H.kinds=["freighter","warship","alien"];
+  H.hull=(kind,seed)=>{ const s=(seed|0)%3, id=kind+s; let q=cache[id]; if(!q){ const o=BUILD[kind](rng(11+s*97+kind.length*13)); q=cache[id]={b:o.b.make(),g:o.g.n?o.g.make():null}; } const m=mats(), G=new THREE.Group(), a=new THREE.Mesh(q.b,kind==="alien"?m[1]:m[0]); G.add(a); if(q.g) G.add(new THREE.Mesh(q.g,m[2])); G.userData.sfsvShared=true; for(const c of G.children){ c.userData.sfrSkip=true; c.userData.shared=true; } return G; };
+  H.bag=bag; H.mats=mats; H.lin=lin; H.parts={BX,CY,CN,TT,SP,RG,AR};
+  /* the wrecks that lie about in every sector: same loot, a real ship each. The worlds keep their own */
+  const w0=buildWreckMesh; let n=0;
+  buildWreckMesh=function(){ if(window.SFP&&SFP.on&&SFP.on()) return w0.apply(this,arguments); n++; const G=H.hull(H.kinds[n%3],n), o=new THREE.Group(); G.scale.setScalar(.8); o.add(G); o.rotation.set(rand(-.35,.35),rand(0,TAU),rand(-.35,.35)); return o; };
+})();
+
+/* SFSV v1: every salvage event gets a twist of its own (Ian, Dec 31 2026: "rework salvage events (with a twist)"). By landmark name (SITES):
+     haul   convoys            cut the cargo pods loose; they trail behind your ship like a train. Weave it past old mines to the lift beam
+     core   burnt ships        cut out the wreck's hot reactor core, tow it to an armoured hold and swing it in: it blows the hold open
+     reef   living reefs       the reef sleeps while you cut. When its eye opens, let go of everything until it closes
+     vault  arks, labs, vaults the security lasers still turn: move with the beams and open the cases between them
+     hulk   graveyards         the dead warship gets up: aliens grow on its hull and steer it. Stay out of its nose beam, cut the growths off
+     nest   silent wrecks      five decks, and something knocks inside. Every deck is one more crate; fly out of the ring to keep them, or cut one more
+   The event keeps its name, saga step, cooldown and "always ends well" rule, and gives about what it gave (four gear crates, six parts); a perfect run
+   adds one better crate and credits. Easy sectors (tiers 0-1): slow, nothing is lost for good, only the shield can be touched. Medium (2-3): mistakes
+   cost loot. Hard (4-6): faster, and they hurt. Needs salvage_hulls.js (SFSVH) before it. */
+(function(){
+  if(window.SFSV||!window.SFSVH) return;
+  const M=window.SFSV={v:1,on:true,stats:[],force:null,forceKind:null};   /* force, forceKind: a test page can pin a difficulty or a kind */
+  const BAND=[{k:"easy",i:0},{k:"mid",i:1},{k:"hard",i:2}];
+  const tierIn=sec=>sec.tier!==undefined?sec.tier:tierOf(sec.idx);
+  const band=sec=>{ if(M.force) return M.force; const T=tierIn(sec); return T<=1?BAND[0]:T<=3?BAND[1]:BAND[2]; };
+  const SITES={
+    haul:["Verdant Convoy Wreck","Foreclosed Convoy Wreck","Caravan Convoy Wreck","Silver Convoy Wreck","Bullion Convoy Wreck","Lost Manifest Convoy","Orbital Convoy Wreck","The Lost Convoy","Contraband Convoy Wreck","The Golden Span","Moonfall Terraces"],
+    core:["Fallen Champion Wreck","Burnt Convoy Wreck","Ashen Convoy Wreck","Protostar Convoy Wreck","Impact Convoy Wreck","Foreman's Wreck","Scorched Convoy Graveyard","Wreck of the Long Dawn"],
+    reef:["Lifebloom Reef","Calm Reef","Glass Reef","Neon Reef Drift","The Living Reef","Bloomspore Reef","Coral Arch Reef"],
+    vault:["Sunken Chapel Wreck","Tranquil Garden Ark","Deepblue Research Lab","Nursery Ring Lab","Lost Navigator's Beacon","Halo Research Ark","Seedvault Ark","Colony Wreck Core","Covert Convoy Wreck"],
+    hulk:["Lost Pilgrim Wreck","Icebound Hulk Graveyard","Hull Graveyard Drift","Hazewreck Graveyard","Target-Drone Wreck","Sunken Fleet Graveyard"],
+    nest:["Quiet Convoy Wreck","Silent Convoy Wreck","Pilgrim Convoy Wreck","Wayward Convoy Wreck","Cryo-Drift Graveyard","Mistbound Fleet Convoy","Umbral Convoy Wreck","Bones of the World-Wyrm"]};
+  const BYNAME={}; for(const k in SITES) for(const n of SITES[k]) BYNAME[n]=k;
+  const kindOf=n=>M.forceKind||BYNAME[n]||(/Reef/.test(n)?"reef":/Ark|Lab|Vault|Beacon/.test(n)?"vault":/Graveyard/.test(n)?"hulk":"haul");
+  const VERB={haul:"HAUL THE CARGO TRAIN",core:"CRACK THE ARMOURED HOLDS",reef:"DON'T WAKE THE REEF",vault:"BEAT THE LASERS",hulk:"STOP THE DEAD SHIP",nest:"ONE MORE DECK?"};
+  const HOW={haul:"Cut the pods loose and pull them to the light beam. Keep the train off the mines!",core:"Cut out the hot core, then swing it into the armoured hold. Get clear before it blows!",
+    reef:"Cut quietly. When the ring turns red, let go of everything until the eye closes!",vault:"Move along with the lasers and open the cases, then cut the tower. Leave the ring and they all seal again!",
+    hulk:"The dead ship is waking up! Stay out of its red beam and cut the alien growths off.",nest:"Something is knocking in there. Cut a deck, then leave the ring to keep your crates, or cut one more!"};
+  M.text=(poi,sec)=>{ const k=kindOf(poi.name), i=band(sec).i; return HOW[k]+(!i?"":k==="haul"?i===2?" One mine destroys your ship.":" Three mines destroy your ship.":k==="reef"?i===2?" The second hit destroys your ship.":" The third hit destroys your ship.":""); };
+  const isSalv=poi=>{ const d=M.on&&POI_EVENTS[poi.name]; return !!d&&d.t==="salvage"; };
+  Object.assign(M,{SITES,BAND,kindOf,band,VERB,HOW});
+
+  /* ---------- small tools ---------- */
+  const lin=SFSVH.lin, css=c=>"#"+c.toString(16).padStart(6,"0"), say=(m,c,s)=>{ try{ toast(m,c||"var(--hud-amber)",s||1.8); }catch(e){} }, RED="var(--hud-red)", GRN="var(--hud-green)";
+  const tone=(f,d,k,type,vol)=>{ try{ SND.tone({f,dur:d,type:type||"sine",vol:vol||.11,delay:k||0}); }catch(e){} }, chime=(L,g)=>L.forEach((f,k)=>tone(f,.28,k*(g||.09)));
+  const tint=(m,c)=>m.color.set(c).convertSRGBToLinear();
+  const add=(c,op)=>new THREE.MeshBasicMaterial({color:lin(c),transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const flat=(c,op)=>new THREE.MeshBasicMaterial({color:lin(c),transparent:true,opacity:op===undefined?.92:op,depthWrite:false,side:THREE.DoubleSide});
+  const std=(c,e,k,r)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:r===undefined?.55:r,metalness:.4,emissive:lin(e||0),emissiveIntensity:k||0});
+  const glow=(c,sz,op)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:lin(c),transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending})); s.scale.set(sz,sz,1); return s; };
+  const msh=(g,m,x,y,z)=>{ const o=new THREE.Mesh(g,m); o.position.set(x||0,y||0,z||0); o.userData.sfrSkip=true; return o; };
+  const hoop=(c,w,op)=>{ const o=msh(new THREE.RingGeometry(1-(w||.06),1,72),flat(c,op)); o.rotation.x=-Math.PI/2; o.renderOrder=4; return o; };
+  const disc=(c,op)=>{ const o=msh(new THREE.CircleGeometry(1,48),add(c,op)); o.rotation.x=-Math.PI/2; o.renderOrder=3; return o; };
+  const shaft=(c,h,op,r)=>msh(new THREE.CylinderGeometry(r||4,(r||4)*2.6,h,10,1,true),add(c,op),0,h/2);
+  const V1=new THREE.Vector3(), V2=new THREE.Vector3(), UPV=new THREE.Vector3(0,1,0);
+  function rope(C,c,r,op){ const m=msh(new THREE.CylinderGeometry(r,r,1,7,1,true),add(c,op)); m.visible=false; C.grp.add(m); return m; }
+  function span(m,x1,h1,y1,x2,h2,y2,w){ m.visible=true; V1.set(x1,h1,y1); V2.set(x2,h2,y2); m.position.copy(V1).add(V2).multiplyScalar(.5); V2.sub(V1); m.scale.set(w||1,Math.max(1,V2.length()),w||1); m.quaternion.setFromUnitVectors(UPV,V2.normalize()); }
+  const D=(a,b)=>dist(a.x,a.y,b.x,b.y), near=(o,r)=>dist(ship.x,ship.y,o.x,o.y)<r, r2=(a,b)=>a+Math.random()*(b-a);
+  const drop=(C,o)=>{ if(o&&o.parent) o.parent.remove(o); };
+  let cur=null; M.cur=()=>cur;
+
+  /* ---------- hits: easy sectors only ever touch the shield ---------- */
+  function hurt(f,o,v){ const C=cur; if(ship.dead||!C||C.safe>0) return false; const h0=ship.hull+ship.shield+(ship.absorb||0); let d=(ship.hullMax+ship.shieldMax*.5)*f; if(C.B.i===0) d=Math.min(d,ship.shield*.6); if(d>.5) damageShip(d,true);
+    C.safe=.7; C.hits++; if(o){ const a=Math.atan2(ship.y-o.y,ship.x-o.x); ship.vx+=Math.cos(a)*(v||160); ship.vy+=Math.sin(a)*(v||160); } return ship.hull+ship.shield+(ship.absorb||0)<h0; }
+  /* a mine on your ship goes straight through the shield, like the giant rock's blast in the mining event (Ian, Jan 1: "at hard you can only take 1 hit and all the dmg is straight to hull").
+     Easy: 16% of the hull, never fatal. Medium: 40%, the third destroys you. Hard: the first destroys you.
+     The reef uses it too (Ian, Jan 1: "dmg straight to hull and 1 free hit 2nd hit kills you"): on hard the second one kills. last = which hit destroys you, [medium, hard]. */
+  function pierce(C,o,v,last,what){ if(ship.dead||C.safe>0) return; const i=C.B.i, n=(C.gh||0)+1, max=ship.hullMax, h0=ship.hull, kill=i?last[i-1]:1e9, end=n>=kill, sh=ship.shield, ab=ship.absorb;
+    ship.shield=0; ship.absorb=0; try{ damageShip(end?1e6:Math.min(max*.1,h0*.2)); } finally { if(!ship.dead){ ship.shield=sh; ship.absorb=ab; } }
+    const a=Math.atan2(ship.y-o.y,ship.x-o.x); ship.vx+=Math.cos(a)*v; ship.vy+=Math.sin(a)*v; C.safe=.7; if(ship.hull>=h0) return;   /* a skill that makes you untouchable counts as a dodge */
+    C.gh=n; C.hits++; if(ship.dead||end) return;
+    /* what is left always covers the hits you can still take */ const f=i?.8/(kill-1):.16;
+    ship.hull=Math.max(h0-max*f,Math.min(h0,max*(i?.08:.12))); say(!i?"HULL HIT! "+what[0]:n+1<kill?"HULL HIT! YOU CAN TAKE ONE MORE":"HULL HIT! THE NEXT "+what[1]+" DESTROYS YOU",RED,2.4); }
+  function boom(o,c,n,big){ spawnParticles(cur.sec,o.x,o.y,o.h||0,c,n||20); try{ spawnShock(cur.sec,o.x,o.y,0,!!big); }catch(e){} }
+  function thud(big){ tone(big?52:80,big?.7:.3,0,"triangle",.2); tone(big?88:130,big?.45:.2,.03,"sawtooth"); }
+
+  /* a spot by the site: u along the ring, v outward; never inside a building, another landmark or off the map */
+  function place(C,u,v,m){ const S=secSize(C.sec), sol=C.sec.solids||[], st=C.sec.station; let a=C.a0+u/C.ring, r=C.ring+v, p;
+    for(let k=0;k<30;k++){ p={x:clamp(C.poi.x+Math.cos(a)*r,600,S-600),y:clamp(C.poi.y+Math.sin(a)*r,600,S-600)};
+      if(!sol.some(w=>!w.ring&&dist(p.x,p.y,w.x,w.y)<w.r+(m||190))&&!(st&&dist(p.x,p.y,st.x,st.y)<1900)&&!(C.sec.pois||[]).some(q=>q!==C.poi&&D(p,q)<Math.min(1100,(q.size||300)*.8))) break; a+=(k%2?1:-1)*(k+1)*.055; r+=25; }
+    return p; }
+
+  /* on the worlds you land on: is a spot clear of the buildings, and a shove out of one */
+  const clear=(C,p,m)=>!(C.sec.solids||[]).some(w=>!w.ring&&dist(p.x,p.y,w.x,w.y)<w.r+m);
+  function shove(C,o,m){ for(const w of C.sec.solids||[]) if(!w.ring){ const d=dist(o.x,o.y,w.x,w.y), R=w.r+m; if(d<R){ const k=d>1?R/d:1; o.x=w.x+(o.x-w.x)*k+(d>1?0:R); o.y=w.y+(o.y-w.y)*k; o.vx*=.3; o.vy*=.3; } } }
+
+  /* ---------- the loot: what the four old wrecks held, shared out over the steps of the event ---------- */
+  function pay(C,p){ const j=C.ok++, n=C.n, S=C.sec.drops, at=(q)=>({x:p.x+rand(-q,q),y:p.y+rand(-q,q)}); const part=(k,q)=>Math.floor((k+1)*q/n)-Math.floor(k*q/n);
+    for(let k=part(j,4);k>0;k--) S.push({...at(24),kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],lootTier(C.sec,+1),1.4,null,lootRarityCap(C.sec))});
+    for(let k=part(j,6);k>0;k--) S.push({...at(44),kind:"comp",comp:window.sfPartDrop?sfPartDrop(C.sec):pick(Object.keys(COMPS))});
+    addXp("explore",Math.round(120/n)); C.paid++; }
+  /* several at once: credits on top */
+  function streak(C,n){ if(n<3) return; C.sec.drops.push({x:ship.x,y:ship.y,kind:"credits",credits:Math.round((60+(C.sec.danger||0)*45)*(n-2)*n/4)}); say(n+" AT ONCE! BONUS CREDITS",GRN,1.8); }
+  function prize(C){ const p={x:ship.x,y:ship.y}; C.sec.drops.push({x:p.x+20,y:p.y,kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],lootTier(C.sec,+1),2,null,lootRarityCap(C.sec))}); C.sec.drops.push({x:p.x-20,y:p.y,kind:"credits",credits:150+(C.sec.danger||0)*120}); addXp("explore",40); }
+
+  /* ---------- a spot to cut: hold the mining laser on it and its ring fills up ---------- */
+  function spot(C,p,secs,o){ o=o||{}; const g=new THREE.Group(), col=o.col||0xffb84d, rate=ship.minerS&&ship.minerS.rate>0?ship.minerS.rate:1.35;
+    const w={svt:1,ev:true,alive:true,respawnAt:Infinity,mesh:null,x:p.x,y:p.y,h:o.h||0,r:o.r||42,g,col}; w.n0=w.left=Math.max(1,Math.round(secs*Math.sqrt(1.35*rate))); 
+    w.gl=glow(col,o.gs||230,.6); w.sh=shaft(col,o.sh||420,.32,3.5); w.back=msh(new THREE.RingGeometry(.86,1,48),flat(0x0a1a22,.7)); w.arc=msh(new THREE.RingGeometry(.84,1.02,48),flat(0x7dffb0,.95)); for(const q of [w.back,w.arc]){ q.rotation.x=-Math.PI/2; q.scale.setScalar(o.rr||62); q.position.y=6; g.add(q); } w.back.renderOrder=4; w.arc.renderOrder=5; w.arc.geometry.setDrawRange(0,0);
+    g.add(w.gl,w.sh); if(o.body) g.add(o.body); w.body=o.body; g.position.set(p.x,w.h,p.y); C.grp.add(g); C.spots.push(w); on(C,w,o.on!==false); return w; }
+  function on(C,w,yes){ const L=C.sec.wrecks, i=L.indexOf(w); w.on=!!yes; if(yes&&i<0) L.push(w); if(!yes&&i>=0) L.splice(i,1); w.gl.visible=w.sh.visible=w.back.visible=w.arc.visible=!!yes; }
+  const moveTo=(w,x,y)=>{ w.x=x; w.y=y; w.g.position.set(x,w.h,y); };
+  const undo=w=>{ w.left=w.n0; w.arc.geometry.setDrawRange(0,0); };
+  function gone(C,w){ on(C,w,false); w.alive=false; w.g.visible=false; drop(C,w.g); const i=C.spots.indexOf(w); if(i>=0) C.spots.splice(i,1); }
+  /* called by the game's own laser, one bite at a time; the ring round the spot fills smoothly in between */
+  const fill=w=>{ const k=miningTarget===w?Math.min(1,ship.mineTick||0):0; w.arc.geometry.setDrawRange(0,Math.round(clamp(1-(w.left-k)/w.n0,0,1)*48)*6); };
+  M.cut=(sec,w)=>{ const C=cur; if(!C||w.left<=0) return; w.left--; C.bit=w; spawnParticles(sec,w.x+rand(-14,14),w.y+rand(-14,14),w.h,"#ffd9a0",5); try{ SND.mineChunk(); }catch(e){} if(w.left<=0){ on(C,w,false); w.done=true; try{ SND.rockBreak(); }catch(e){} } };
+  function nearest(L){ let b=null,m=1e9; for(const o of L){ const q=near(o,1e9)?dist(ship.x,ship.y,o.x,o.y):1e9; if(q<m){ m=q; b=o; } } return b; }
+
+  /* cargo pods and crates, one look for all of them */
+  const POD=[0xc8783c,0x3f8f9a,0xb9a14e,0x8d8f96];
+  let pm=null; const podMat=()=>{ if(!pm){ pm=SFSVH.mats()[0].clone(); pm.metalness=.12; pm.roughness=.6; pm.color.setScalar(1.7); pm.emissiveIntensity=.9; } return pm; };
+  function pod(k,s){ const B=SFSVH.bag(), P=SFSVH.parts, c=POD[k%4]; B.add(P.BX,c,0,0,0,0,0,0,46,24,26); B.add(P.BX,0x2c3034,0,0,0,0,0,0,40,26.5,20); for(const x of [-17,0,17]) B.add(P.BX,0x6d7074,x,0,0,0,0,0,3.4,27,29); for(const x of [-24,24]) B.add(P.BX,0x4a4d52,x,0,0,0,0,0,3,18,20);
+    const G=new THREE.Group(), m=msh(B.make(),podMat()); G.add(m); for(const z of [-13.4,13.4]) G.add(msh(new THREE.BoxGeometry(26,3,.8),new THREE.MeshBasicMaterial({color:lin(0x8ff0ff)}),0,4,z)); G.scale.setScalar(s||1); return G; }
+  function lump(kind,seed,s){ const G=SFSVH.hull(kind,seed); G.scale.setScalar(s); return G; }
+
+  /* ---------- the six kinds: set up, one step (returns where to go next), what the bar says ---------- */
+  const K=M.K={};
+
+  /* ===== the cargo train ===== */
+  K.haul={ secs:[260,190,170],
+    init(C){ const i=C.B.i; C.n=[5,6,7][i]; C.pods=[]; C.train=[]; C.trail=[]; C.mines=[]; C.best=0;
+      const L=C.lift=place(C,(Math.random()<.5?-1:1)*r2(650,850),900), g=new THREE.Group(); C.lr=[230,205,190][i]; C.lg=[hoop(0x58e8ff,.05,.95),disc(0x58e8ff,.16),shaft(0x58e8ff,1700,.3,15)]; C.lg[0].scale.setScalar(C.lr); C.lg[1].scale.setScalar(C.lr); g.add(...C.lg); g.position.set(L.x,-6,L.y); C.grp.add(g); C.lift.g=g;
+      /* the convoy itself: three broken freighters, pods still clamped to them */
+      const H=[-1,0,1].map(k=>{ const p=place(C,k*820+r2(-90,90),k?r2(40,260):-90), G=lump("freighter",k+1,2); G.position.set(p.x,-120,p.y); G.rotation.set(r2(-.15,.15),r2(0,TAU),r2(-.15,.15)); C.grp.add(G); return p; });
+      for(let k=0;k<C.n;k++){ const h=H[k%3]; let p; for(let q=0;q<40;q++){ const a=r2(0,TAU), d=r2(150,270+q*9); p={x:h.x+Math.cos(a)*d,y:h.y+Math.sin(a)*d}; if(!C.pods.some(o=>D(o,p)<130)&&D(p,L)>C.lr+130&&clear(C,p,120)) break; } const b=pod(k); b.rotation.y=r2(0,TAU); C.pods.push(spot(C,p,[1,1.3,1.5][i],{body:b,r:40,rr:56})); }
+      for(let k=0;k<[3,5,7][i];k++) mine(C,1); },
+    tick(C,dt){ const i=C.B.i, sec=C.sec, L=C.lift, T=C.trail; let go=null;
+      /* where the ship has been: the pods ride along it */
+      if(!T.length||dist(T[0].x,T[0].y,ship.x,ship.y)>9){ T.unshift({x:ship.x,y:ship.y}); if(T.length>140) T.pop(); }
+      for(const w of C.pods.slice()) if(w.done){ const b=w.body; b.position.set(0,0,0); drop(C,b); C.grp.add(b); C.pods.splice(C.pods.indexOf(w),1); C.train.push({b,x:w.x,y:w.y,a:b.rotation.y,rope:rope(C,0x7fe8ff,1.8,.75)}); gone(C,w); tone(392*Math.pow(2,Math.min(10,C.train.length*2)/12),.2); C.best=Math.max(C.best,C.train.length); }
+      /* lost pods drift off, catch on the debris and have to be cut free again (Ian, Jan 1). On medium and hard they drift away for good after a while; the clock stops while you cut */
+      for(const o of C.loose=C.loose||[]){ o.x+=o.vx*dt; o.y+=o.vy*dt; o.vx*=Math.pow(.25,dt); o.vy*=Math.pow(.25,dt); o.a+=dt*2.4; shove(C,o,110); o.b.position.set(o.x,0,o.y); o.b.rotation.y=o.a;
+        if((o.wait-=dt)<=0){ o.hit=1; drop(C,o.b); o.b.position.set(0,0,0); const w=spot(C,o,[1,1.3,1.5][i],{body:o.b,r:40,rr:56}); w.life=[1e9,40,28][i]; C.pods.push(w); } }
+      for(const w of C.pods.slice()) if(w.life!==undefined&&!w.done){ if(miningTarget!==w) w.life-=dt; w.body.visible=w.life>5||Math.sin(C.t*16)>0; if(w.life<=0){ C.pods.splice(C.pods.indexOf(w),1); spawnParticles(C.sec,w.x,w.y,0,"#ffb84d",16); gone(C,w); C.lost++; tone(170,.3,0,"triangle"); say("A POD DRIFTED AWAY",RED,1.4); } }
+      C.loose=C.loose.filter(o=>!o.hit);
+      /* the train */
+      let px=ship.x, py=ship.y; C.train.forEach((c,k)=>{ let need=74+k*60, x=ship.x, y=ship.y; for(let q=0;q<T.length;q++){ const s=dist(x,y,T[q].x,T[q].y); if(s>=need){ const f=need/Math.max(1,s); x+=(T[q].x-x)*f; y+=(T[q].y-y)*f; need=0; break; } need-=s; x=T[q].x; y=T[q].y; }
+        const f=Math.min(1,dt*9); c.x+=(x-c.x)*f; c.y+=(y-c.y)*f; const a=Math.atan2(py-c.y,px-c.x); /* the first cars hang lower, so they never block the view of your ship */ const h=-14-10*Math.min(2,k)+3*Math.sin(C.t*2.4+k); c.b.position.set(c.x,h,c.y); c.b.rotation.y=-a; span(c.rope,px,k?C.ph:-6,py,c.x,h,c.y); C.ph=h; px=c.x; py=c.y; });
+      /* mines: a red eye in a spiked ball. Easy ones sit still, medium ones circle, hard ones creep after the train */
+      for(const m of C.mines.slice()){ m.t+=dt; /* a mine never sits on a pod you still have to cut: it drifts off */ if(i<2) for(const w of C.pods){ const d=dist(w.x,w.y,m.x0,m.y0); if(d<[250,340][i]&&d>1){ m.x0+=(m.x0-w.x)/d*45*dt; m.y0+=(m.y0-w.y)/d*45*dt; } } if(i===0){ m.x=m.x0; m.y=m.y0; } if(i===1){ m.x=m.x0+Math.cos(m.t*.5+m.ph)*110; m.y=m.y0+Math.sin(m.t*.5+m.ph)*110; } else if(i===2){ const q=C.train.length?nearest([...C.train,ship].map(o=>o)):ship, tgt=C.train.reduce((b,o)=>D(o,m)<D(b,m)?o:b,ship), d=D(tgt,m); if(d<540&&d>5){ m.x+=(tgt.x-m.x)/d*55*dt; m.y+=(tgt.y-m.y)/d*55*dt; } }
+        m.g.position.set(m.x,0,m.y); m.g.children[0].rotation.y+=dt*.7; const pulse=.5+.5*Math.sin(m.t*5); m.gl.material.opacity=.3+.4*pulse; m.g.scale.setScalar(Math.min(1,m.t*1.5+.1));
+        if(m.t<1) continue; const R=m.r, hitShip=near(m,R), k=C.train.findIndex(c=>D(c,m)<R-8);
+        if(hitShip||k>=0){ C.mines.splice(C.mines.indexOf(m),1); drop(C,m.g); boom(m,"#ff6a3a",34,true); thud(); if(hitShip) pierce(C,m,190,[3,1],["STAY CLEAR OF THE MINES","MINE"]); C.touched=1;
+          /* the train breaks at the pod that was hit; if the ship was hit, the back half comes loose */
+          const from=k>=0?k:Math.floor(C.train.length/2), cut=C.train.splice(from); for(const c of cut){ drop(C,c.rope); const a=Math.atan2(c.y-m.y,c.x-m.x)+r2(-.7,.7), v=r2(150,280); C.loose.push({b:c.b,x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:c.a||0,wait:1.1}); } if(cut.length) say("THE TRAIN BROKE! CUT THE PODS FREE AGAIN",RED,2); C.again=[9,8,6][i]; } }
+      if(C.again>0&&(C.again-=dt)<=0) mine(C);
+      /* the light beam takes them up one by one */
+      C.lg[1].material.opacity=.13+.07*Math.sin(C.t*3); C.lg[2].material.opacity=(.22+.08*Math.sin(C.t*2))*clamp((dist(ship.x,ship.y,L.x,L.y)-250)/500,.12,1);
+      if(C.train.length&&near(L,C.lr)&&!C.up){ C.up=C.train.splice(0); C.ut=0; for(const c of C.up) drop(C,c.rope); C.run=C.up.length; if(C.run===C.n) C.perfect=1; streak(C,C.run); }
+      if(C.up){ C.ut-=dt; if(C.ut<=0&&C.up.length){ C.ut=.2; const c=C.up.shift(); C.fly=C.fly||[]; C.fly.push({b:c.b,x:c.x,y:c.y,t:0}); pay(C,{x:ship.x,y:ship.y}); tone(523*Math.pow(2,C.ok*2/12),.22); } if(!C.up.length) C.up=null; }
+      for(const f of (C.fly||[]).slice()){ f.t+=dt; const u=Math.min(1,f.t*1.4); f.x+=(L.x-f.x)*Math.min(1,dt*5); f.y+=(L.y-f.y)*Math.min(1,dt*5); f.b.position.set(f.x,u*u*1500,f.y); f.b.rotation.y+=dt*7; if(u>=1){ drop(C,f.b); C.fly.splice(C.fly.indexOf(f),1); } }
+      const left=C.pods.length+C.loose.length; if(!left&&!C.train.length&&!C.up&&!(C.fly||[]).length) C.over=1;
+      if(C.pods.length) go=nearest(C.pods); if(!left||(C.train.length>=C.n)) go=C.train.length?L:go; return go; },
+    bar:C=>C.ok+" OF "+C.n+(C.train.length?"":" SAVED")+(C.train.length?" · "+C.train.length+" IN TOW":"")+(C.lost?" · "+C.lost+" LOST":"")};
+  function mine(C,first){ const i=C.B.i; let p; for(let k=0;k<30;k++){ p=place(C,r2(-1050,1050),r2(-60,430)); if(D(p,C.lift)>C.lr+190&&!near(p,first?[330,520,720][i]:[560,640,820][i])&&!C.pods.some(q=>D(p,q)<190)&&!C.mines.some(q=>D(p,q)<260)&&!C.train.some(q=>D(p,q)<360)) break; if(k===29) return; }
+    const g=new THREE.Group(), b=new THREE.Group(), body=std(0x3a3f46,0xff3020,.12,.6); b.add(msh(new THREE.IcosahedronGeometry(24,1),body)); for(const v of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[.7,.7,0],[-.7,-.7,0],[0,.7,.7],[0,-.7,-.7],[.7,0,-.7],[-.7,0,.7]]){ const s=msh(new THREE.CylinderGeometry(1.4,3.6,18,6),body); V1.set(v[0],v[1],v[2]).normalize(); s.position.copy(V1).multiplyScalar(30); s.quaternion.setFromUnitVectors(UPV,V1); b.add(s); }
+    const R=[82,88,92][i], gl=glow(0xff3020,190,.6), rg=hoop(0xff3b30,.05,.85), ds=disc(0xff3b30,.13); rg.scale.setScalar(R); ds.scale.setScalar(R); g.add(b,gl,rg,ds); C.grp.add(g); C.mines.push({x:p.x,y:p.y,x0:p.x,y0:p.y,ph:0,t:0,r:R,g,gl}); }
+
+  /* ===== hot cores ===== */
+  K.core={ secs:[260,185,170],
+    init(C){ const i=C.B.i; C.n=[3,4,5][i]; const p=C.p=place(C,0,330,330), S=lump("warship",1,2.7); S.position.set(p.x,-70,p.y); S.rotation.set(.12,r2(0,TAU),-.1); C.grp.add(S); C.S=S; C.tether=rope(C,0xffa040,2.6,.85); C.R=disc(0xff3b30,.2); C.Rr=hoop(0xff3b30,.035,.95); C.R.visible=C.Rr.visible=false; C.grp.add(C.R,C.Rr); C.side=Math.random()<.5?1:-1; C.br=[300,340,380][i]; this.next(C); },
+    /* the next armoured hold, always on another side */
+    next(C){ const i=C.B.i, d=[640,860,980][i]; C.side*=-1; let p; for(let k=0;k<14;k++){ const a=C.a0+C.side*r2(.5,1.75), q={x:C.p.x+Math.cos(a)*d,y:C.p.y+Math.sin(a)*d}; const S=secSize(C.sec); p={x:clamp(q.x,600,S-600),y:clamp(q.y,600,S-600)}; if(D(p,C.poi)>C.half+230&&!(C.sec.solids||[]).some(w=>!w.ring&&D(p,w)<w.r+200)&&D(p,C.p)>d*.8) break; }
+      const B=SFSVH.bag(), P=SFSVH.parts, g=new THREE.Group(); B.add(P.CY,0x59626b,0,0,0,0,0,1.57,62,170,62); for(const x of [-86,-43,0,43,86]) B.add(P.RG,0x8d969e,x,0,0,0,1.57,0,66,66,40); for(const s of [-1,1]){ B.add(P.CY,0x3a4148,s*92,0,0,0,0,1.57,50,18,50); for(let k=0;k<8;k++) B.add(P.BX,k%2?0xd8a020:0x23262a,s*103,Math.sin(k*.785)*40,Math.cos(k*.785)*40,-k*.785,0,0,5,24,14); } const m=msh(B.make(),SFSVH.mats()[0]); g.add(m); const l=glow(0x58e8ff,430,.4), sh=shaft(0x58e8ff,620,.34,6), rg=hoop(0x58e8ff,.05,.9); rg.scale.setScalar(150); g.add(l,sh,rg); g.rotation.y=r2(0,TAU); g.position.set(p.x,0,p.y); C.grp.add(g); C.H={x:p.x,y:p.y,g,l,sh,rg,a:r2(0,TAU)}; this.grow(C); },
+    grow(C){ const i=C.B.i, a=r2(0,TAU), g=new THREE.Group(); g.add(msh(new THREE.IcosahedronGeometry(27,2),new THREE.MeshBasicMaterial({color:lin(0xffb060)}))); const c=std(0x3f4347,0,0,.5); for(let k=0;k<3;k++){ const t=msh(new THREE.TorusGeometry(35,4,6,22),c); t.rotation.set(k*1.05,k*.9,0); g.add(t); } C.cs=spot(C,{x:C.p.x+Math.cos(a)*120,y:C.p.y+Math.sin(a)*120},[1.6,2,2.2][i],{body:g,col:0xff8a30,r:46,gs:330,rr:74}); C.hot=null; },
+    tick(C,dt){ const i=C.B.i, sec=C.sec, H=C.H; C.S.rotation.z=-.1+.015*Math.sin(C.t); if(H){ H.g.rotation.y+=dt*.12; H.rg.scale.setScalar(150+10*Math.sin(C.t*4)); H.sh.material.opacity=C.stuck?0:.34*clamp((dist(ship.x,ship.y,H.x,H.y)-260)/400,0,1); if(i===2&&!C.stuck){ H.x+=Math.cos(H.a)*42*dt; H.y+=Math.sin(H.a)*42*dt; if(D(H,C.p)>1250||D(H,C.p)<560||D(H,C.poi)<C.half+200) H.a+=Math.PI*.7; H.g.position.set(H.x,0,H.y); } }
+      if(C.cs&&C.cs.done){ const b=C.cs.body; drop(C,b); C.grp.add(b); C.hot={b,x:C.cs.x,y:C.cs.y,vx:0,vy:0,t:0,fuse:[19,13.5,10.5][i],gl:glow(0xff8a30,300,.8)}; C.grp.add(C.hot.gl); gone(C,C.cs); C.cs=null; tone(220,.4,0,"sawtooth"); tone(440,.2,.1); if(!C.told){ C.told=1; say("HOT CORE! SWING IT INTO THE HOLD","var(--hud-amber)",2.4); } }
+      const o=C.hot; if(o){ o.t+=dt; const k=o.t/o.fuse, d=dist(ship.x,ship.y,o.x,o.y);
+        if(!C.stuck){ if(d>120){ const f=(d-120)*7.5, ux=(ship.x-o.x)/d, uy=(ship.y-o.y)/d; o.vx+=ux*f*dt; o.vy+=uy*f*dt; } const q=Math.pow(.3,dt); o.vx*=q; o.vy*=q; o.x+=o.vx*dt; o.y+=o.vy*dt; if(d>1100){ o.x=ship.x; o.y=ship.y; } span(C.tether,ship.x,-4,ship.y,o.x,o.h||0,o.y,1+.3*Math.sin(C.t*20));
+          if((o.tk=(o.tk||0)-dt)<=0){ o.tk=Math.max(.1,.7*(1-k)); tone(500+700*k,.05,0,"square"); }
+          if(H&&D(o,H)<150){ C.stuck=[2.4,2,1.6][i]; C.s0=C.stuck; o.dx=o.x-H.x; o.dy=o.y-H.y; C.tether.visible=false; tone(180,.12,0,"square"); tone(330,.25,.1); C.R.position.set(H.x,-4,H.y); C.Rr.position.set(H.x,-3,H.y); C.R.visible=C.Rr.visible=true; C.Rr.scale.setScalar(C.br); }
+          else if(k>=1){ /* too slow: it goes off on the line */ C.tether.visible=false; const p={x:o.x,y:o.y}; drop(C,o.b); drop(C,o.gl); C.hot=null; boom(p,"#ffb050",50,true); thud(1); C.burnt=1; if(near(p,280)) hurt([.2,.32,.45][i],p,300); say(i===2?"TOO LATE! THAT HOLD IS GONE":"TOO LATE! CUT ANOTHER CORE",RED,2); if(i===2){ C.lost++; drop(C,H.g); C.H=null; C.wait=1.4; } else C.regrow=1.4; } }
+        if(C.hot){ /* on the line it hangs low and its glow fades near the camera, so you can still see */ o.h=(o.h||0)+((C.stuck?0:-26)-(o.h||0))*Math.min(1,dt*3); const cd=camera.position.distanceTo(V1.set(o.x,o.h,o.y)); o.b.position.set(o.x,o.h,o.y); o.gl.material.opacity=.8*clamp((cd-230)/420,.1,1); o.b.rotation.x+=dt*(2+6*k); o.b.rotation.y+=dt*3; const s=1+.16*k*Math.sin(C.t*(10+26*k)); o.b.scale.setScalar(s); tint(o.b.children[0].material,k>.66?0xfff4e0:k>.33?0xffd080:0xffa050); o.gl.position.set(o.x,o.h,o.y); o.gl.scale.setScalar(240+140*k); } }
+      if(C.stuck){ C.stuck-=dt; o.x=H.x+o.dx*.6; o.y=H.y+o.dy*.6; const k=1-C.stuck/C.s0; C.R.scale.setScalar(Math.max(1,C.br*k)); if((C.bt=(C.bt||0)-dt)<=0){ C.bt=.26-.16*k; tone(400+600*k,.05,0,"square"); }
+        if(C.stuck<=0){ C.stuck=0; C.R.visible=C.Rr.visible=false; const p={x:H.x,y:H.y}; drop(C,o.b); drop(C,o.gl); C.hot=null; drop(C,H.g); C.H=null; if(near(p,C.br)){ C.burnt=1; hurt([.2,.32,.45][i],p,360); } boom(p,"#ffc070",70,true); boom(p,"#58e8ff",26); thud(1); pay(C,p); chime([523,659,784]); C.wait=1; } }
+      if(C.regrow>0&&(C.regrow-=dt)<=0) this.grow(C); if(C.wait>0&&(C.wait-=dt)<=0){ if(C.ok+C.lost>=C.n){ if(C.ok>=C.n&&!C.burnt) C.perfect=1; C.over=1; } else this.next(C); }
+      if(C.stuck) return {x:H.x+(ship.x-H.x)*9,y:H.y+(ship.y-H.y)*9,away:1}; return C.hot?H:C.cs; },
+    bar:C=>C.stuck?"GET CLEAR!":C.hot?"HOT CORE · "+Math.max(0,Math.ceil(C.hot.fuse-C.hot.t))+" S":C.ok+" OF "+C.n+" HOLDS"+(C.lost?" · "+C.lost+" LOST":"")};
+
+  /* ===== the sleeping reef ===== */
+  const REEFC=n=>/Glass/.test(n)?0x9fe8ff:/Neon/.test(n)?0xff5ad8:/Bloom/.test(n)?0xffb0e0:/Calm/.test(n)?0x7dffc8:/Living/.test(n)?0xc8ff6a:0x6affd0;
+  K.reef={ secs:[250,190,175],
+    init(C){ const i=C.B.i, col=C.col=REEFC(C.poi.name); C.n=[4,5,6][i]; C.nodes=[];
+      for(let k=0;k<C.n;k++){ const p=place(C,(k-(C.n-1)/2)*400+r2(-70,70),r2(-30,330)), g=new THREE.Group(), stem=std(0x2e4a44,col,.1,.7), sk=std(0x9a5a78,col,.25,.45); for(let j=0;j<9;j++){ const a=j/9*TAU, q=j<3?14:34, s=j<3?20:r2(9,15); const b=msh(new THREE.SphereGeometry(s,12,9),j<3?sk:stem,Math.cos(a)*q,j<3?8:-8,Math.sin(a)*q); b.scale.y=j<3?1.35:.8; g.add(b); } for(let j=0;j<7;j++){ const a=j/7*TAU+.3, t=msh(new THREE.CylinderGeometry(1,4,52,6),stem,Math.cos(a)*42,16,Math.sin(a)*42); t.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6); g.add(t); g.add(msh(new THREE.SphereGeometry(4.6,8,6),new THREE.MeshBasicMaterial({color:lin(col)}),Math.cos(a)*57,40,Math.sin(a)*57)); } C.nodes.push(spot(C,p,[3.2,3.8,4.4][i],{body:g,col,r:48,rr:78,gs:260})); }
+      /* the eye over the reef */
+      const E=C.E=new THREE.Group(), skin=std(0x2c3a3c,col,.1,.6); C.eh=clamp(C.half*.45,170,420); E.add(C.ball=new THREE.Group()); C.ball.add(msh(new THREE.SphereGeometry(100,28,20),std(0xf2e6c8,0xffb060,.3,.25))); C.iris=msh(new THREE.CircleGeometry(56,32),new THREE.MeshBasicMaterial({color:lin(0xff4a20)}),101,0,0); C.iris.rotation.y=Math.PI/2; C.pup=msh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x050203}),103,0,0); C.pup.rotation.y=Math.PI/2; C.pup.scale.set(13,50,1); C.ball.add(C.iris,C.pup); C.lids=[1,-1].map(s=>{ const l=msh(new THREE.SphereGeometry(125,26,12,0,TAU,0,Math.PI/2),skin); l.rotation.x=s>0?0:Math.PI; const h=new THREE.Group(); h.add(l); h.s=s; E.add(h); return h; }); for(let k=0;k<12;k++){ const a=k/12*TAU, t=msh(new THREE.ConeGeometry(9,90,6),skin,0,Math.sin(a)*138,Math.cos(a)*138); t.rotation.x=Math.PI/2-a; E.add(t); } E.add(C.eg=glow(0xff4020,620,0)); C.grp.add(E);
+      { const a=C.a0, r=Math.max(120,C.ring-330); E.position.set(C.poi.x+Math.cos(a)*r,C.eh,C.poi.y+Math.sin(a)*r); } C.ex=E.position.x; C.ey=E.position.z;
+      C.beam=rope(C,0xff3020,34,.16); C.me=hoop(0x58ffb0,.045,.9); C.me.scale.setScalar(96); C.md=disc(0xff3020,0); C.md.scale.setScalar(96); C.grp.add(C.me,C.md); C.st="sleep"; C.sT=[5,3.6,3][i]; C.open=0; C.whip=[0,1,2].map(()=>rope(C,col,5,.9)); C.wt=0; },
+    tick(C,dt){ const i=C.B.i; C.sT-=dt; const st=C.st;
+      if(C.sT<=0){ if(st==="sleep"){ C.st="stir"; C.s0=C.sT=[1.9,1.35,.95][i]; C.fake=i===2&&Math.random()<.28; tone(196,.5,0,"triangle",.16); tone(233,.5,.25,"triangle",.16); }
+        else if(st==="stir"){ if(C.fake){ C.st="sleep"; C.sT=r2(1.6,4); } else { C.st="look"; C.sT=r2([1.7,1.9,2.1][i],[2.1,2.8,3.4][i]); C.got=0; C.gr=[.55,.3,.2][i]; tone(110,.6,0,"sawtooth",.16); } }
+        else { C.st="sleep"; C.sT=r2([4.5,2.8,2.2][i],[8,6.2,5.6][i]); tone(330,.2); tone(262,.3,.12); } }
+      const look=C.st==="look", stir=C.st==="stir", still=!(communeThrusting()||keys.KeyF||keys.Space||keys.KeyA&&0||ship.warping);
+      /* let go and the ship settles at once, so holding still only means hands off */
+      if((look||stir)&&!communeThrusting()){ const k=Math.pow(.03,dt); ship.vx*=k; ship.vy*=k; }
+      const want=look?1:stir?.22+.12*Math.sin(C.t*18):0; C.open+=(want-C.open)*Math.min(1,dt*(look?14:7)); C.lids.forEach(h=>{ h.rotation.z=h.s*C.open*1.15; h.position.y=h.s*C.open*10; }); C.E.rotation.y=-Math.atan2(ship.y-C.ey,ship.x-C.ex); C.E.position.y=C.eh+12*Math.sin(C.t*.9); C.eg.material.opacity=.7*C.open; C.pup.scale.set(look?20:9,50,1);
+      const far=dist(ship.x,ship.y,C.ex,C.ey)>2600; C.beam.visible=false; if(look&&!far){ span(C.beam,C.ex,C.E.position.y,C.ey,ship.x,0,ship.y,1.2+.1*Math.sin(C.t*9)); }
+      C.me.position.set(ship.x,-4,ship.y); C.md.position.set(ship.x,-5,ship.y); C.me.visible=!far; tint(C.me.material,look?0xff2a20:stir?0xffc030:0x58ffb0); C.me.material.opacity=look?.95:stir?.5+.5*Math.sin(C.t*20):.45; C.me.scale.setScalar(look?90+8*Math.sin(C.t*24):96); C.md.material.opacity=look?.3:stir?.12:0;
+      if(stir&&(C.tk=(C.tk||0)-dt)<=0){ C.tk=.24; tone(420+240*(1-C.sT/C.s0),.06,0,"square"); }
+      if(look&&!C.got&&!far&&!ship.dead){ C.gr-=dt; if(C.gr<=0&&!still){ C.got=1; C.caught=(C.caught||0)+1; pierce(C,{x:C.ex,y:C.ey},260,[3,2],["LET GO WHEN THE EYE OPENS","ONE"]); C.wt=.55; boom(ship,css(C.col),22); tone(90,.5,0,"sawtooth",.18); tone(760,.12,0,"square"); 
+          if(i){ const w=C.bit&&!C.bit.done&&C.nodes.includes(C.bit)?C.bit:nearest(C.nodes); if(w) undo(w); } if(i===2){ const w=nearest(C.nodes); if(w&&C.nodes.length>1&&C.caught%2===0){ gone(C,w); C.nodes.splice(C.nodes.indexOf(w),1); C.lost++; say("A POLYP CLOSED FOR GOOD",RED,1.6); } } } }
+      if(C.wt>0){ C.wt-=dt; C.whip.forEach((m,k)=>{ const a=k*2.1+C.t*9; span(m,C.ex+Math.cos(a)*90,C.E.position.y-60,C.ey+Math.sin(a)*90,ship.x+Math.cos(a)*14,0,ship.y+Math.sin(a)*14,1.4*C.wt+.4); }); } else C.whip.forEach(m=>m.visible=false);
+      for(const w of C.nodes.slice()){ w.body.scale.setScalar(1+.05*Math.sin(C.t*1.7+w.x)); if(w.done){ boom(w,css(C.col),30); C.nodes.splice(C.nodes.indexOf(w),1); const p={x:w.x,y:w.y}; gone(C,w); pay(C,p); chime([523,659]); } }
+      if(!C.nodes.length){ if(!C.caught&&C.ok>=C.n) C.perfect=1; C.over=1; } return nearest(C.nodes); },
+    bar:C=>C.st==="look"?"LET GO!":C.st==="stir"?"IT'S WAKING...":C.ok+" OF "+C.n+" PICKED"+(C.lost?" · "+C.lost+" LOST":"")};
+
+  /* ===== security lasers ===== */
+  K.vault={ secs:[250,185,170],
+    init(C){ const i=C.B.i, rng=ship.minerS?ship.minerS.range:250;
+      /* the lasers reach further than your mining laser can from outside the ring (Ian, Jan 1: "it is possible to mine the targets from outside the range of the lasers") */
+      C.cr=clamp(rng+85,330,480); /* the cases lie too far out to cut from beside the tower either */ C.R=Math.round(C.cr*1.06+40+rng+60); const p=C.p=place(C,0,C.R-20), g=C.G=new THREE.Group(); C.nb=[2,3,3][i]; C.w=[.27,.36,.46][i]*(Math.random()<.5?-1:1); C.v=C.w; C.th=Math.atan2(ship.y-p.y,ship.x-p.x)+Math.PI/C.nb; const dark=std(0x4a525c,0xff3020,.08,.5), lt=std(0x9aa4ae,0,0,.45);
+      g.add(msh(new THREE.CylinderGeometry(46,64,60,8),dark,0,-40),msh(new THREE.CylinderGeometry(22,34,120,8),lt,0,20),C.head=new THREE.Group()); C.head.position.y=0; C.head.add(msh(new THREE.CylinderGeometry(52,52,22,16),dark)); for(let k=0;k<C.nb;k++){ const a=k/C.nb*TAU, e=new THREE.Group(); e.rotation.y=-a; e.add(msh(new THREE.BoxGeometry(34,16,24),lt,58,0,0),msh(new THREE.BoxGeometry(C.R-70,5,7),new THREE.MeshBasicMaterial({color:lin(0xffd8d0)}),70+(C.R-70)/2,0,0),msh(new THREE.BoxGeometry(C.R-70,17,30),add(0xff2a1a,.5),70+(C.R-70)/2,0,0),msh(new THREE.BoxGeometry(C.R-70,1,64),add(0xff2a1a,.18),70+(C.R-70)/2,-8,0)); const tip=glow(0xff3020,150,.8); tip.position.x=C.R; e.add(tip); C.head.add(e); } C.eye=glow(0xff3020,240,.8); C.eye.position.y=88; g.add(C.eye);
+      const rg=hoop(0xff5040,.012,.6); rg.scale.setScalar(C.R); rg.position.y=-10; g.add(rg); g.position.set(p.x,0,p.y); C.grp.add(g); C.w0=C.w; C.bag=[]; this.fill(C); },
+    /* the cases, always somewhere else */
+    fill(C){ const i=C.B.i, p=C.p, m=[3,4,5][i], a0=r2(0,TAU); C.box=[]; C.n=m+1; C.last=null; C.in=0; C.out=0;
+      for(let k=0;k<m;k++){ const a=a0+(k+r2(-.22,.22))/m*TAU, r=C.cr*[1.04,.97,1.06,.95,1][k%5], b=pod(1+k,.95); b.rotation.y=a; b.add(msh(new THREE.SphereGeometry(5,8,6),new THREE.MeshBasicMaterial({color:lin(0x7dffb0)}),0,20,0)); C.box.push(spot(C,{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r},[2.2,2.4,2.6][i],{body:b,col:0x7dffb0,r:40,rr:58})); } },
+    /* you left with the job half done: it all seals again */
+    seal(C){ const had=C.bag.length||C.last||C.box.some(w=>w.left<w.n0); for(const w of [...C.box,C.last]) if(w) gone(C,w); for(const c of C.bag) drop(C,c.b); C.bag=[]; C.w=C.w0; this.fill(C); if(had){ C.seals=(C.seals||0)+1; boom(C.p,"#ff5040",40,true); [660,440,294].forEach((f,k)=>tone(f,.25,k*.12,"square")); say("YOU LEFT! EVERY CASE SEALED AGAIN",RED,2.6); } },
+    tick(C,dt){ const i=C.B.i, p=C.p; C.v+=(C.w-C.v)*Math.min(1,dt*1.6); C.th+=C.v*dt; C.head.rotation.y=-C.th; C.hot=Math.max(0,(C.hot||0)-dt); const dx=ship.x-p.x, dy=ship.y-p.y, d=Math.hypot(dx,dy), a=Math.atan2(dy,dx);
+      C.eye.material.opacity=.6+.3*Math.sin(C.t*6);
+      if(!C.dead&&d<C.R+10&&d>50) for(let k=0;k<C.nb;k++){ let q=a-(C.th+k/C.nb*TAU); q=Math.atan2(Math.sin(q),Math.cos(q)); if(Math.cos(q)>0&&Math.abs(Math.sin(q))*d<30&&C.hot<=0){ C.hot=1.1; C.zap=(C.zap||0)+1; hurt([.12,.16,.2][i]); /* it throws you clear, the way it was going */ const s=Math.sign(C.v), v=230; ship.vx+=-Math.sin(a)*s*v+Math.cos(a)*60; ship.vy+=Math.cos(a)*s*v+Math.sin(a)*60; boom(ship,"#ff5040",18); tone(1200,.08,0,"square"); tone(240,.2,.03,"sawtooth"); if(C.bit&&!C.bit.done&&i===2) undo(C.bit); if(C.zap===1) say("LASER! MOVE THE WAY IT TURNS",RED,2); break; } }
+      if(d<92){ const f=(92-d)*Math.min(1,dt*8); ship.x+=Math.cos(a)*f; ship.y+=Math.sin(a)*f; }
+      /* inside or not: nothing can be cut from outside the ring, and leaving it resets the event after a short warning */
+      const inR=d<C.R+15; if(d<C.R-50) C.in=1; for(const w of [...C.box,C.last]) if(w&&!w.done&&!C.dead){ const L=C.sec.wrecks, k=L.indexOf(w); if(inR&&k<0) L.push(w); if(!inR&&k>=0) L.splice(k,1); }
+      if(C.in&&!inR&&!C.dead&&!ship.dead){ const s0=Math.ceil(C.out||0); C.out=(C.out||0)+dt; if(Math.ceil(C.out)!==s0) tone(880,.1,0,"square"); if(C.out>=[5,4,3][i]){ this.seal(C); return C.p; } } else C.out=0;
+      C.bag.forEach((c,k)=>{ const t=C.t*1.3+k/C.bag.length*TAU, f=Math.min(1,dt*6); c.x+=(ship.x+Math.cos(t)*82-c.x)*f; c.y+=(ship.y+Math.sin(t)*82-c.y)*f; c.b.position.set(c.x,4*Math.sin(C.t*3+k),c.y); c.b.rotation.y+=dt; });
+      for(const w of C.box.slice()) if(w.done){ C.box.splice(C.box.indexOf(w),1); const q={x:w.x,y:w.y}; boom(q,"#7dffb0",22); gone(C,w); { const b=pod(1+C.bag.length,.62); C.grp.add(b); C.bag.push({b,x:q.x,y:q.y}); } chime([587,740]);
+          /* every case it loses upsets it: faster, and from medium up it may turn the other way */
+          C.w=Math.sign(C.w)*Math.min(Math.abs(C.w)*[1.05,1.08,1.1][i],[.34,.46,.56][i]); if(i&&Math.random()<.55){ C.w*=-1; tone(180,.3,0,"square"); say("THE LASERS TURN BACK!","var(--hud-amber)",1.4); }
+          if(!C.box.length&&!C.last){ const e=new THREE.Group(); C.last=spot(C,p,[3,3.4,3.8][i],{body:e,col:0xffb84d,r:86,rr:120,gs:420,sh:700}); say("NOW CUT THE LASER TOWER ITSELF","var(--hud-amber)",2.2); } }
+      if(C.last&&C.last.done&&!C.dead){ C.dead=1; gone(C,C.last); C.head.visible=C.eye.visible=false; boom(p,"#ffb84d",60,true); thud(1); for(const c of C.bag) drop(C,c.b); C.bag=[]; while(C.ok<C.n) pay(C,{x:ship.x,y:ship.y}); if(!C.zap&&!C.seals) C.perfect=1; C.wait=.9; } if(C.dead&&(C.wait-=dt)<=0) C.over=1;
+      return C.dead?null:!inR?p:C.last||nearest(C.box); },
+    bar:C=>C.in&&C.out>0?"GO BACK IN! "+Math.max(1,Math.ceil([5,4,3][C.B.i]-C.out)):C.last?"CUT THE TOWER":C.bag.length+" OF "+(C.n-1)+" CASES"};
+
+  /* ===== the dead ship that gets up ===== */
+  K.hulk={ secs:[260,195,180],
+    init(C){ const i=C.B.i, p=C.p=place(C,0,620), g=C.G=new THREE.Group(); C.n=[4,5,6][i]; C.sc=2.6; const S=C.S=lump("warship",2,C.sc); S.position.y=-34; g.add(S); C.a=Math.atan2(ship.y-p.y,ship.x-p.x)+Math.PI*.6; C.up=0; g.position.set(p.x,-160,p.y); C.grp.add(g); C.eyes=[-1,1].map(s=>{ const e=glow(0x9dff5a,130,0); e.position.set(205,12,s*24); g.add(e); return e; }); C.eng=[-24,-8,8,24].map(z=>{ const e=glow(0x7dff6a,150,0); e.position.set(-250,-10,z*C.sc); g.add(e); return e; });
+      /* the growths: along both sides and the tail */
+      const AT=[[95,92],[-60,-108],[-150,104],[40,-92],[-215,-20],[-20,112]]; C.gr=AT.slice(0,C.n).map((q,k)=>{ const b=new THREE.Group(), sk=std(0x4a2a5a,0x9dff5a,.22,.4); for(let j=0;j<5;j++){ const s=msh(new THREE.SphereGeometry(j?r2(9,15):22,12,9),sk,j?Math.cos(j*1.5)*22:0,j?r2(-4,8):6,j?Math.sin(j*1.5)*22:0); b.add(s); } for(let j=0;j<6;j++){ const a=j/6*TAU, t=msh(new THREE.TorusGeometry(26,3,5,10,2.2),sk,Math.cos(a)*18,-6,Math.sin(a)*18); t.rotation.set(0,-a,0); b.add(t); } b.add(msh(new THREE.SphereGeometry(9,10,8),new THREE.MeshBasicMaterial({color:lin(0xc8ff7a)}),0,26,0)); const w=spot(C,p,[2.2,2.5,2.8][i],{body:b,col:0x9dff5a,r:46,rr:66,on:false}); w.lx=q[0]*1.05; w.ly=q[1]*1.05; return w; });
+      C.lane=new THREE.Group(); C.LN=1500; C.LW=[74,84,94][i]; const L=[flat(0xff3b30,.2),add(0xff3b30,.3)].map((m,k)=>{ const o=msh(new THREE.PlaneGeometry(C.LN,k?C.LW*2:C.LW*2),m,C.LN/2+220,-6+k,0); o.rotation.x=-Math.PI/2; o.renderOrder=3; return o; }); C.fill=L[1]; for(const s of [-1,1]){ const o=msh(new THREE.PlaneGeometry(C.LN,7),flat(0xff3b30,.9),C.LN/2+220,-4,s*C.LW); o.rotation.x=-Math.PI/2; o.renderOrder=4; C.lane.add(o); } C.lane.add(...L); C.lane.visible=false; C.beam=new THREE.Group(); C.beam.add(msh(new THREE.BoxGeometry(C.LN,26,C.LW*.7),new THREE.MeshBasicMaterial({color:lin(0xf4ffe0)}),C.LN/2+210),msh(new THREE.BoxGeometry(C.LN,70,C.LW*1.7),add(0x9dff5a,.55),C.LN/2+210)); C.beam.visible=false; g.add(C.lane,C.beam); C.next=[3,2,1.4][i]; C.PR=[330,350,370][i]; C.pr=hoop(0xff3b30,.03,.95); C.pd=disc(0xff3b30,.2); C.pr.visible=C.pd.visible=false; C.pr.position.y=-5; C.pd.position.y=-6; g.add(C.pr,C.pd); },
+    tick(C,dt){ const i=C.B.i, p=C.p, g=C.G; C.up=Math.min(1,C.up+dt*.55); const alive=!C.dying; g.position.set(p.x,-160*(1-C.up)+(alive?6*Math.sin(C.t*1.3):-C.fall),p.y); if(!C.woke&&C.up>=1){ C.woke=1; for(const w of C.gr) on(C,w,true); tone(70,1,0,"sawtooth",.2); tone(105,.9,.1,"sawtooth",.14); boom(p,"#9dff5a",40,true); }
+      const want=Math.atan2(ship.y-p.y,ship.x-p.x); let q=want-C.a; q=Math.atan2(Math.sin(q),Math.cos(q)); const rate=[.2,.28,.4][i]*(C.gr.length>1?1+.06*C.ok:.45);   /* the last growth: it is nearly spent, so you can get behind it */ if(alive&&C.woke&&!C.ch&&!C.fire&&!C.pu) C.a+=clamp(q,-rate*dt,rate*dt); g.rotation.y=-C.a; C.S.rotation.x=alive?.04*Math.sin(C.t*1.1):C.S.rotation.x+dt*.12;
+      const pw=alive?C.up*(.6+.3*Math.sin(C.t*7)):0; for(const e of [...C.eyes,...C.eng]) e.material.opacity=pw;
+      if(alive&&C.up<1&&Math.random()<dt*20) spawnParticles(C.sec,p.x+r2(-200,200),p.y+r2(-90,90),0,"#9dff5a",3);
+      const c=Math.cos(C.a), s=Math.sin(C.a), rx=(ship.x-p.x)*c+(ship.y-p.y)*s, ry=-(ship.x-p.x)*s+(ship.y-p.y)*c;
+      if(alive&&C.woke){ const back=i===2&&C.ok>=3;
+        /* the other attack: the whole hull charges and everything close to it gets thrown off */
+        if(C.pu){ C.pu-=dt; const k=1-C.pu/C.c0; C.pr.visible=C.pd.visible=true; C.pr.scale.setScalar(C.PR); C.pd.scale.setScalar(Math.max(1,C.PR*k)); C.pd.material.opacity=.14+.25*k; if((C.tk=(C.tk||0)-dt)<=0){ C.tk=.2-.1*k; tone(150+260*k,.06,0,"square"); }
+          if(C.pu<=0){ C.pu=0; C.pr.visible=C.pd.visible=false; C.next=r2([5.4,4.8,4][i],[7,6.4,5.6][i]); boom(p,"#9dff5a",50,true); thud(1); if(Math.hypot(rx,ry)<C.PR+24){ C.zap=1; hurt([.16,.24,.32][i],p,460); } } }
+        else if(C.ch){ C.ch-=dt; const k=1-C.ch/C.c0; C.fill.scale.y=Math.max(.02,k); C.lane.visible=true; for(const e of C.eyes) e.scale.setScalar(130+170*k); if((C.tk=(C.tk||0)-dt)<=0){ C.tk=.2-.1*k; tone(260+420*k,.06,0,"square"); } if(C.ch<=0){ C.ch=0; C.fire=.5; C.lane.visible=false; C.beam.visible=true; C.did=0; thud(1); tone(900,.4,0,"sawtooth",.08); } }
+        else if(C.fire){ C.fire-=dt; C.beam.scale.set(1,1,Math.max(.05,C.fire*2)); if(!C.did&&rx>150&&rx<C.LN+240&&Math.abs(ry)<C.LW+14){ C.did=1; C.zap=1; hurt([.2,.3,.42][i],p,300); } if(C.fire<=0){ C.fire=0; C.beam.visible=false; C.next=r2([4.8,3.8,2.8][i],[6.4,5.4,4.4][i]); if(back&&Math.random()<.6) C.next=.5; } }
+        else if((C.next-=dt)<=0&&Math.hypot(rx,ry)<C.PR+60&&(C.seq=(C.seq||0)+1)&&(C.lastA==="lane"||Math.abs(q)>.5||Math.random()<.5)){ C.lastA="pulse"; C.pu=C.c0=[2.3,1.8,1.4][i]; tone(110,.5,0,"triangle",.16); if(!C.told2){ C.told2=1; say("IT'S CHARGING! BACK OUT OF THE RED RING",RED,2); } }
+        else if(C.next<=0&&Math.hypot(rx,ry)<2200&&Math.abs(q)<(i===2?.7:.45)){ C.lastA="lane"; C.ch=C.c0=[2,1.5,1.1][i]; tone(150,.4,0,"triangle"); if(!C.told){ C.told=1; say("GET OUT OF THE RED LANE!",RED,2); } } }
+      /* the hull is solid */
+      if(C.up>.6&&(alive||C.fall<120)){ const cx=clamp(rx,-190,170), ox=rx-cx, d=Math.hypot(ox,ry), R=74; if(d<R){ const nx=d>1?ox/d:0, ny=d>1?ry/d:1, k=(R-d)*Math.min(1,dt*9), wx=nx*c-ny*s, wy=nx*s+ny*c, v=ship.vx*wx+ship.vy*wy; ship.x+=wx*k; ship.y+=wy*k; if(v<0){ ship.vx-=wx*v; ship.vy-=wy*v; } } }
+      for(const w of C.gr.slice()){ const f=C.up; moveTo(w,p.x+(w.lx*c-w.ly*s),p.y+(w.lx*s+w.ly*c)); w.g.position.y=-160*(1-f)+4; w.body.rotation.y+=dt*.3; w.body.scale.setScalar(1+.09*Math.sin(C.t*4+w.lx)); if(w.done){ C.gr.splice(C.gr.indexOf(w),1); const o={x:w.x,y:w.y}; boom(o,"#9dff5a",36); tone(120,.5,0,"sawtooth",.15); gone(C,w); pay(C,o); C.next=Math.max(C.next,1.6); } }
+      if(!C.gr.length&&alive){ C.dying=1; C.fall=0; C.ch=C.fire=0; C.pu=0; C.lane.visible=C.beam.visible=C.pr.visible=C.pd.visible=false; if(!C.zap) C.perfect=1; boom(p,"#ffb060",60,true); thud(1); chime([392,523,659,784]); } if(C.dying){ C.fall+=dt*70; if(Math.random()<dt*8) boom({x:p.x+r2(-190,190),y:p.y+r2(-60,60)},"#ffb060",14); if(C.fall>125) C.over=1; }
+      if(C.pu){ const d=Math.max(1,Math.hypot(ship.x-p.x,ship.y-p.y)); return {x:p.x+(ship.x-p.x)/d*(C.PR+330),y:p.y+(ship.y-p.y)/d*(C.PR+330),away:1}; }
+      if(C.ch&&rx>100&&Math.abs(ry)<C.LW+120){ const v=(ry>=0?1:-1)*400; return {x:ship.x-s*v,y:ship.y+c*v,away:1}; } if(!C.woke) return {x:p.x,y:p.y,wait:1}; const w=nearest(C.gr); if(!w) return null;
+      /* the last ones may be on the far side: the arrow leads round the nearer end of the hull */ if(Math.abs(w.ly)<=60&&rx>-110){ const X=-170, Y=(ry>=0?1:-1)*250; return {x:p.x+X*c-Y*s,y:p.y+X*s+Y*c,away:1}; } if(w.ly*ry<0&&Math.abs(w.ly)>60&&Math.abs(ry)>40&&Math.abs(rx)<330){ const X=(rx+w.lx>=0?1:-1)*400, Y=ry*.55; return {x:p.x+X*c-Y*s,y:p.y+X*s+Y*c,away:1}; } return w; },
+    bar:C=>C.pu?"BACK AWAY!":C.ch?"GET OUT OF THE LANE!":C.dying?"IT'S DOWN":C.ok+" OF "+C.n+" GROWTHS"};
+
+  /* ===== one more deck ===== */
+  K.nest={ secs:[270,215,195],
+    init(C){ const i=C.B.i, p=C.p=place(C,0,560,330), g=C.G=new THREE.Group(); C.n=5; C.decks=5; C.L=0; C.pile=[]; C.foes=[]; C.R=[400,430,460][i]; C.S=lump(/Umbral|Wyrm|Cryo/.test(C.poi.name)?"alien":"freighter",2,2.5); C.S.position.y=-46; g.add(C.S); C.red=glow(0xff3a20,900,0); g.add(C.red); C.rg=hoop(0xffc84a,.022,.9); C.rg.scale.setScalar(C.R); C.rg.position.y=-9; C.rd=disc(0xffc84a,.05); C.rd.scale.setScalar(C.R); C.rd.position.y=-10; g.add(C.rg,C.rd); g.rotation.y=C.ga=r2(0,TAU); g.position.set(p.x,0,p.y); C.grp.add(g); C.kn=2; this.hatch(C); },
+    hatch(C){ const i=C.B.i; if(!C.decks){ C.hx=null; return; } let q,k=0; do{ const s=Math.random()<.5?-1:1; q={x:C.p.x+Math.cos(-C.ga)*r2(-190,190)+Math.cos(-C.ga+Math.PI/2)*s*105,y:C.p.y+Math.sin(-C.ga)*0+0}; const u=r2(-190,190), a=-C.ga; q={x:C.p.x+Math.cos(a)*u-Math.sin(a)*s*100,y:C.p.y+Math.sin(a)*u+Math.cos(a)*s*100}; }while(C.lastH&&D(q,C.lastH)<150&&++k<12); C.lastH=q;
+      const b=new THREE.Group(), m=std(0x6b7076,0xffb84d,.1,.5); b.add(msh(new THREE.CylinderGeometry(34,38,12,8),m),msh(new THREE.TorusGeometry(22,4,6,20),std(0xb89040,0,0,.4),0,7,0)); b.children[1].rotation.x=Math.PI/2; for(let j=0;j<4;j++) b.add(msh(new THREE.BoxGeometry(7,5,7),new THREE.MeshBasicMaterial({color:lin(0xffb84d)}),Math.cos(j*1.57)*29,8,Math.sin(j*1.57)*29)); C.hx=spot(C,q,[3,3.5,3.9][i],{body:b,col:0xffb84d,r:44,rr:64}); },
+    crate(C){ const b=pod(C.pile.length+C.ok,.62); C.grp.add(b); return {b,x:C.hx?C.hx.x:C.p.x,y:C.hx?C.hx.y:C.p.y}; },
+    tick(C,dt){ const i=C.B.i, p=C.p, sec=C.sec, inside=near(p,C.R); const L=C.L, calm=C.foes.length>0;
+      /* the knocking: quicker, louder and redder the closer it is to waking */
+      if(!calm&&C.decks&&(C.kn-=dt)<=0){ C.kn=Math.max(.22,1.9-1.8*Math.min(1,L)); C.jolt=.25+L*.9; const n=L>.6?3:2; for(let k=0;k<n;k++) tone(70+r2(-6,6),.1,k*.13,"triangle",.1+.16*Math.min(1,L)); }
+      C.jolt=Math.max(0,(C.jolt||0)-dt*2); C.S.position.set(Math.sin(C.t*61)*5*C.jolt,-46+Math.sin(C.t*47)*4*C.jolt,Math.sin(C.t*53)*5*C.jolt); C.red.material.opacity=calm?.15:Math.min(1,L)*(.35+.25*C.jolt); tint(C.rg.material,L>.66?0xff4a30:L>.36?0xff9a30:0xffc84a);
+      /* a deck comes open */
+      const w=C.hx; if(w&&w.done){ C.pile.push(this.crate(C)); gone(C,w); C.hx=null; C.decks--; C.L+=r2(...[[.12,.24],[.15,.34],[.18,.42]][i]); boom(w,"#ffb84d",20); tone(440*Math.pow(2,C.pile.length*2/12),.2);
+        if(C.L>=1){ this.wake(C,w); } else this.hatch(C); }
+      C.pile.forEach((c,k)=>{ const a=C.t*1.3+k/Math.max(1,C.pile.length)*TAU, x=ship.x+Math.cos(a)*82, y=ship.y+Math.sin(a)*82, f=Math.min(1,dt*6); c.x+=(x-c.x)*f; c.y+=(y-c.y)*f; c.b.position.set(c.x,4*Math.sin(C.t*3+k),c.y); c.b.rotation.y+=dt; });
+      /* out of the ring: what you carry is yours, and the thing inside settles */
+      if(!inside&&C.pile.length){ const n=C.pile.length; for(const c of C.pile) drop(C,c.b); C.pile=[]; for(let k=0;k<n;k++) pay(C,{x:ship.x,y:ship.y}); chime([523,587,659,784,880].slice(0,n)); streak(C,n); if(n===5) C.perfect=1; if(n<3) say(n===1?"1 CRATE SAFE":n+" CRATES SAFE",GRN,1.6); C.L*=.65; }
+      /* it calms down slowly while you stay out */ if(!inside&&C.L>0) C.L=Math.max(0,C.L-.05*dt);
+      /* the brood */
+      C.foes=C.foes.filter(e=>e.hull>0&&sec.enemies.includes(e)); if(calm&&!C.foes.length){ C.L=.1; say("THE BROOD IS GONE. THE WRECK IS QUIET AGAIN",GRN,2); this.hatch(C); }
+      for(const c of (C.spill||[]).slice()){ c.x+=c.vx*dt; c.y+=c.vy*dt; const k=Math.pow(.3,dt); c.vx*=k; c.vy*=k; c.t-=dt; shove(C,c,110); c.b.position.set(c.x,0,c.y); c.b.rotation.y+=dt; c.b.visible=c.t>4||Math.sin(C.t*16)>0; c.g.position.set(c.x,0,c.y); if((c.w-=dt)<=0&&near(c,115)){ drop(C,c.g); C.pile.push({b:c.b,x:c.x,y:c.y}); c.b.visible=true; C.spill.splice(C.spill.indexOf(c),1); tone(523,.14); } else if(c.t<=0){ drop(C,c.b); drop(C,c.g); C.spill.splice(C.spill.indexOf(c),1); C.lost++; } }
+      const sp=C.spill||[]; if(!C.decks&&!C.pile.length&&!sp.length&&!C.foes.length) C.over=1;
+      if(C.foes.length&&!sp.length) return nearest(C.foes); if(sp.length) return nearest(sp);
+      const full=C.pile.length&&(!C.decks||C.L>.62); if(full){ const a=Math.atan2(ship.y-p.y,ship.x-p.x); return {x:p.x+Math.cos(a)*(C.R+330),y:p.y+Math.sin(a)*(C.R+330),away:1}; } return C.hx; },
+    /* it wakes: the crates are knocked out of your hold and the brood comes out */
+    wake(C,at){ const i=C.B.i, sec=C.sec; C.woke=(C.woke||0)+1; C.L=.2; boom(C.p,"#ff6a3a",60,true); thud(1); tone(300,.7,0,"sawtooth",.16); say("IT'S AWAKE! THE BROOD IS OUT",RED,2.4); C.spill=C.spill||[]; const keep=[1e9,16,9][i];
+      C.pile.splice(0).forEach((c,k)=>{ const a=r2(0,TAU), v=r2(240,420), g=new THREE.Group(); g.add(glow(0xffc84a,220,.6),shaft(0xffc84a,380,.3,3)); C.grp.add(g); C.spill.push({b:c.b,x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:keep,w:.8,g}); });
+      const T=Math.max(1,tierIn(sec)); for(let k=0;k<[2,3,4][i];k++){ const a=r2(0,TAU), e=spawnEventEnemy(sec,"swarm",T,0,C.p.x+Math.cos(a)*170,C.p.y+Math.sin(a)*170,{cls:ENEMY_CLASSES[i===2?1:0],hullMul:[.5,.8,1][i],dmgMul:[.35,.7,.9][i],anchor:{x:C.p.x,y:C.p.y}}); if(e){ e.anchorR=C.ring+1500; e.name="Wreck Broodling"; C.foes.push(e); } }
+      if(!C.foes.length) this.hatch(C); },
+    bar:C=>C.foes.length?"BEAT THE BROOD":(C.pile.length?C.pile.length+" ON BOARD · ":"")+(C.decks?C.L>.66?"LOUD KNOCKS!":C.L>.36?"LOUDER KNOCKS":"QUIET KNOCKS":C.pile.length?"LEAVE THE RING":C.ok+" OF 5 SAFE")};
+
+  /* ---------- start, step, end ---------- */
+  function arrowMesh(){ const h=new THREE.Shape(); h.moveTo(34,0); h.lineTo(-12,30); h.lineTo(0,0); h.lineTo(-12,-30); h.closePath(); const g=new THREE.Group(); g.userData.sfrSkip=true;
+    for(const [s,c,y] of [[1.28,0x04121c,0],[1,0xffd23a,1.5]]){ const m=msh(new THREE.ShapeGeometry(h),flat(c,.96),0,y,0); m.rotation.x=-Math.PI/2; m.scale.setScalar(s); m.renderOrder=5+y; g.add(m); } return g; }
+  function arrow(C,go){ const g=C.arrow, q=go?dist(ship.x,ship.y,go.x,go.y):0; g.visible=!!go&&q>210&&!docked&&!ship.dead; if(!g.visible) return; const a=Math.atan2(go.y-ship.y,go.x-ship.x), r=135+8*Math.sin(performance.now()/160); let v=0; try{ v=ship.angle+camYaw; }catch(e){} let t=Math.atan2(Math.sin(a-v),Math.cos(a-v)); t=v+clamp(t,-1.75,1.75);   /* a target behind you: the arrow stays beside the ship, not in the camera's face */ g.position.copy(w2s(ship.x+Math.cos(t)*r,ship.y+Math.sin(t)*r,6)); g.rotation.y=-a; }
+  function wipe(){ const C=cur; cur=null; if(!C) return; if(C.grp.parent) C.grp.parent.remove(C.grp); if(C.arrow.parent) C.arrow.parent.remove(C.arrow);
+    for(const w of C.spots){ const i=C.sec.wrecks.indexOf(w); if(i>=0) C.sec.wrecks.splice(i,1); w.alive=false; }
+    const shared=new Set([...SFSVH.mats(),podMat()]); for(const G of [C.grp,C.arrow]) G.traverse(o=>{ if(o.geometry&&!o.isSprite&&!o.userData.shared) o.geometry.dispose(); if(o.material&&!shared.has(o.material)) o.material.dispose(); });
+    for(const e of C.foes||[]){ const i=C.sec.enemies.indexOf(e); if(i>=0){ spawnParticles(C.sec,e.x,e.y,0,"#ffb45a",8); C.sec.enemies.splice(i,1); } } }
+  function begin(sec,ev){ wipe(); const poi=ev.poi, B=band(sec), k=kindOf(poi.name); let ring=600; try{ ring=sfEvRing(poi)+200; }catch(e){}
+    const C=cur={ev,sec,poi,B,k,ring,half:poiArtHalf(poi)||300,a0:Math.atan2(ship.y-poi.y,ship.x-poi.x),spots:[],t:0,ok:0,n:1,lost:0,hits:0,paid:0,safe:0,grp:new THREE.Group(),arrow:arrowMesh()}; C.grp.userData.sfrSkip=true;
+    K[k].init(C); C.limit=K[k].secs[B.i]; ev.need=C.limit; ev.sfmt=true; (sec.group||scene).add(C.grp); scene.add(C.arrow); }
+  function step(dt,sec,ev){ const C=cur; C.t+=dt; ev.t+=dt; C.safe-=dt; if(sec.group&&C.grp.parent!==sec.group) sec.group.add(C.grp);
+    if(!C.over) C.go=K[C.k].tick(C,dt); if(cur!==C) return; arrow(C,C.go); ev.prog=clamp((C.ok+(C.bag?C.bag.length:0))/C.n,0,1);
+    for(const w of C.spots) if(w.on){ fill(w); w.gl.material.opacity=.45+.2*Math.sin(C.t*4+w.x); w.sh.material.opacity=.32*clamp((dist(ship.x,ship.y,w.x,w.y)-90)/260,.25,1); }
+    C.away=dist(ship.x,ship.y,C.poi.x,C.poi.y)>C.ring+4500?(C.away||0)+dt:0;   /* flown off: end it, so the sector's other sites aren't blocked */
+    if(C.over||ev.t>ev.need||C.away>8){ /* out of time with crates or pods in hand: they still count */ if(!C.over&&!C.away){ for(let k=(C.pile||C.train||C.bag||[]).length;k>0&&C.ok<C.n;k--) pay(C,{x:ship.x,y:ship.y}); }
+      const all=C.ok>=C.n, best=all&&C.perfect; M.stats.push({poi:C.poi.name,k:C.k,b:C.B.k,s:+C.t.toFixed(1),ok:C.ok,n:C.n,lost:C.lost,hits:C.hits,perfect:!!best,over:!!C.over,woke:C.woke,caught:C.caught,zap:C.zap,seals:C.seals}); if(M.stats.length>40) M.stats.shift();
+      ev.prog=C.ok/C.n; if(best) prize(C); if(all&&C.t>1){ chime([523,659,784,1047],.12); if(near(C.poi,6000)) try{ spawnShock(sec,ship.x,ship.y,0,true); }catch(e){} }
+      endPoiEvent(true,ev.def.label+(best?" PERFECT — BONUS CRATE":all?" COMPLETE — YOU GOT IT ALL":" OVER — "+C.ok+" OF "+C.n)); } }
+
+  const s0=startPoiEvent;
+  startPoiEvent=function(sec,poi){ if(!isSalv(poi)) return s0.apply(this,arguments); const def=POI_EVENTS[poi.name], i0=def.i, had=poiEvent; def.i=M.text(poi,sec); let r; try{ r=s0.apply(this,arguments); } finally { def.i=i0; }
+    const ev=poiEvent; if(ev&&ev!==had&&ev.poi===poi&&!ev.sfsv){ ev.sfsv=true; const old=ev.items.slice();
+      try{ begin(sec,ev); for(const w of old){ const i=sec.wrecks.indexOf(w); if(i>=0) sec.wrecks.splice(i,1); if(w.mesh&&w.mesh.parent) w.mesh.parent.remove(w.mesh); } ev.items=[]; }
+      catch(e){ console.warn("salvage twist",e); ev.sfsv=ev.sfmt=false; ev.need=60; wipe(); } }
+    return r; };
+  startPoiEvent.__sfp=s0.__sfp; startPoiEvent.__sfhw=s0.__sfhw;
+  const u0=updatePoiEvent;
+  updatePoiEvent=function(dt,sec){ const ev=poiEvent; if(cur&&cur.ev!==ev) wipe(); if(!ev||!ev.sfsv||!cur) return u0.apply(this,arguments); if(ev.closing) return; if(ship.sector!==ev.sec){ endPoiEvent(false); return; } step(dt,sec,ev); };
+  const e0=endPoiEvent;
+  endPoiEvent=function(){ const mine=cur&&poiEvent===cur.ev, r=e0.apply(this,arguments); if(mine) wipe(); return r; };
+  /* words: the bar carries the count and the clock, the prompt says what to do */
+  const left=C=>Math.max(0,Math.ceil(C.ev.need-C.ev.t));
+  if(typeof sfEvClock==="function"){ const c0=sfEvClock; sfEvClock=function(ev){ const C=cur; if(!C||C.ev!==ev) return c0.apply(this,arguments); return " · "+K[C.k].bar(C)+(left(C)<=(C.B.i?45:20)?" · "+left(C)+" S":""); }; }
+  /* the camera steps back and up while there is something around you to see: the train behind you, the turning beams, the red rings. [how far back, how much higher] */
+  const VIEW={haul:C=>C.train.length?[1.35+.13*C.train.length,60+34*C.train.length]:[1.15,30],core:C=>C.stuck?[1.7,150]:C.hot?[1.5,110]:[1.1,20],vault:C=>near(C.p,C.R+260)?[1.75*C.R/700,250*C.R/700]:[1.2,60],hulk:C=>near(C.p,900)?[1.6,170]:[1.2,50],nest:C=>near(C.p,C.R+200)?[1.35,110]:[1.1,20],reef:()=>[1.15,30]};
+  const vw=[1,0]; if(window.SFA&&typeof SFA.cam==="function"){ const m0=SFA.cam; SFA.cam=function(p,l){ const r=m0.apply(this,arguments), C=cur, w=C&&!ship.dead&&!docked&&!ship.warping?VIEW[C.k](C).slice():[1,0]; if(IS_TOUCH){ w[0]=1+(w[0]-1)*.75; w[1]*=.55; } for(let k=0;k<2;k++) vw[k]+=(w[k]-vw[k])*.035; if(camMode===0&&(vw[0]>1.004||vw[1]>.5)){ p.x=ship.x+(p.x-ship.x)*vw[0]; p.z=ship.y+(p.z-ship.y)*vw[0]; p.y=p.y*vw[0]+vw[1]; /* look further ahead, so the ship stays low on the screen, clear of the messages */ if(l){ const a=ship.angle+camYaw, f=vw[1]*(C&&/haul|core/.test(C.k)?-.55:IS_TOUCH?1.9:1.1); l.x+=Math.cos(a)*f; l.z+=Math.sin(a)*f; } } return r; }; }
+  const w0=poiWaitPrompt;
+  poiWaitPrompt=function(poi){ const C=cur; if(!C||!poiEvent||poiEvent.poi!==poi||C.ev!==poiEvent) return w0.apply(this,arguments); return VERB[C.k]; };
+  if(window.SFLM&&SFLM.verb){ const v0=SFLM.verb; SFLM.verb=function(poi){ return isSalv(poi)?VERB[kindOf(poi.name)]:v0.apply(this,arguments); }; }
+})();
+
+</script>
+<!-- /SF SALVAGE TWISTS -->
+<!-- SF GHOST CONVOYS v1 -->
+<style>#sfghostsay{display:none;align-self:center;text-align:center;pointer-events:none;max-width:100%;padding:2px 10px;color:#c9f7e8;font:italic 500 15px/1.35 'Chakra Petch','Segoe UI',sans-serif;letter-spacing:.3px;text-shadow:0 0 10px rgba(120,255,214,.55),0 1px 3px #000,0 0 2px #000}#sfghostsay i{display:block;font:600 11px/1.5 'Chakra Petch','Segoe UI',sans-serif;letter-spacing:2px;color:#8fd9c4}body.sfh-small #sfghostsay{font-size:13px}</style>
+<script>
+(function(){
+/* SF GHOST CONVOYS v1 (Ian, Jan 1 2027: "build 1,2,4 now"; AI pilot idea 18). Phantom Horizon only: now and then the ships that vanished
+   there drift along the old lanes, a faint whisper comes over the radio, and they come apart as you close in. Some leave one sealed cargo pod.
+   Never an enemy: not in sec.enemies, can't be hit or locked, hurts nobody. Nothing is saved. Own timers run on play time. */
+"use strict";
+const SEC=4, T3=THREE, cl=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{ x=cl((x-a)/(b-a),0,1); return x*x*(3-2*x); }, hyp=Math.hypot, rnd=(a,b)=>a+Math.random()*(b-a);
+const cfg={first:[40,80], gap:[210,330], speed:165, pod:.5, podLife:150, solid:1700, thin:760, break:620, reach:3900};
+/* the sector's travel lanes, from its own layout (buoys: Echo, Phantom, Palefield and Mourner's Road) */
+const C0=[17000,17000], WR=[10600,17400], NR=[17600,10400], ER=[23800,17800], SR=[15200,23800];
+const LANES=[[C0,WR],[WR,[5200,19400]],[WR,[6000,7600]],[C0,NR],[NR,[16600,4150]],[NR,[27800,5600]],[C0,ER],[ER,[30150,22400]],[ER,[29600,13400]],[ER,[24800,28000]],[C0,SR],[SR,[11200,30150]],[SR,[17800,30000]]];
+const LINES=["Convoy Nine to the relay. We can see your light. Nearly there.","Count the ships again. Six. It is always six.","Is the sky still white where you are?","We jumped an hour ago. Why does every clock say something else?",
+  "Hold the lane. Hold the lane. Hold the lane.","There is a live ship out there. Look, its engine is warm.","Tell the dock we are only a little late.","Nobody wake the captain. We have not arrived yet.","Somebody will come by. Leave the lights on.","Do you hear that? Someone is listening to us."];
+const GIFT=["This one is for you.","Take it the rest of the way for us.","Deliver this. We can't seem to."], BYE=["There they go again.","See you at the other end of the jump.","We were never here. We are still here."];
+
+const M=window.SFGHOST={v:1,cfg,LANES,LINES,stats:{seen:0,broke:0,pods:0,opened:0}};
+let T=0, next=null, last=-1, dry=0, line=Math.floor(Math.random()*LINES.length), G=null, c=null, pod=null, P=null, say=null;
+
+/* ---------- the ships: one merged shape for the hulls, one for the edges, one for the light behind the engines ---------- */
+function build(){
+  const pos=[],nor=[],ship_=[],glow=[],ep=[],es=[],m4=new T3.Matrix4(),n3=new T3.Matrix3(),v=new T3.Vector3(),q=new T3.Quaternion(),e3=new T3.Euler();
+  let S=0, B=new T3.Matrix4();
+  const put=(g,x,y,z,rx,ry,rz,lit)=>{ m4.compose(v.set(x,y,z),q.setFromEuler(e3.set(rx||0,ry||0,rz||0)),new T3.Vector3(1,1,1)).premultiply(B); n3.getNormalMatrix(m4);
+    const h=g.index?g.toNonIndexed():g, p=h.attributes.position, n=h.attributes.normal; for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(m4); pos.push(v.x,v.y,v.z); v.fromBufferAttribute(n,i).applyMatrix3(n3).normalize(); nor.push(v.x,v.y,v.z); ship_.push(S); glow.push(lit||0); }
+    if(!lit){ const E=new T3.EdgesGeometry(g,28), k=E.attributes.position; for(let i=0;i<k.count;i++){ v.fromBufferAttribute(k,i).applyMatrix4(m4); ep.push(v.x,v.y,v.z); es.push(S); } } };
+  const bx=(a,b,d)=>new T3.BoxGeometry(a,b,d), cy=(a,b,h,n)=>new T3.CylinderGeometry(a,b,h,n||10), HP=Math.PI/2;
+  const engines=(x,r,l)=>{ for(const [y,z] of l){ put(cy(r,r*1.35,r*2.6,12),x,y,z,0,0,-HP); put(new T3.CircleGeometry(r*.95,14),x-r*1.35,y,z,0,-HP,0,1.5); } };
+  const windows=(x0,n,dx,y,z)=>{ for(let k=0;k<n;k++) for(const d of [-1,1]) put(bx(6,3.4,.8),x0+k*dx,y,d*z,0,0,0,1.6); };
+  /* long hauler: a spine with cargo boxes clamped to both sides; miss = the slots that are empty */
+  const hauler=(miss)=>{ put(bx(430,16,18),-10,0,0); put(bx(74,46,52),222,8,0); put(bx(34,24,36),248,38,0); put(cy(8,26,40,6),276,4,0,0,0,-HP); put(bx(60,54,70),-216,0,0); put(bx(4,58,4),-196,50,0); put(bx(40,3,3),-196,76,0);
+    for(let k=0;k<5;k++) for(const d of [-1,1]) for(const y of [-1,1]){ const id=k*4+(d>0?2:0)+(y>0?1:0); if(miss.includes(id)) continue; put(bx(66,30,34),-142+k*74,y*17,d*28); }
+    for(let k=0;k<6;k++) put(new T3.TorusGeometry(44,2.2,4,8),-179+k*74,0,0,0,HP,0); engines(-262,13,[[14,-20],[14,20],[-14,-20],[-14,20]]); windows(208,4,13,16,26.6); windows(238,3,9,42,18.6); };
+  /* tanker: three round tanks in a cage */
+  const tanker=()=>{ for(let k=0;k<3;k++){ put(new T3.SphereGeometry(52,12,8),-90+k*96,0,0); put(new T3.TorusGeometry(56,3,4,16),-90+k*96,0,0,0,HP,0); } for(const [y,z] of [[44,44],[44,-44],[-44,44],[-44,-44]]) put(bx(340,5,5),-4,y,z);
+    put(bx(58,44,60),186,0,0); put(cy(10,30,34,8),232,0,0,0,0,-HP); put(bx(46,60,76),-176,0,0); engines(-212,16,[[0,-22],[0,22]]); windows(172,4,11,8,30.6); };
+  /* escort: a slim wedge with swept fins */
+  const escort=()=>{ put(cy(9,40,190,6),46,0,0,0,0,-HP); put(bx(96,38,56),-84,0,0); put(bx(40,18,22),-26,30,0); for(const d of [-1,1]){ put(bx(86,4,64),-92,0,d*52,0,d*.5,0); put(bx(56,8,8),-58,0,d*84); } put(bx(52,46,4),-110,38,0,0,0,-.35); engines(-136,13,[[0,-17],[0,17]]); windows(-60,4,12,10,28.6); };
+  const F=[["e",1420,30,40,.9],["h",800,105,-210,1.05,[3,9]],["h",330,-85,260,1,[6,14,15]],["t",-260,70,-190,1],["h",-800,-50,150,1.15,[1,8,12,13,18]],["e",-1420,95,-90,.9]], trail=[], R=[];
+  F.forEach(([k,x,y,z,s,miss],i)=>{ S=i; B=new T3.Matrix4().makeScale(s,s,s).setPosition(x,y,z); k==="h"?hauler(miss):k==="t"?tanker():escort(); R.push([x,z]); trail.push([x-(k==="h"?275:k==="t"?235:155)*s,y,z,(k==="h"?34:k==="t"?30:24)*s]); });
+  const set=(l)=>{ const g=new T3.BufferGeometry(); for(const [k,a,n] of l) g.setAttribute(k,new T3.Float32BufferAttribute(a,n)); return g; };
+  const hull=set([["position",pos,3],["normal",nor,3],["si",ship_,1],["lit",glow,1]]), edge=set([["position",ep,3],["si",es,1]]);
+  const tp=[],tu=[],ts=[]; trail.forEach(([x,y,z,w],i)=>{ const L=560; for(const flat of [0,1]){ const o=(u,s)=>{ const k=w*(1-u*.75)*s; tp.push(x-u*L,y+(flat?0:k),z+(flat?k:0)); tu.push(u,s); ts.push(i); }; for(const [u,s] of [[0,-1],[1,-1],[1,1],[0,-1],[1,1],[0,1]]) o(u,s); } });
+  const tail=set([["position",tp,3],["uv",tu,2],["si",ts,1]]);
+  const U={t:{value:0},a:{value:0},d:{value:0},k:{value:0}};
+  const head="uniform float t,a,d,k; attribute float si; varying float vS,vD; varying vec3 vO;\nfloat bob(float s){ return sin(t*.55+s*1.9)*9.0; }\n";
+  const frag="uniform float t,a,d,k; varying float vS,vD; varying vec3 vO;\nfloat h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\nfloat n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n"+
+    /* each ship slips in and out of sight on its own beat; far away they melt into the haze */
+    "float here(){ float f=.72+.28*sin(t*.8+vS*2.4); f*=1.0-.75*step(.965,fract(sin(floor(t*9.0)+vS*17.0)*437.5)); return a*f*smoothstep(7600.0,3600.0,vD); }\n";
+  const mk=(vs,fs,o)=>new T3.ShaderMaterial(Object.assign({uniforms:U,vertexShader:head+vs,fragmentShader:frag+fs,transparent:true,depthWrite:false,blending:T3.AdditiveBlending,fog:false},o||{}));
+  const fill=mk("attribute float lit; varying vec3 vN,vV; varying float vL; void main(){ vec3 p=position; p.y+=bob(si)+d*d*70.0*sin(p.x*.05+si); p+=normal*d*46.0; p.x-=d*d*160.0; vO=position; vS=si; vL=lit; vec4 m=modelViewMatrix*vec4(p,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-m.xyz); vD=-m.z; gl_Position=projectionMatrix*m; }",
+    "varying vec3 vN,vV; varying float vL; void main(){ float r=clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.001,1.0), n=n3(vO*.035+vec3(t*.25,0.0,vS*7.0)); float br=smoothstep(d*1.25-.12,d*1.25,n); if(br<.01&&d>0.0) discard; float band=pow(clamp(.5+.5*sin(vO.x*.045+t*2.2+vS),.001,1.0),10.0); float v=.07+.5*pow(r,2.2)+.16*band+.13*n; vec3 c=mix(vec3(.26,.8,.64),vec3(.5,.66,1.0),n); c=mix(c,vec3(1.0,.93,.74),min(1.0,vL)); v=mix(v,1.1*(.75+.25*sin(t*3.0+vO.x)),min(1.0,vL)); float ed=d>0.0?(1.0-smoothstep(d*1.25,d*1.25+.1,n))*.9:0.0; gl_FragColor=vec4(c*(v+ed)*here()*br*(1.0-d*.4),1.0); }");
+  const line_=mk("void main(){ vec3 p=position; p.y+=bob(si)+d*d*70.0*sin(p.x*.05+si); p.x-=d*d*160.0; vO=position; vS=si; vec4 m=modelViewMatrix*vec4(p,1.0); vD=-m.z; gl_Position=projectionMatrix*m; }",
+    "void main(){ float n=n3(vO*.035+vec3(t*.25,0.0,vS*7.0)); if(n<d*1.25-.06) discard; gl_FragColor=vec4(vec3(.34,.92,.74)*.46*here()*(.55+.45*n)*mix(1.0,.35,smoothstep(1800.0,4200.0,vD)),1.0); }");
+  const glow_=mk("varying vec2 vU; void main(){ vec3 p=position; p.y+=bob(si); vO=position; vS=si; vU=uv; vec4 m=modelViewMatrix*vec4(p,1.0); vD=-m.z; gl_Position=projectionMatrix*m; }",
+    "varying vec2 vU; void main(){ float n=n3(vec3(vO.x*.012+t*1.4,vO.y*.03,vS*5.0)); gl_FragColor=vec4(vec3(.45,.95,.85)*max(0.0,1.0-vU.y*vU.y)*pow(clamp(1.0-vU.x,.001,1.0),1.6)*(.25+.5*n)*here()*(1.0-d),1.0); }",{side:T3.DoubleSide});
+  const g=new T3.Group(); g.name="sfghost"; g.userData.sfrSkip=true; g.visible=false;
+  for(const o of [new T3.Mesh(hull,fill),new T3.LineSegments(edge,line_),new T3.Mesh(tail,glow_)]){ o.userData.sfrSkip=true; o.renderOrder=3; g.add(o); }
+  hull.computeBoundingSphere(); for(const o of g.children){ o.geometry.boundingSphere=hull.boundingSphere.clone(); o.geometry.boundingSphere.radius+=620; }
+  g.rotation.order="YXZ"; scene.add(g); return {g,U,R};
+}
+/* the pod: a solid sealed canister, the only part of a convoy you can touch */
+function buildPod(){
+  const g=new T3.Group(), h=new T3.MeshStandardMaterial({color:0xd4e2da,metalness:.3,roughness:.5,emissive:0x2c5a4c,emissiveIntensity:.8}), dk=new T3.MeshStandardMaterial({color:0x39444a,metalness:.7,roughness:.4}), li=new T3.MeshBasicMaterial({color:0xa8ffe0}), a=(ge,m,x,y,z,rx,ry,rz)=>{ const o=new T3.Mesh(ge,m); o.position.set(x,y,z); o.rotation.set(rx||0,ry||0,rz||0); g.add(o); return o; }, HP=Math.PI/2;
+  a(new T3.CylinderGeometry(15,15,46,8),h,0,0,0,0,0,HP); for(const d of [-1,1]){ a(new T3.CylinderGeometry(17,17,6,8),dk,d*19,0,0,0,0,HP); a(new T3.CylinderGeometry(8,15,7,8),dk,d*26,0,0,0,0,-d*HP); }
+  a(new T3.TorusGeometry(15.6,1.5,5,8),li,0,0,0,0,HP,Math.PI/8); for(const d of [-1,1]) a(new T3.BoxGeometry(22,2.4,1.6),li,0,0,d*14.4);
+  const q=document.createElement("canvas"); q.width=q.height=64; const x=q.getContext("2d"), w=x.createRadialGradient(32,32,0,32,32,32); w.addColorStop(0,"rgba(190,255,232,.95)"); w.addColorStop(.3,"rgba(120,235,200,.35)"); w.addColorStop(1,"rgba(120,235,200,0)"); x.fillStyle=w; x.fillRect(0,0,64,64);
+  const s=new T3.Sprite(new T3.SpriteMaterial({map:new T3.CanvasTexture(q),transparent:true,depthWrite:false,blending:T3.AdditiveBlending,fog:false})); s.scale.set(300,300,1); s.renderOrder=4; g.add(s);
+  const l=textSprite("SEALED POD","#bfffe8",.8); l.position.y=72; g.add(l); g.name="sfghostPod"; g.userData.sfrSkip=true; g.visible=false; scene.add(g); return {g,s,l};
+}
+
+/* ---------- the radio ---------- */
+let nb=null;
+/* breath through two moving formants, chopped into syllables, band-limited like an old radio, with a short echo. No words, no voice files */
+function whisper(ac,bus,pan,vol,when){
+  if(!nb||nb.sampleRate!==ac.sampleRate){ nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const t=(when==null?ac.currentTime:when)+.03, s=ac.createBufferSource(), sum=ac.createGain(), env=ac.createGain(), hp=ac.createBiquadFilter(), lp=ac.createBiquadFilter(), dl=ac.createDelay(1), fb=ac.createGain(), out=ac.createGain(), pn=ac.createStereoPanner?ac.createStereoPanner():null;
+  s.buffer=nb; s.loop=true; const F=[[620,7,1],[1750,9,.8],[2900,8,.35]].map(([f,Q,g])=>{ const b=ac.createBiquadFilter(), a=ac.createGain(); b.type="bandpass"; b.frequency.value=f; b.Q.value=Q; a.gain.value=g; s.connect(b); b.connect(a); a.connect(sum); return [b,f]; });
+  env.gain.setValueAtTime(.0001,t); let u=t, n=9+Math.floor(Math.random()*6);
+  for(let k=0;k<n;k++){ const L=rnd(.09,.2), v=rnd(.45,1); env.gain.linearRampToValueAtTime(v,u+L*.35); env.gain.linearRampToValueAtTime(v*.18,u+L); for(const [b,f] of F) b.frequency.linearRampToValueAtTime(f*rnd(.72,1.35),u+L*.5); u+=L; if(Math.random()<.3){ env.gain.linearRampToValueAtTime(.0001,u+.05); u+=rnd(.1,.26); } }
+  env.gain.linearRampToValueAtTime(.0001,u+.25); hp.type="highpass"; hp.frequency.value=420; lp.type="lowpass"; lp.frequency.value=3600; dl.delayTime.value=.23; fb.gain.value=.36; out.gain.value=vol;
+  sum.connect(env); env.connect(hp); hp.connect(lp); lp.connect(out); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); if(pn){ pn.pan.value=cl(pan||0,-.7,.7); out.connect(pn); pn.connect(bus); } else out.connect(bus);
+  s.start(t); s.stop(u+.3); s.onended=()=>setTimeout(()=>{ try{ (pn||out).disconnect(); fb.disconnect(); }catch(e){} },2500); return u-t;
+}
+M.whisper=whisper;
+function hiss(ac,bus){ const t=ac.currentTime, o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain(); o.type=o2.type="sine"; o.frequency.setValueAtTime(392,t); o.frequency.setValueAtTime(587,t+.13); o2.frequency.setValueAtTime(784,t+.26); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.06,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.9); o.connect(g); o2.connect(g); g.connect(bus); o.start(t); o2.start(t+.26); o.stop(t+1); o2.stop(t+1); }
+function sound(f){ try{ const A=SND.ctxBus&&SND.ctxBus(); if(A&&A.ctx&&A.ctx.state==="running") f(A.ctx,A.bus); }catch(e){} }
+/* the words: a line of its own in the game's top column, so the layout keeps it clear of everything else. It waits for a quiet moment and is
+   dropped if none comes: a whisper never pushes a message away */
+let el=null;
+function speak(text){ say={text,wait:0,t:0,on:false}; const a=c?Math.atan2(c.y-ship.y,c.x-ship.x)-ship.angle:0; sound((ac,b)=>whisper(ac,b,Math.sin(a),c?cl(1.15-hyp(c.x-ship.x,c.y-ship.y)/5200,.4,1)*M.vol:M.vol)); }
+M.vol=.5;
+const fights=r=>sectors[ship.sector].enemies.some(e=>e.hull>0&&(e.state==="hunt"||e.boss)&&hyp(e.x-ship.x,e.y-ship.y)<r);
+function clear(){ const m=document.getElementById("sfh-msgs"); return !(m&&m.children.length)&&!poiEvent&&!fights(1700); }
+function words(dt){
+  if(!say){ return; }
+  if(!say.on){ say.wait+=dt; if(say.wait>7){ say=null; return; } if(!clear()) return; say.on=true;
+    if(!el){ el=document.createElement("div"); el.id="sfghostsay"; el.setAttribute("role","status"); el.innerHTML="<i></i><span></span>"; document.body.appendChild(el); if(window.SFHUD&&SFHUD.adopt) SFHUD.adopt(el,{zone:"top"}); }
+    el.firstChild.textContent="FAINT SIGNAL"; el.lastChild.textContent="\u2026"+say.text.replace(/\.$/,"")+"\u2026"; el.style.display="block"; el.style.opacity=0; }
+  say.t+=dt; const L=2.4+say.text.length*.055, m=document.getElementById("sfh-msgs"); if(m&&m.children.length&&say.t<L-.5) say.t=L-.5;   /* a real message came: step aside */
+  el.style.opacity=(Math.min(1,say.t/.6,(L-say.t)/.5)*.92).toFixed(2); if(say.t>=L) mute();
+}
+function mute(){ say=null; if(el) el.style.display="none"; }
+
+/* ---------- where and when ---------- */
+/* a stretch of lane near the pilot, moved sideways so the convoy passes beside the ship and not through it, in front if it can */
+function route(){
+  let best=null, bs=-1e9;
+  for(const [A,B] of LANES) for(const f of [1,-1]){
+    const L=hyp(B[0]-A[0],B[1]-A[1]), ux=(B[0]-A[0])/L*f, uy=(B[1]-A[1])/L*f, px=ship.x-A[0], py=ship.y-A[1], along=px*ux+py*uy, side=px*-uy+py*ux;   /* side: how far the pilot is from the lane's line */
+    const o=f>0?0:-L, near=cl(along,o,o+L), D=hyp(along-near,side); if(D>cfg.reach) continue;
+    for(const s of [1,-1]){ const off=cl(side+s*rnd(1050,1350),-2100,2100), pass=Math.abs(off-side); if(pass<900) continue;
+      const q=near-rnd(2500,3100), x=A[0]+ux*q-uy*off, y=A[1]+uy*q+ux*off, ex=x+ux*6400, ey=y+uy*6400; if([x,y,ex,ey].some(v=>v<300||v>SEC_SIZE-300)||hyp(x-ship.x,y-ship.y)<1900) continue;
+      const mx=A[0]+ux*near-uy*off-ship.x, my=A[1]+uy*near+ux*off-ship.y, ml=hyp(mx,my)||1, score=(mx*Math.cos(ship.angle)+my*Math.sin(ship.angle))/ml*1.6-pass/2500-D/2600+Math.random()*.8;
+      if(score>bs){ bs=score; best={x,y,a:Math.atan2(uy,ux)}; } } }
+  return best;
+}
+function ready(){ return started&&!activeTrial&&!ship.dead&&!poiEvent&&hyp(ship.vx,ship.vy)<1100&&!fights(1900)&&!sectors[SEC].enemies.some(e=>e.boss&&e.hull>0&&hyp(e.x-ship.x,e.y-ship.y)<5200); }
+/* o: {pod:true|false} decides the pod in advance (test page) */
+M.call=function(o){ if(!started||ship.sector!==SEC) return false; const r=route(); if(!r) return false; if(!G) G=build(); if(c) end(true);
+  c={x:r.x,y:r.y,a:r.a,t:0,al:0,d:0,pod:o&&o.pod,heard:0,life:6600/cfg.speed}; M.stats.seen++; G.U.d.value=0; return true; };
+function end(quiet){ c=null; if(G) G.g.visible=false; next=T+rnd(cfg.gap[0],cfg.gap[1]); if(quiet) mute(); }
+M.live=()=>c; M.pod=()=>pod; M.next=()=>next==null?null:next-T; M.soon=()=>{ next=T; };
+M.ships=()=>!c?[]:G.R.map(([x,z])=>[c.x+Math.cos(c.a)*x-Math.sin(c.a)*z,c.y+Math.sin(c.a)*x+Math.cos(c.a)*z]);
+function near(){ let b=null,d=1e9; for(const q of M.ships()){ const k=hyp(q[0]-ship.x,q[1]-ship.y); if(k<d){ d=k; b=q; } } return [d,b]; }
+
+/* ---------- the pod ---------- */
+function leave(at){ let dx=ship.x-at[0], dy=ship.y-at[1], l=hyp(dx,dy)||1, r=cl(l*.72,380,520); if(l<380){ dx=-Math.cos(ship.angle); dy=-Math.sin(ship.angle); l=1; }   /* where that ship was, a short hop from you and never on top of you */
+  if(!P) P=buildPod(); pod={x:cl(ship.x-dx/l*r,200,SEC_SIZE-200),y:cl(ship.y-dy/l*r,200,SEC_SIZE-200),t:0,open:0}; P.g.visible=true; M.stats.pods++; }
+function open(sec){ const n=(a)=>({x:pod.x+rnd(-a,a),y:pod.y+rnd(-a,a)}), d=sec.danger;
+  sec.drops.push(Object.assign(n(40),{kind:"credits",credits:Math.round(rnd(260,420)+d*rnd(90,130))}));
+  sec.drops.push(Object.assign(n(50),{kind:"comp",comp:window.sfPartDrop?sfPartDrop(sec):pick(Object.keys(COMPS))}));
+  if(Math.random()<1/3) sec.drops.push(Object.assign(n(50),{kind:"item",item:makeItem(SLOTS[Math.floor(rand(0,SLOTS.length))],lootTier(sec),1,null,lootRarityCap(sec))}));
+  addXp("explore",40+d*10); M.stats.opened++; try{ spawnParticles(sec,pod.x,pod.y,0,"#a8ffe0",18); }catch(e){} sound(hiss); shut(); }
+function shut(){ pod=null; if(P) P.g.visible=false; }
+function podTick(dt,sec){ if(!pod) return; pod.t+=dt; const d=hyp(pod.x-ship.x,pod.y-ship.y), left=cfg.podLife-pod.t;
+  if(pod.open||d<190){ pod.open+=dt; if(pod.open>.7){ open(sec); return; } } if(left<0){ shut(); return; }
+  const g=P.g, f=Math.min(1,pod.t/1.2)*(left<12?.55+.45*Math.sin(pod.t*9):1); g.position.set(pod.x,Math.sin(T*.9)*8,pod.y); g.rotation.y=T*.35; g.scale.setScalar(Math.max(.01,Math.min(1,pod.t/.8))*(1.35+pod.open*.3)); P.s.material.opacity=f*(.6+.25*Math.sin(T*2.6)+pod.open); P.l.material.opacity=cl((d-220)/200,0,1)*f; }
+
+function tick(dt,sec){
+  T+=dt; if(sec.idx!==SEC||activeTrial){ if(c||pod||say){ if(c) end(true); shut(); mute(); } last=sec.idx; return; }
+  if(last!==SEC){ last=SEC; const w=T+rnd(cfg.first[0],cfg.first[1]); if(next==null||next<w) next=w; }   /* time to look around first; hopping in and out never brings one sooner */
+  words(dt); podTick(dt,sec);
+  if(!c){ if(T>=next&&!pod){ if(ready()&&M.call()) ; else next=T+4; } return; }
+  c.t+=dt; c.x+=Math.cos(c.a)*cfg.speed*dt; c.y+=Math.sin(c.a)*cfg.speed*dt;
+  const [d,at]=near(), g=G.g;
+  if(!c.broke){ c.al+=((d>cfg.solid?1:.34+.66*ss(cfg.thin,cfg.solid,d))*Math.min(1,c.t/5)*cl((c.life-c.t)/5,0,1)-c.al)*Math.min(1,dt*2.5);
+    if(!c.heard&&c.t>3){ c.heard=1; speak(LINES[line++%LINES.length]); } else if(c.heard===1&&c.t>c.life*.55){ c.heard=2; speak(LINES[line++%LINES.length]); }
+    if(d<cfg.break&&c.t>2){ c.broke=true; M.stats.broke++; const p=c.pod!=null?c.pod:dry>=1||Math.random()<cfg.pod; dry=p?0:dry+1; if(p){ c.at=at; c.gift=true; } speak((p?GIFT:BYE)[Math.floor(Math.random()*3)]); }
+    else if(c.t>=c.life||d>9000){ end(); return; } }
+  else { c.d+=dt/2.6; c.al+=(.95-c.al)*Math.min(1,dt*4); if(c.gift&&c.d>.3){ c.gift=false; leave(c.at); } if(c.d>=1){ end(); return; } }
+  G.U.t.value=T%1000; G.U.a.value=c.al; G.U.d.value=c.d; g.visible=c.al>.004; g.position.set(c.x,-6,c.y); g.rotation.y=-c.a;
+}
+/* one bad frame must never stop the game's own loop */
+const safe=f=>{ try{ f(); }catch(e){ if(!M.err){ M.err=e; console.warn("ghost convoys",e); } } };
+const t0=SFC.tick; SFC.tick=function(dt,sec){ const r=t0.apply(this,arguments); safe(()=>tick(dt,sec)); return r; };
+/* pale marks on the minimap, each on its own flicker; the pod as a small bright diamond */
+const r0=SFZ.radar; SFZ.radar=function(){ const r=r0.apply(this,arguments); if(!started||ship.sector!==SEC||!(c||pod)) return r; safe(()=>{
+  const W=radarC.width, R=W/2, k=W/170, Ri=R-11*k, sc=Ri/((window.SFR&&SFR.radarRange)||3200), x=radarC.getContext("2d"), at=(a,b)=>{ const X=(a-ship.x)*sc, Y=(b-ship.y)*sc; return hyp(X,Y)<Ri-5*k?[R+X,R+Y]:null; };
+  x.save(); if(c) M.ships().forEach((q,i)=>{ const p=at(q[0],q[1]); if(!p) return; x.globalAlpha=cl(c.al*(1-c.d)*(.5+.35*Math.sin(T*2+i*2.1)),0,1); x.strokeStyle="#bdfbe6"; x.lineWidth=1.1*k; x.beginPath(); x.arc(p[0],p[1],2.3*k,0,7); x.stroke(); });
+  if(pod){ const p=at(pod.x,pod.y); if(p){ const s=(3.4+Math.sin(T*4)*.7)*k; x.globalAlpha=1; x.fillStyle="#a8ffe0"; x.beginPath(); x.moveTo(p[0],p[1]-s); x.lineTo(p[0]+s,p[1]); x.lineTo(p[0],p[1]+s); x.lineTo(p[0]-s,p[1]); x.fill(); } } x.restore(); }); return r; };
+const s0=resetRunState; resetRunState=function(){ safe(()=>{ if(c) end(true); shut(); mute(); next=null; last=-1; dry=0; }); return s0.apply(this,arguments); };
+})();
+</script>
+<!-- END SF GHOST CONVOYS -->
 </body>
 </html>
